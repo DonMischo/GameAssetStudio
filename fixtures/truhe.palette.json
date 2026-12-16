@@ -1,0 +1,28 @@
+{
+  "strips": [
+    {
+      "name": "eisen",
+      "color": "#4a4a57"
+    },
+    {
+      "name": "deckel_holz",
+      "color": "#deb578"
+    },
+    {
+      "name": "kasten_holz",
+      "color": "#bf8a54"
+    },
+    {
+      "name": "dunkel_holz",
+      "color": "#8a5e3b"
+    },
+    {
+      "name": "dunkel",
+      "color": "#1c1721"
+    },
+    {
+      "name": "gold",
+      "color": "#f0c74f"
+    }
+  ]
+}
