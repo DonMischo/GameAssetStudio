@@ -19,6 +19,25 @@ npm run dist:win   # installer + portable
 
 Projects are plain `.pixelweave` JSON files in `<userData>/projects` (browser: localStorage) and autosave.
 
+## Game-engine export and atlas packing
+
+File → Export → **Game engine** (or tick several projects in the library and press *Pack atlas*) writes a ZIP with one atlas PNG
+and the data file for your engine. Every tag becomes an animation; frames are trimmed, identical frames share pixels, and
+spacing + edge extrusion prevent texture bleeding (optional power-of-two size).
+
+| Format | Files | Notes |
+|---|---|---|
+| Phaser 3 / Aseprite JSON | `.png` + `.json` | frame tags, durations, slices for hitboxes and anchors |
+| PixiJS | `.png` + `.json` | `animations`, per-frame anchors |
+| Godot 4 | `.png` + `.tres` (+ `.meta.json`) | `SpriteFrames` with one animation per tag, trims as `margin` |
+| libGDX | `.png` + `.atlas` (+ `.meta.json`) | regions indexed per animation |
+| PixelWeave JSON | `.png` + `.json` | everything incl. durations, anchors, hitboxes |
+
+Not included yet: Unity (`.meta` slicing can't be verified without Unity — import the Aseprite JSON or the PNG for now).
+
+From the command line (no app needed): `node mcp/cli.mjs pack godot out/ hero.pixelweave enemy.pixelweave --name pack --pot`
+(`node mcp/cli.mjs formats` lists the formats).
+
 ## AI helper (MCP)
 
 ```json
@@ -27,7 +46,7 @@ Projects are plain `.pixelweave` JSON files in `<userData>/projects` (browser: l
 
 From a source checkout the path is `mcp/server.mjs` (run `npm run build:mcp` once). Tools: `list_projects`, `create_project`,
 `get_project`, `set_pixels`, `fill_rect`, `draw_line`, `add_frame`, `add_layer`, `add_tag`, `render` (returns a PNG so the AI can
-look at its work), `export` (png / gif / sheet), `delete_project`. Close a project in the editor before an AI edits it.
+look at its work), `export` (png / gif / sheet), `export_atlas` (engine atlas, see above), `delete_project`. Close a project in the editor before an AI edits it.
 
 ## Notes
 

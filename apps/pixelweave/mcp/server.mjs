@@ -96,6 +96,20 @@ const TOOLS = [
       else { const s = core.sheetRgba(d, a.columns, a.zoom ?? 1); fs.writeFileSync(a.path, png(s)); fs.writeFileSync(a.path.replace(/\.png$/i, '.json'), JSON.stringify(s.layout, null, 1)); }
       return { written: a.path };
     } },
+  { name: 'pixelweave_export_atlas', description: 'Pack one or more projects into ONE texture atlas (trimmed, deduplicated, padded) plus the data file for a game engine. Every tag becomes an animation. Formats: phaser, pixi, godot (.tres SpriteFrames), libgdx (.atlas), aseprite, json. Writes <name>.png, the data file(s) and nothing else into out_dir (an absolute path). Existing files are not overwritten unless overwrite is true.',
+    inputSchema: obj({ projects: { type: 'array', items: { type: 'integer' }, description: 'Project ids.' }, format: { type: 'string', enum: ['phaser', 'pixi', 'godot', 'libgdx', 'aseprite', 'json'] }, out_dir: { type: 'string', description: 'Absolute output folder.' }, name: { type: 'string', description: 'Base file name (default: project name, or "atlas" for several).' },
+      padding: { type: 'integer', description: 'Pixels between frames, default 2.' }, extrude: { type: 'integer', description: 'Repeated edge pixels, default 1.' }, trim: { type: 'boolean' }, pot: { type: 'boolean', description: 'Power-of-two size.' }, overwrite: { type: 'boolean' } }, ['projects', 'format', 'out_dir']),
+    run: (a) => {
+      if (!path.isAbsolute(a.out_dir)) throw new Error('out_dir must be an absolute path');
+      if (!Array.isArray(a.projects) || !a.projects.length) throw new Error('"projects" must be a non-empty list of project ids');
+      const list = a.projects.map((id) => { const o = readProject(idOf({ project: id })); return { name: o.name, daten: o.daten }; });
+      const r = core.exportForEngine(list, a.format, { padding: a.padding, extrude: a.extrude, trim: a.trim, pot: a.pot, name: a.name });
+      const targets = r.files.map((f) => path.join(a.out_dir, f.name));
+      const clash = targets.filter((t) => fs.existsSync(t)); if (clash.length && !a.overwrite) throw new Error(`files exist: ${clash.join(', ')}; pass overwrite: true to replace them`);
+      fs.mkdirSync(a.out_dir, { recursive: true });
+      r.files.forEach((f, i) => fs.writeFileSync(targets[i], f.data));
+      return { written: targets, ...r.summary };
+    } },
   { name: 'pixelweave_delete_project', description: 'Delete a project file permanently. Only call when the user asked for it.', inputSchema: obj({ project }, ['project']),
     run: (a) => { readProject(idOf(a)); fs.rmSync(file(idOf(a))); return { deleted: idOf(a) }; } },
 ];

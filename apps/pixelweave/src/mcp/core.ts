@@ -4,6 +4,8 @@
  */
 import { ausDaten, hexZuRgb, MAX_BILDER, MAX_EBENEN, MAX_FARBEN, MAX_SEITE, neueId, neuesProjekt, PALETTEN, zuDaten, zusammensetzen, leereZelle, type PixelDaten, type Projekt } from "@/pixel/dokument";
 import { gif as gifBytes, spriteSheet } from "@/pixel/export";
+import { exportAtlas, ENGINE_FORMATS, type EngineFormat, type ExportOptions } from "@/pixel/engines";
+import { encodePng } from "@/pixel/png";
 
 export { PALETTEN, MAX_SEITE, MAX_BILDER, MAX_EBENEN, MAX_FARBEN };
 export type { PixelDaten };
@@ -134,3 +136,11 @@ export function sheetRgba(d: PixelDaten, columns?: number, zoom = 1) {
   return { width: w, height: h, rgba: out, layout: lay };
 }
 export const colorToRgb = hexZuRgb;
+
+export { ENGINE_FORMATS, encodePng };
+/** Atlas + engine data files for one or more projects (see src/pixel/engines.ts). */
+export function exportForEngine(projects: { name: string; daten: PixelDaten }[], format: string, o: ExportOptions = {}) {
+  if (!ENGINE_FORMATS.some(f => f.id === format)) throw new Error(`unknown format "${format}" (known: ${ENGINE_FORMATS.map(f => f.id).join(", ")})`);
+  for (const k of ["padding", "extrude"] as const) { const v = o[k]; if (v !== undefined && (!Number.isInteger(v) || v < 0 || v > 16)) throw new Error(`${k} must be an integer 0..16`); }
+  return exportAtlas(projects.map(x => ({ name: x.name, p: open(x.daten) })), format as EngineFormat, o);
+}

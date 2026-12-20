@@ -4,16 +4,16 @@ function karteLesen(roh, bilder) {
   const o = roh;
   if (!o || typeof o.w !== "number" || typeof o.h !== "number") return void 0;
   const w = Math.max(1, Math.min(MAX_KARTE, o.w | 0)), h = Math.max(1, Math.min(MAX_KARTE, o.h | 0)), n = w * h;
-  const felder = Array.from({ length: n }, (_, i) => {
-    const v = o.felder?.[i];
+  const felder = Array.from({ length: n }, (_, i2) => {
+    const v = o.felder?.[i2];
     return typeof v === "number" && v >= 0 && v < bilder ? v | 0 : -1;
   });
-  const gelaende = Array.from({ length: n }, (_, i) => {
-    const v = o.gelaende?.[i];
+  const gelaende = Array.from({ length: n }, (_, i2) => {
+    const v = o.gelaende?.[i2];
     return typeof v === "string" ? v.slice(0, 31) : null;
   });
-  const dreh = Array.from({ length: n }, (_, i) => {
-    const v = o.dreh?.[i];
+  const dreh = Array.from({ length: n }, (_, i2) => {
+    const v = o.dreh?.[i2];
     return typeof v === "number" ? v & 7 : 0;
   });
   return { w, h, felder, gelaende, ...dreh.some((v) => v) ? { dreh } : {} };
@@ -35,8 +35,8 @@ function formenLesen(roh, farben) {
     const gut = [];
     for (const f of liste.slice(0, MAX_FORMEN)) {
       const punkte = (Array.isArray(f?.punkte) ? f.punkte : []).slice(0, MAX_KNOTEN).flatMap((k2) => {
-        const x = zahl(k2?.x), y = zahl(k2?.y);
-        return x === null || y === null ? [] : [{ x, y, ...k2.ecke ? { ecke: true } : {} }];
+        const x2 = zahl(k2?.x), y = zahl(k2?.y);
+        return x2 === null || y === null ? [] : [{ x: x2, y, ...k2.ecke ? { ecke: true } : {} }];
       });
       const k = f.koerper, toene = Array.isArray(k?.toene) ? k.toene.slice(0, 5).map(farbe) : [];
       const koerper = k && KOERPER_IDS.includes(k.art) && toene.length === 5 && punkte.length >= 2 ? { koerper: { art: k.art, toene } } : {};
@@ -100,6 +100,7 @@ var en_default = {
   "Ablage leer": "Tray empty",
   Abschnitte: "Sections",
   Abspielen: "Play",
+  Abstand: "Spacing",
   "Abstand der Farben zum Mittelgrau": "distance of the colors from middle gray",
   Abt\u00F6nen: "Tint",
   Achse: "Axis",
@@ -116,6 +117,7 @@ var en_default = {
   "Alles zur\xFCcksetzen": "Reset everything",
   Alraune: "Mandrake",
   "Als Kopie bearbeiten": "Edit as copy",
+  "Als ZIP speichern": "Save as ZIP",
   "Alt+Klick mit Stift, Radierer, F\xFCllen oder einer Form: Farbe aufnehmen": "Alt+click with pencil, eraser, fill or a shape: pick up color",
   "Alt+Pfeiltasten: Auswahl (oder Bild) um 1 Pixel schieben": "Alt+arrow keys: move selection (or frame) by 1 pixel",
   "Am Schwanz tr\xE4gt er eine scharfe Klinge \u2013 wie ein Skalpell.": "He carries a sharp blade on his tail \u2013 like a scalpel.",
@@ -141,6 +143,8 @@ var en_default = {
   Art: "Kind",
   "Art der Verformung": "Type of deformation",
   Asrai: "Asrai",
+  "Atlas {0} \xD7 {1} px \xB7 {2} Bilder ({3} verschiedene) \xB7 {4} Animationen": "Atlas {0} \xD7 {1} px \xB7 {2} frames ({3} unique) \xB7 {4} animations",
+  "Atlas-Bild plus Daten f\xFCr Phaser, PixiJS, Godot, libGDX u. a.: Animationen aus den Tags, zugeschnitten und mit Rand, als ZIP": "Atlas image plus data for Phaser, PixiJS, Godot, libGDX and more: animations from the tags, trimmed and padded, as a ZIP",
   Atmen: "Breathe",
   "Auf Bilder {0}\u2013{1} anwenden": "Apply to frames {0}\u2013{1}",
   "Auf der aktiven Ebene ist in diesem Bild nichts gezeichnet. Erst eine Figur zeichnen (am besten stehend, Arme etwas vom K\xF6rper weg).": "Nothing is drawn on the active layer in this frame. First draw a figure (ideally standing, arms slightly away from the body).",
@@ -239,6 +243,7 @@ var en_default = {
   Brachiosaurus: "Brachiosaurus",
   "Brauchen sie eine eigene Ebene? Sind sie Farbe im Bild?": "Do they need their own layer? Are they color in the image?",
   Breite: "Width",
+  "Breite und H\xF6he als Zweierpotenz (n\xF6tig f\xFCr manche Mobilger\xE4te und Kompression)": "Width and height as a power of two (needed for some mobile devices and compression)",
   "Breite und H\xF6he \xE4ndern sich im gleichen Verh\xE4ltnis": "Width and height change in the same proportion",
   Brownie: "Brownie",
   "Bubblegum 16": "Bubblegum 16",
@@ -277,6 +282,7 @@ var en_default = {
   "DawnBringer 32": "DawnBringer 32",
   "Dazu kommt je Boxart eine eigene Figur (\xBB{0} K\xF6rper\xAB, \xBB\u2026 Treffer\xAB). Ihr Skript macht sie unsichtbar und l\xE4sst sie der Figur folgen \u2014 abfragen mit \xBBwird [\u2026 Treffer] ber\xFChrt?\xAB. Alle Dateien zusammen hochladen und die Figur nicht umbenennen.": "In addition, each box art gets its own sprite (\u201C{0} Body\u201D, \u201C\u2026 Hits\u201D). Your script makes it invisible and lets it follow the sprite \u2014 query with \u201Cis [\u2026 Hits] touched?\u201D. Upload all files together and do not rename the sprite.",
   Deckkraft: "Opacity",
+  "Deckkraft-Schwelle": "Opacity threshold",
   "Demo: {0}": "Demo: {0}",
   "Der Basilisk, \xBBkleiner K\xF6nig\xAB der Schlangen, sollte mit seinem Blick versteinern.": "The basilisk, \u201Clittle king\u201D of serpents, was said to petrify with its gaze.",
   "Der Effekt braucht mindestens zwei Bilder je Abschnitt. W\xE4hle mehr Bilder oder f\xFCge Zwischenbilder ein.": "The effect needs at least two frames per section. Choose more frames or insert in-between frames.",
@@ -352,6 +358,7 @@ var en_default = {
   Donnervogel: "Thunderbird",
   "Doppelklick: umbenennen": "Double-click: rename",
   Doppelring: "Double ring",
+  "Doppelte teilen": "share duplicates",
   Drachenberge: "Dragon mountains",
   Draugr: "Draugr",
   Drehen: "Rotate",
@@ -705,6 +712,7 @@ var en_default = {
   Kirke: "Circe",
   Kirokaze: "Kirokaze",
   "Kirokaze Gameboy": "Kirokaze Gameboy",
+  "Kissen-Schattierung": "Pillow shading",
   Kitsune: "Kitsune",
   "Kleine Teufel sind Spa\xDFfiguren im Kasperltheater.": "Little devils are comic figures in puppet theater.",
   "Klick auf die Leinwand: links = \u21C6, rechts = \u21C5. Ohne Auswahl wird die ganze Leinwand gespiegelt.": "Click on the canvas: left = \u21C6, right = \u21C5. Without a selection the whole canvas is mirrored.",
@@ -793,6 +801,7 @@ var en_default = {
   Milchdrache: "Milk Dragon",
   Minotaurus: "Minotaur",
   "Mit Dithering wird direkt auf die Palette gerastert.": "With dithering, it is rasterized directly onto the palette.",
+  "Mit dem H\xE4kchen w\xE4hlen, dann als ein Atlas f\xFCr eine Spiel-Engine packen:": "Tick projects, then pack them into one atlas for a game engine:",
   "Mit der Formen-Feder die Eckpunkte ziehen: Die Form w\xE4chst mit, nichts muss neu gemalt werden.": "Drag the corner points with the Shape pen: the shape grows along, nothing has to be repainted.",
   "Mit drei Werkzeugen kippst und drehst du eine Zeichnung, statt sie neu zu malen. Alles ohne Gl\xE4tten: Es entstehen keine neuen Farben.": "With three tools you tilt and rotate a drawing instead of repainting it. All without smoothing: no new colors are created.",
   "Mit einem Haken schwingt der ganze Schwanz auf einmal.": "With one hook the whole tail swings at once.",
@@ -897,6 +906,7 @@ var en_default = {
   Prisma: "Prism",
   "Prisma (Dreiecksprisma)": "Prism (triangular prism)",
   Projektdatei: "Project file",
+  "Projektdatei (.json)": "Project file (.json)",
   Pteranodon: "Pteranodon",
   "Pteranodon war kein Dinosaurier, sondern ein Flugsaurier \u2013 ohne Z\xE4hne im Schnabel.": "Pteranodon was not a dinosaur but a pterosaur \u2013 without teeth in its beak.",
   Pulsieren: "Pulsate",
@@ -912,9 +922,11 @@ var en_default = {
   Radieren: "Erase",
   Radierer: "Eraser",
   Rand: "Border",
+  "Rand wiederholen": "Extrude edges",
   "Rand: gew\xE4hlte Farbe \xB7 innen: die andere (durchsichtig = leer)": "Border: selected color \xB7 inside: the other (transparent = empty)",
   "Rand: gew\xE4hlte Farbe \xB7 innen: die andere \xB7 Shift: gleich hoch wie breit": "Border: selected color \xB7 inside: the other \xB7 Shift: same height as width",
   "Randfarbe vom Rand her entfernen": "Remove the border color from the edge inward",
+  "Randpixel um jedes Bild wiederholen: verhindert Linien an den Kanten, wenn Sprites skaliert oder gegl\xE4ttet werden": "Repeat the edge pixels around every frame: prevents lines at the edges when sprites are scaled or filtered",
   Raster: "Grid",
   Rauchgeist: "Smoke spirit",
   Rauchschritt: "Smoke step",
@@ -981,6 +993,7 @@ var en_default = {
   "Schwanz-Haken 3": "Tail hook 3",
   "Schwanz-Haken 4": "Tail hook 4",
   "Scratch kennt keine Boxdaten, aber \xBBwird \u2026 ber\xFChrt?\xAB. Darum: Datei \u2192 Exportieren \u2192": "Scratch knows no box data, but \u201C\u2026 touched?\u201D. Therefore: File \u2192 Export \u2192",
+  "Scratch-Figur": "Scratch sprite",
   Seepferdchen: "Seahorse",
   Seeschlange: "Sea serpent",
   "Seeschlangen stehen auf alten Seekarten in den unbekannten Meeren.": "Sea serpents appear on old sea charts in the unknown seas.",
@@ -1010,6 +1023,7 @@ var en_default = {
   Sphinx: "Sphinx",
   Spiegeln: "Mirror",
   "Spiegeln, Drehen, Skalieren": "Flip, rotate, scale",
+  "Spiel-Engine": "game engine",
   "Spiele pr\xFCfen Zusammenst\xF6\xDFe fast nie Pixel f\xFCr Pixel, sondern mit einfachen Rechtecken. Die legst du hier je Bild fest:": "Games rarely check collisions pixel by pixel, but with simple rectangles. You define these here per image:",
   Spinosaurus: "Spinosaurus",
   Sprache: "Language",
@@ -1036,6 +1050,7 @@ var en_default = {
   Stich: "Stab",
   Stift: "Pencil",
   Strau\u00DF: "Ostrich",
+  Strg: "Ctrl",
   "Strg+C / X / V: kopieren, ausschneiden, einf\xFCgen \xB7 Strg+A: alles \xB7 Esc oder Klick daneben: Auswahl aufheben \xB7 Entf: leeren": "Ctrl+C / X / V: copy, cut, paste \xB7 Ctrl+A: all \xB7 Esc or click outside: deselect \xB7 Del: clear",
   "Strg+Klick: als Standard f\xFCr Esc": "Ctrl+click: as default for Esc",
   "Strg+Z / Strg+Y: r\xFCckg\xE4ngig / wiederholen": "Ctrl+Z / Ctrl+Y: undo / redo",
@@ -1140,6 +1155,7 @@ var en_default = {
   "Was ist das?": "What is this?",
   "Was sind Hitboxen, wie liest ein Spiel sie, wie kommen sie nach Scratch?": "What are hitboxes, how does a game read them, how do they get into Scratch?",
   Wasser: "Water",
+  "Wasser-Kachel": "Water tile",
   Wassergeist: "Water spirit",
   Wasserspeier: "Gargoyle",
   "Wasserspeier an Kirchen leiten Regenwasser ab \u2013 und sollen b\xF6se Geister fernhalten.": "Gargoyles on churches drain rainwater \u2013 and are meant to ward off evil spirits.",
@@ -1226,6 +1242,7 @@ var en_default = {
   "Zwei Ringe erscheinen in der Luft und drehen sich gegeneinander, mit zw\xF6lf Zeichen-Punkten (Double Ring).": "Two rings appear in the air and rotate against each other, with twelve glyph dots (Double Ring).",
   "Zwei flache Ringe wachsen von den F\xFC\xDFen aus nach au\xDFen (Ground Circle).": "Two flat rings grow outward from the feet (Ground Circle).",
   "Zweibeiner (Mensch, Zwerg \u2026)": "Biped (human, dwarf \u2026)",
+  Zweierpotenz: "power of two",
   Zwerg: "Dwarf",
   "Zwerge schmieden in nordischen Sagen Sch\xE4tze tief im Berg.": "In Norse legends, dwarves forge treasures deep in the mountain.",
   "Zwischenbilder je L\xFCcke": "In-betweens per gap",
@@ -1296,6 +1313,7 @@ var en_default = {
   "dunklere T\xF6ne Richtung Blau, hellere Richtung Gelb; Stufen und St\xE4rke w\xE4hlbar": "darker tones toward blue, lighter toward yellow; steps and strength selectable",
   durchsichtig: "transparent",
   "durchsichtige Pixel neben belegten bekommen die linke Farbe": "transparent pixels next to filled ones take the left color",
+  "durchsichtige R\xE4nder abschneiden (spart Platz; die Lage wird mitgespeichert)": "Cut off transparent borders (saves space; the position is stored with it)",
   "eigene Farben aus dem Bild": "own colors from the image",
   "eigenes Muster bearbeiten": "edit own pattern",
   "eigenes Muster zeichnen (wird f\xFCr dich gemerkt)": "draw your own pattern (it will be remembered for you)",
@@ -1321,6 +1339,7 @@ var en_default = {
   frei: "free",
   "frei oder mit Seitenverh\xE4ltnis, dazu \xFCbliche Formate (Konsolen, Bildschirm, Kacheln)": "free or with aspect ratio, plus common formats (consoles, screens, tiles)",
   "fr\xFCher anwenden": "apply earlier",
+  "f\xFCr den Atlas w\xE4hlen": "select for the atlas",
   "gedr\xFCckt halten: Original auf der Leinwand zeigen": "hold down: show original on the canvas",
   "gegen den Uhrzeigersinn": "counterclockwise",
   "gerasterte Zwischenlagen bei schnellen Bewegungen": "dithered intermediate tones for fast movements",
@@ -1330,6 +1349,7 @@ var en_default = {
   gew\u00F6lbt: "domed",
   glatt: "smooth",
   "gleich gro\xDFe Felder in Spalten und Zeilen": "equally sized cells in columns and rows",
+  "gleiche Bilder nur einmal ablegen": "Store identical frames only once",
   "gro\xDFes Motiv, Karte": "large motif, map",
   "gr\xF6\xDFte Figur": "largest sprite",
   "halb so gro\xDF": "half the size",
@@ -1354,6 +1374,7 @@ var en_default = {
   "jedes zusammenh\xE4ngende Pixelst\xFCck kommt in ein eigenes Rasterfeld, von oben links": "each connected piece of pixels goes into its own grid cell, from top left",
   "kreisen (Schleife)": "orbit (loop)",
   "leere Felder weglassen": "omit empty cells",
+  "leere Pixel zwischen den Bildern": "empty pixels between the frames",
   leeren: "clear",
   "leeres Bild dahinter": "empty frame behind",
   "legt eine leere Ebene \xBBEffekt\xAB \xFCber der aktiven an und malt den Effekt dorthin; sonst wird auf die aktive Ebene gemalt": "creates an empty \u201CEffect\u201D layer above the active one and paints the effect there; otherwise painting happens on the active layer",
@@ -1407,6 +1428,7 @@ var en_default = {
   "sonst entstehen neue Bilder hinter dem aktuellen Bild": "otherwise new frames are created after the current frame",
   "sonst ist das untere (bei waagrechter Waffe das linke) Ende der Griff": "otherwise the lower end (the left end for a horizontal weapon) is the grip",
   "sonst nach rechts": "otherwise to the right",
+  "speichert \u2026": "saving \u2026",
   "spielt ab, wie das Bild entstanden ist (seit dem \xD6ffnen); als GIF speicherbar": "plays back how the image was created (since opening); can be saved as a GIF",
   "statt einer Auswahl: Bewegungen wirken nur auf die Pixel der gew\xE4hlten Vektorform": "instead of a selection: movements only affect the pixels of the selected vector shape",
   str\u00F6men: "flow",
@@ -1450,6 +1472,7 @@ var en_default = {
   "zur\xFCck auf neutral": "back to neutral",
   "zur\xFCcksetzen (Esc)": "reset (Esc)",
   "zusammenh\xE4ngende gleiche Felder f\xFCllen": "fill connected cells of the same color",
+  zuschneiden: "trim",
   "{0} (Bilder)": "{0} (frames)",
   "{0} (Karte)": "{0} (map)",
   "{0} (Kopie)": "{0} (copy)",
@@ -1461,6 +1484,7 @@ var en_default = {
   "{0} Ganzzahlig und ohne Gl\xE4tten vergr\xF6\xDFert \u2014 so bleibt Pixelgrafik in Folien und Dokumenten scharf.": "{0} Scaled up by whole numbers without smoothing \u2014 this keeps pixel art sharp in slides and documents.",
   "{0} Kopie": "{0} copy",
   "{0} Pixel zu {1}": "{0} pixels to {1}",
+  "{0} Projekte werden zu einem Bild gepackt. Jede Marke (Tag) wird eine Animation.": "{0} projects are packed into one image. Every tag becomes an animation.",
   "{0} Schritte/s": "{0} steps/s",
   "{0} Zeilen": "{0} rows",
   "{0} gew\xE4hlte Bilder l\xF6schen (eines bleibt immer)": "Delete {0} selected frames (one always remains)",
@@ -1486,6 +1510,7 @@ var en_default = {
   "\xBBSeiten\xAB f\xE4rbt jede Seite des W\xFCrfels in einer eigenen Palettenfarbe und dreht ihn Viertel f\xFCr Viertel weiter.": "\u201CSides\u201D colors each side of the cube in its own palette color and turns it further, quarter by quarter.",
   "\xBBSelout\xAB: jedes Umrisspixel bekommt die Farbe seines Nachbarn, zwei Stufen dunkler \u2014 statt \xFCberall Schwarz": "\u201CSelout\u201D: every outline pixel gets its neighbor's color, two steps darker \u2014 instead of black everywhere",
   "\xBBa\xAB malt die gew\xE4hlte Farbe, \xBBb\xAB die andere": "\u201Ca\u201D paints the selected color, \u201Cb\u201D the other",
+  "\xBB{0}\xAB exportiert: {1}": "\u201C{0}\u201D exported: {1}",
   "\xBB{0}\xAB l\xF6schen?": "Delete \u201C{0}\u201D?",
   "\xBB\u21E2 vom vorigen\xAB \xFCbernimmt Boxen und Anker, dann nur anpassen. \xBB\u21C9 auf alle Bilder\xAB f\xFCr Figuren, die sich kaum bewegen.": "\u201C\u21E2 from previous\u201D takes over boxes and anchors, then just adjust. \u201C\u21C9 to all frames\u201D for figures that barely move.",
   "\xBD Skalieren (halb)": "\xBD Scale (half)",
@@ -1496,6 +1521,7 @@ var en_default = {
   "\xFCber statt unter den Pixeln": "over instead of under the pixels",
   \u00FCberall: "everywhere",
   "\u2013 jedes Bild ein Kost\xFCm, der Anker ist der Drehpunkt;": "\u2013 each frame a costume, the anchor is the pivot point;",
+  "\u2026 ungespeichert": "\u2026 unsaved",
   "\u2190 Zur Bibliothek": "\u2190 To library",
   "\u2190 links": "\u2190 left",
   "\u2194 Um halbe Gr\xF6\xDFe verschieben": "\u2194 Shift by half size",
@@ -1527,12 +1553,14 @@ var en_default = {
   "\u25FB Umriss": "\u25FB Outline",
   "\u25FB Umriss in linker Farbe": "\u25FB Outline in left color",
   "\u25FC Umriss mit Ecken": "\u25FC Outline with corners",
+  "\u26A0\uFE0F nicht gespeichert": "\u26A0\uFE0F not saved",
   "\u2702\uFE0F Auswahl \u2192 Ebene \xBBWaffe\xAB": "\u2702\uFE0F Selection \u2192 \u201CWeapon\u201D layer",
   "\u2702\uFE0F Auswahl \u2192 neue Ebene": "\u2702\uFE0F Selection \u2192 new layer",
   "\u2702\uFE0F Hintergrund freistellen": "\u2702\uFE0F Remove background",
   "\u2702\uFE0F Sprite-Sheet zerschneiden \u2026": "\u2702\uFE0F Slice sprite sheet \u2026",
   "\u2702\uFE0F auch entfernen": "\u2702\uFE0F also remove",
   "\u270F\uFE0F Malen": "\u270F\uFE0F Paint",
+  "\u2713 gespeichert": "\u2713 saved",
   "\u2714 Anwenden": "\u2714 Apply",
   "\u2714 Anwenden (einbacken)": "\u2714 Apply (bake in)",
   "\u2714 Drehen": "\u2714 Rotate",
@@ -1580,6 +1608,9 @@ var en_default = {
   "\u{1F3AC} Nur ein Teil bewegen \u2013 zeig mir": "\u{1F3AC} Move only one part \u2013 show me",
   "\u{1F3AC} Wie geht das? \u2013 kurz zum Zuschauen": "\u{1F3AC} How does it work? \u2013 short watch-along",
   "\u{1F3AC} Zeig mir": "\u{1F3AC} Show me",
+  "\u{1F3AE} Atlas f\xFCr eine Engine": "\u{1F3AE} Atlas for a game engine",
+  "\u{1F3AE} Atlas packen ({0})": "\u{1F3AE} Pack atlas ({0})",
+  "\u{1F3AE} Spiel-Engine": "\u{1F3AE} Game engine",
   "\u{1F3AF} Hitboxen und Anker erkl\xE4rt \u2026": "\u{1F3AF} Hitboxes and anchors explained \u2026",
   "\u{1F3AF} Hitboxen und Anker zeigen": "\u{1F3AF} Show hitboxes and anchors",
   "\u{1F3AF} Hitboxen und Anker \u2013 wie geht das?": "\u{1F3AF} Hitboxes and anchors \u2013 how does it work?",
@@ -1634,7 +1665,7 @@ var en_default = {
 var LANGS = [{ id: "en", name: "English" }, { id: "de", name: "Deutsch" }];
 var KEY = "pixelweave.lang";
 var TABLES = { de: {}, en: en_default };
-var isLang = (x) => LANGS.some((l) => l.id === x);
+var isLang = (x2) => LANGS.some((l) => l.id === x2);
 function detectLang() {
   if (typeof window === "undefined") return "de";
   try {
@@ -1650,7 +1681,7 @@ var dict = TABLES[current];
 if (typeof document !== "undefined") document.documentElement.lang = current;
 function tr(de, ...args) {
   const s = dict[de] ?? de;
-  return args.length ? s.replace(/\{(\d+)\}/g, (m, i) => args[+i] !== void 0 ? String(args[+i]) : m) : s;
+  return args.length ? s.replace(/\{(\d+)\}/g, (m, i2) => args[+i2] !== void 0 ? String(args[+i2]) : m) : s;
 }
 
 // src/pixel/boxen.ts
@@ -1680,20 +1711,20 @@ function kappen(b, w, h) {
   return x1 > x0 && y1 > y0 ? { art: b.art, x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
 }
 var bildZusatz = (b) => ({
-  ...b.boxen ? { boxen: b.boxen.map((x) => ({ ...x })) } : {},
+  ...b.boxen ? { boxen: b.boxen.map((x2) => ({ ...x2 })) } : {},
   ...b.anker ? { anker: [b.anker[0], b.anker[1]] } : {},
   ...b.formen ? { formen: formenKopie(b.formen) } : {}
 });
 
 // src/pixel/modifier.ts
-function rgbZuHsl(r, g, b) {
-  r /= 255;
+function rgbZuHsl(r2, g, b) {
+  r2 /= 255;
   g /= 255;
   b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  const max = Math.max(r2, g, b), min = Math.min(r2, g, b), l = (max + min) / 2;
   if (max === min) return [0, 0, l];
   const d = max - min, s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const h = max === r2 ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r2) / d + 2 : (r2 - g) / d + 4;
   return [h * 60, s, l];
 }
 function hslZuRgb(h, s, l) {
@@ -1710,8 +1741,8 @@ var hex = (h) => {
   const v = parseInt(h.replace("#", "").slice(0, 6), 16);
   return [v >> 16 & 255, v >> 8 & 255, v & 255];
 };
-function farbeAendern(r, g, b, m) {
-  let [h, s, l] = rgbZuHsl(r, g, b);
+function farbeAendern(r2, g, b, m) {
+  let [h, s, l] = rgbZuHsl(r2, g, b);
   h += m.farbton;
   s = Math.max(0, Math.min(1, s * (1 + m.saettigung / 100)));
   l = Math.max(0, Math.min(1, m.helligkeit >= 0 ? l + (1 - l) * m.helligkeit / 100 : l * (1 + m.helligkeit / 100)));
@@ -1728,12 +1759,12 @@ function umrissMaske(belegt, w, h, breite, innen) {
   const ring = new Uint8Array(belegt.length);
   for (let s = 0; s < breite; s++) {
     const neu = front.slice();
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      if (front[i]) continue;
+    for (let y = 0; y < h; y++) for (let x2 = 0; x2 < w; x2++) {
+      const i2 = y * w + x2;
+      if (front[i2]) continue;
       let nah = false;
       for (let dy = -1; dy <= 1 && !nah; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const a = x + dx, b = y + dy;
+        const a = x2 + dx, b = y + dy;
         if (a < 0 || b < 0 || a >= w || b >= h) {
           if (innen) {
             nah = true;
@@ -1747,8 +1778,8 @@ function umrissMaske(belegt, w, h, breite, innen) {
         }
       }
       if (nah) {
-        neu[i] = 1;
-        ring[i] = 1;
+        neu[i2] = 1;
+        ring[i2] = 1;
       }
     }
     front = neu;
@@ -1759,24 +1790,24 @@ function modifierAnwenden(rgba, w, h, mods) {
   for (const m of mods) {
     if (!m.an) continue;
     if (m.art === "farbe") {
-      for (let i = 0; i < w * h; i++) {
-        const o = i * 4;
+      for (let i2 = 0; i2 < w * h; i2++) {
+        const o = i2 * 4;
         if (!rgba[o + 3]) continue;
-        const [r, g, b] = farbeAendern(rgba[o], rgba[o + 1], rgba[o + 2], m);
-        rgba[o] = r;
+        const [r2, g, b] = farbeAendern(rgba[o], rgba[o + 1], rgba[o + 2], m);
+        rgba[o] = r2;
         rgba[o + 1] = g;
         rgba[o + 2] = b;
         rgba[o + 3] = Math.round(rgba[o + 3] * m.deckkraft / 100);
       }
     } else {
       const belegt = new Uint8Array(w * h);
-      for (let i = 0; i < w * h; i++) belegt[i] = rgba[i * 4 + 3] >= 128 ? 1 : 0;
+      for (let i2 = 0; i2 < w * h; i2++) belegt[i2] = rgba[i2 * 4 + 3] >= 128 ? 1 : 0;
       const ring = umrissMaske(belegt, w, h, Math.max(1, Math.min(8, m.breite)), m.lage === "innen");
-      const [r, g, b] = hex(m.farbe), a = m.deckkraft / 100;
-      for (let i = 0; i < w * h; i++) {
-        if (!ring[i]) continue;
-        const o = i * 4, da = rgba[o + 3] / 255, na = a + da * (1 - a);
-        rgba[o] = (r * a + rgba[o] * da * (1 - a)) / (na || 1);
+      const [r2, g, b] = hex(m.farbe), a = m.deckkraft / 100;
+      for (let i2 = 0; i2 < w * h; i2++) {
+        if (!ring[i2]) continue;
+        const o = i2 * 4, da = rgba[o + 3] / 255, na = a + da * (1 - a);
+        rgba[o] = (r2 * a + rgba[o] * da * (1 - a)) / (na || 1);
         rgba[o + 1] = (g * a + rgba[o + 1] * da * (1 - a)) / (na || 1);
         rgba[o + 2] = (b * a + rgba[o + 2] * da * (1 - a)) / (na || 1);
         rgba[o + 3] = na * 255;
@@ -1816,7 +1847,7 @@ var KOERPER2 = [
 ];
 var LICHT = (() => {
   const v = [-0.45, -0.55, 0.7], l = Math.hypot(...v);
-  return v.map((x) => x / l);
+  return v.map((x2) => x2 / l);
 })();
 
 // src/pixel/gerippe.ts
@@ -1928,8 +1959,8 @@ var VIERBEINER = {
     { id: "hR", label: tr("Hinterbein rechts"), teile: hinter("R"), farbe: "#22c55e" }
   ],
   // Seitenansicht: die Beine der hinteren Seite zuerst, dann Schwanz, Rumpf, Hals, Kopf, vorn die Beine der vorderen Seite
-  reihe: (r) => {
-    const h = r.hinten, v = h === "L" ? "R" : "L";
+  reihe: (r2) => {
+    const h = r2.hinten, v = h === "L" ? "R" : "L";
     return [...vorder(h), ...hinter(h), ...SCHWANZ_GLIEDER, "rumpf", "hals", "kopf", ...hinter(v), ...vorder(v)];
   }
 };
@@ -2040,11 +2071,11 @@ var ZWEIBEINER = {
   ansatz: (t) => t === "kopf" || t.startsWith("ober"),
   paare: [{ feld: "arm", label: tr("Arm"), teile: arm }, { feld: "bein", label: tr("Bein"), teile: bein }],
   glieder: GLIEDER,
-  reihe: (r) => reihenfolge(r)
+  reihe: (r2) => reihenfolge(r2)
 };
-var reihenfolge = (r) => {
-  if (r.ansicht === "vorn") return ["oberschenkelL", "oberschenkelR", "unterschenkelL", "unterschenkelR", "rumpf", "kopf", ...arm("L"), ...arm("R")];
-  const h = r.hinten, v = h === "L" ? "R" : "L";
+var reihenfolge = (r2) => {
+  if (r2.ansicht === "vorn") return ["oberschenkelL", "oberschenkelR", "unterschenkelL", "unterschenkelR", "rumpf", "kopf", ...arm("L"), ...arm("R")];
+  const h = r2.hinten, v = h === "L" ? "R" : "L";
   return [...arm(h), ...bein(h), ...bein(v), "rumpf", "kopf", ...arm(v)];
 };
 var BEWEGUNGEN_GELENK = [
@@ -2101,15 +2132,15 @@ function neuesProjekt(breite, hoehe, palette = PALETTEN[0].farben) {
 function kodiere(z) {
   if (!z.some((v) => v)) return "";
   const aus = [];
-  for (let i = 0; i < z.length; ) {
-    const v = z[i];
+  for (let i2 = 0; i2 < z.length; ) {
+    const v = z[i2];
     let n = 1;
-    while (i + n < z.length && z[i + n] === v && n < 255) n++;
+    while (i2 + n < z.length && z[i2 + n] === v && n < 255) n++;
     aus.push(n, v);
-    i += n;
+    i2 += n;
   }
   let s = "";
-  for (let i = 0; i < aus.length; i += 32768) s += String.fromCharCode(...aus.slice(i, i + 32768));
+  for (let i2 = 0; i2 < aus.length; i2 += 32768) s += String.fromCharCode(...aus.slice(i2, i2 + 32768));
   return btoa(s);
 }
 function dekodiere(s, laenge) {
@@ -2117,8 +2148,8 @@ function dekodiere(s, laenge) {
   if (!s) return z;
   const b = atob(s);
   let k = 0;
-  for (let i = 0; i + 1 < b.length && k < laenge; i += 2) {
-    const n = b.charCodeAt(i), v = b.charCodeAt(i + 1);
+  for (let i2 = 0; i2 + 1 < b.length && k < laenge; i2 += 2) {
+    const n = b.charCodeAt(i2), v = b.charCodeAt(i2 + 1);
     z.fill(v, k, Math.min(laenge, k + n));
     k += n;
   }
@@ -2144,7 +2175,7 @@ function ausDaten(d) {
   for (const e of ebenen) {
     p.zellen[e.id] = bilder.map((_, k) => {
       const z = dekodiere(d.zellen?.[e.id]?.[k] ?? "", breite * hoehe);
-      for (let i = 0; i < z.length; i++) if (z[i] > palette.length) z[i] = 0;
+      for (let i2 = 0; i2 < z.length; i2++) if (z[i2] > palette.length) z[i2] = 0;
       return z;
     });
   }
@@ -2155,11 +2186,11 @@ function hexZuRgb(h) {
   const v = parseInt(s.length === 3 ? s.split("").map((c) => c + c).join("") : s.slice(0, 6), 16);
   return [v >> 16 & 255, v >> 8 & 255, v & 255];
 }
-function naechsteFarbe(palette, r, g, b) {
+function naechsteFarbe(palette, r2, g, b) {
   let best = 1, bd = Infinity;
   for (let k = 0; k < palette.length; k++) {
     const [pr, pg, pb] = palette[k];
-    const d = 0.3 * (pr - r) ** 2 + 0.59 * (pg - g) ** 2 + 0.11 * (pb - b) ** 2;
+    const d = 0.3 * (pr - r2) ** 2 + 0.59 * (pg - g) ** 2 + 0.11 * (pb - b) ** 2;
     if (d < bd) {
       bd = d;
       best = k + 1;
@@ -2179,51 +2210,51 @@ function zusammensetzen(p, bild, nurEbene, ohneMods = false) {
     if (mods?.length) {
       const eb = ebenenBild(p, e.id, bild, pal);
       modifierAnwenden(eb, p.breite, p.hoehe, mods);
-      for (let i = 0; i < n; i++) mische(rgba, i * 4, eb[i * 4], eb[i * 4 + 1], eb[i * 4 + 2], a * eb[i * 4 + 3] / 255);
+      for (let i2 = 0; i2 < n; i2++) mische(rgba, i2 * 4, eb[i2 * 4], eb[i2 * 4 + 1], eb[i2 * 4 + 2], a * eb[i2 * 4 + 3] / 255);
       continue;
     }
-    for (let i = 0; i < n; i++) {
-      const v = z[i];
+    for (let i2 = 0; i2 < n; i2++) {
+      const v = z[i2];
       if (!v) continue;
-      const [r, g, b] = pal[v - 1] ?? [255, 0, 255];
-      mische(rgba, i * 4, r, g, b, a);
+      const [r2, g, b] = pal[v - 1] ?? [255, 0, 255];
+      mische(rgba, i2 * 4, r2, g, b, a);
     }
   }
   return rgba;
 }
 function ebenenBild(p, ebene, bild, pal = p.palette.map(hexZuRgb)) {
   const z = p.zellen[ebene][bild], eb = new Uint8ClampedArray(z.length * 4);
-  for (let i = 0; i < z.length; i++) {
-    const v = z[i];
+  for (let i2 = 0; i2 < z.length; i2++) {
+    const v = z[i2];
     if (!v) continue;
-    const [r, g, b] = pal[v - 1] ?? [255, 0, 255];
-    eb[i * 4] = r;
-    eb[i * 4 + 1] = g;
-    eb[i * 4 + 2] = b;
-    eb[i * 4 + 3] = 255;
+    const [r2, g, b] = pal[v - 1] ?? [255, 0, 255];
+    eb[i2 * 4] = r2;
+    eb[i2 * 4 + 1] = g;
+    eb[i2 * 4 + 2] = b;
+    eb[i2 * 4 + 3] = 255;
   }
   return eb;
 }
-function mische(rgba, o, r, g, b, a) {
+function mische(rgba, o, r2, g, b, a) {
   if (a <= 0) return;
   if (a >= 1) {
-    rgba[o] = r;
+    rgba[o] = r2;
     rgba[o + 1] = g;
     rgba[o + 2] = b;
     rgba[o + 3] = 255;
     return;
   }
   const da = rgba[o + 3] / 255, na = a + da * (1 - a);
-  rgba[o] = (r * a + rgba[o] * da * (1 - a)) / na;
+  rgba[o] = (r2 * a + rgba[o] * da * (1 - a)) / na;
   rgba[o + 1] = (g * a + rgba[o + 1] * da * (1 - a)) / na;
   rgba[o + 2] = (b * a + rgba[o + 2] * da * (1 - a)) / na;
   rgba[o + 3] = na * 255;
 }
 function zusammensetzenIndex(p, bild) {
   const rgba = zusammensetzen(p, bild), pal = p.palette.map(hexZuRgb), z = new Uint8Array(p.breite * p.hoehe);
-  for (let i = 0; i < z.length; i++) {
-    if (rgba[i * 4 + 3] < 128) continue;
-    z[i] = naechsteFarbe(pal, rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]);
+  for (let i2 = 0; i2 < z.length; i2++) {
+    if (rgba[i2 * 4 + 3] < 128) continue;
+    z[i2] = naechsteFarbe(pal, rgba[i2 * 4], rgba[i2 * 4 + 1], rgba[i2 * 4 + 2]);
   }
   return z;
 }
@@ -2246,8 +2277,8 @@ function lzw(pixel, minBits) {
   };
   schreib(clear);
   let w = String(pixel[0]);
-  for (let i = 1; i < pixel.length; i++) {
-    const k = pixel[i], wk = w + "," + k;
+  for (let i2 = 1; i2 < pixel.length; i2++) {
+    const k = pixel[i2], wk = w + "," + k;
     if (tabelle.has(wk)) {
       w = wk;
       continue;
@@ -2268,8 +2299,8 @@ function lzw(pixel, minBits) {
   schreib(ende);
   if (bits > 0) bytes.push(puffer & 255);
   const aus = [];
-  for (let i = 0; i < bytes.length; i += 255) {
-    const teil = bytes.slice(i, i + 255);
+  for (let i2 = 0; i2 < bytes.length; i2 += 255) {
+    const teil = bytes.slice(i2, i2 + 255);
     aus.push(teil.length, ...teil);
   }
   aus.push(0);
@@ -2289,14 +2320,14 @@ function gif(p, zoom = 1, von = 0, bis = p.bilder.length - 1) {
   wort(h);
   out.push(128 | tiefe - 1 << 4 | tiefe - 1, 0, 0);
   for (let k = 0; k < groesse; k++) {
-    const [r, g, b] = k === 0 ? [0, 0, 0] : hexZuRgb(p.palette[k - 1] ?? "#000000");
-    out.push(r, g, b);
+    const [r2, g, b] = k === 0 ? [0, 0, 0] : hexZuRgb(p.palette[k - 1] ?? "#000000");
+    out.push(r2, g, b);
   }
   out.push(33, 255, 11, ..."NETSCAPE2.0".split("").map((c) => c.charCodeAt(0)), 3, 1, 0, 0, 0);
   for (let k = von; k <= bis; k++) {
     const z = zusammensetzenIndex(p, k);
     const gross = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) gross[y * w + x] = z[Math.floor(y / zoom) * p.breite + Math.floor(x / zoom)];
+    for (let y = 0; y < h; y++) for (let x2 = 0; x2 < w; x2++) gross[y * w + x2] = z[Math.floor(y / zoom) * p.breite + Math.floor(x2 / zoom)];
     out.push(33, 249, 4, 2 << 2 | 1);
     wort(Math.max(2, Math.round(p.bilder[k].dauer / 10)));
     out.push(0, 0);
@@ -2317,6 +2348,912 @@ function spriteSheet(p, spalten = p.bilder.length) {
   return { breite: s * p.breite, hoehe: zeilen * p.hoehe, bilder, tags: p.tags.map((t) => ({ ...t })) };
 }
 
+// node_modules/fflate/esm/index.mjs
+import { createRequire } from "module";
+var require2 = createRequire("/");
+var _a;
+var Worker;
+var isMarkedAsUntransferable;
+try {
+  _a = require2("worker_threads"), Worker = _a.Worker, isMarkedAsUntransferable = _a.isMarkedAsUntransferable;
+} catch (e) {
+}
+var u8 = Uint8Array;
+var u16 = Uint16Array;
+var i32 = Int32Array;
+var fleb = new u8([
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3,
+  3,
+  3,
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  0,
+  /* unused */
+  0,
+  0,
+  /* impossible */
+  0
+]);
+var fdeb = new u8([
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  2,
+  2,
+  3,
+  3,
+  4,
+  4,
+  5,
+  5,
+  6,
+  6,
+  7,
+  7,
+  8,
+  8,
+  9,
+  9,
+  10,
+  10,
+  11,
+  11,
+  12,
+  12,
+  13,
+  13,
+  /* unused */
+  0,
+  0
+]);
+var clim = new u8([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
+var freb = function(eb, start) {
+  var b = new u16(31);
+  for (var i2 = 0; i2 < 31; ++i2) {
+    b[i2] = start += 1 << eb[i2 - 1];
+  }
+  var r2 = new i32(b[30]);
+  for (var i2 = 1; i2 < 30; ++i2) {
+    for (var j = b[i2]; j < b[i2 + 1]; ++j) {
+      r2[j] = j - b[i2] << 5 | i2;
+    }
+  }
+  return { b, r: r2 };
+};
+var _a = freb(fleb, 2);
+var fl = _a.b;
+var revfl = _a.r;
+fl[28] = 258, revfl[258] = 28;
+var _b = freb(fdeb, 0);
+var fd = _b.b;
+var revfd = _b.r;
+var rev = new u16(32768);
+for (i = 0; i < 32768; ++i) {
+  x = (i & 43690) >> 1 | (i & 21845) << 1;
+  x = (x & 52428) >> 2 | (x & 13107) << 2;
+  x = (x & 61680) >> 4 | (x & 3855) << 4;
+  rev[i] = ((x & 65280) >> 8 | (x & 255) << 8) >> 1;
+}
+var x;
+var i;
+var hMap = (function(cd, mb, r2) {
+  var s = cd.length;
+  var i2 = 0;
+  var l = new u16(mb);
+  for (; i2 < s; ++i2) {
+    if (cd[i2])
+      ++l[cd[i2] - 1];
+  }
+  var le = new u16(mb);
+  for (i2 = 1; i2 < mb; ++i2) {
+    le[i2] = le[i2 - 1] + l[i2 - 1] << 1;
+  }
+  var co;
+  if (r2) {
+    co = new u16(1 << mb);
+    var rvb = 15 - mb;
+    for (i2 = 0; i2 < s; ++i2) {
+      if (cd[i2]) {
+        var sv = i2 << 4 | cd[i2];
+        var r_1 = mb - cd[i2];
+        var v = le[cd[i2] - 1]++ << r_1;
+        for (var m = v | (1 << r_1) - 1; v <= m; ++v) {
+          co[rev[v] >> rvb] = sv;
+        }
+      }
+    }
+  } else {
+    co = new u16(s);
+    for (i2 = 0; i2 < s; ++i2) {
+      if (cd[i2]) {
+        co[i2] = rev[le[cd[i2] - 1]++] >> 15 - cd[i2];
+      }
+    }
+  }
+  return co;
+});
+var flt = new u8(288);
+for (i = 0; i < 144; ++i)
+  flt[i] = 8;
+var i;
+for (i = 144; i < 256; ++i)
+  flt[i] = 9;
+var i;
+for (i = 256; i < 280; ++i)
+  flt[i] = 7;
+var i;
+for (i = 280; i < 288; ++i)
+  flt[i] = 8;
+var i;
+var fdt = new u8(32);
+for (i = 0; i < 32; ++i)
+  fdt[i] = 5;
+var i;
+var flm = /* @__PURE__ */ hMap(flt, 9, 0);
+var fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
+var shft = function(p) {
+  return (p + 7) / 8 | 0;
+};
+var slc = function(v, s, e) {
+  if (s == null || s < 0)
+    s = 0;
+  if (e == null || e > v.length)
+    e = v.length;
+  return new u8(v.subarray(s, e));
+};
+var wbits = function(d, p, v) {
+  v <<= p & 7;
+  var o = p / 8 | 0;
+  d[o] |= v;
+  d[o + 1] |= v >> 8;
+};
+var wbits16 = function(d, p, v) {
+  v <<= p & 7;
+  var o = p / 8 | 0;
+  d[o] |= v;
+  d[o + 1] |= v >> 8;
+  d[o + 2] |= v >> 16;
+};
+var hTree = function(d, mb) {
+  var t = [];
+  for (var i2 = 0; i2 < d.length; ++i2) {
+    if (d[i2])
+      t.push({ s: i2, f: d[i2] });
+  }
+  var s = t.length;
+  var t2 = t.slice();
+  if (s <= 1) {
+    var c = s && t[0].s;
+    var v = new u8(c + 1);
+    v[c] = 1;
+    return { t: v, l: 1 };
+  }
+  t.sort(function(a, b) {
+    return a.f - b.f;
+  });
+  t.push({ s: -1, f: 25001 });
+  var l = t[0], r2 = t[1], i0 = 0, i1 = 1, i22 = 2;
+  t[0] = { s: -1, f: l.f + r2.f, l, r: r2 };
+  while (i1 != s - 1) {
+    l = t[t[i0].f < t[i22].f ? i0++ : i22++];
+    r2 = t[i0 != i1 && t[i0].f < t[i22].f ? i0++ : i22++];
+    t[i1++] = { s: -1, f: l.f + r2.f, l, r: r2 };
+  }
+  var maxSym = t2[0].s;
+  for (var i2 = 1; i2 < s; ++i2) {
+    if (t2[i2].s > maxSym)
+      maxSym = t2[i2].s;
+  }
+  var tr2 = new u16(maxSym + 1);
+  var mbt = ln(t[i1 - 1], tr2, 0);
+  if (mbt > mb) {
+    var i2 = 0, dt = 0;
+    var lft = mbt - mb, cst = 1 << lft;
+    t2.sort(function(a, b) {
+      return tr2[b.s] - tr2[a.s] || a.f - b.f;
+    });
+    for (; i2 < s; ++i2) {
+      var i2_1 = t2[i2].s;
+      if (tr2[i2_1] > mb) {
+        dt += cst - (1 << mbt - tr2[i2_1]);
+        tr2[i2_1] = mb;
+      } else
+        break;
+    }
+    dt >>= lft;
+    while (dt > 0) {
+      var i2_2 = t2[i2].s;
+      if (tr2[i2_2] < mb)
+        dt -= 1 << mb - tr2[i2_2]++ - 1;
+      else
+        ++i2;
+    }
+    for (; i2 >= 0 && dt; --i2) {
+      var i2_3 = t2[i2].s;
+      if (tr2[i2_3] == mb) {
+        --tr2[i2_3];
+        ++dt;
+      }
+    }
+    mbt = mb;
+  }
+  return { t: new u8(tr2), l: mbt };
+};
+var ln = function(n, l, d) {
+  return n.s == -1 ? Math.max(ln(n.l, l, d + 1), ln(n.r, l, d + 1)) : l[n.s] = d;
+};
+var lc = function(c) {
+  var s = c.length;
+  while (s && !c[--s])
+    ;
+  var cl = new u16(++s);
+  var cli = 0, cln = c[0], cls = 1;
+  var w = function(v) {
+    cl[cli++] = v;
+  };
+  for (var i2 = 1; i2 <= s; ++i2) {
+    if (c[i2] == cln && i2 != s)
+      ++cls;
+    else {
+      if (!cln && cls > 2) {
+        for (; cls > 138; cls -= 138)
+          w(32754);
+        if (cls > 2) {
+          w(cls > 10 ? cls - 11 << 5 | 28690 : cls - 3 << 5 | 12305);
+          cls = 0;
+        }
+      } else if (cls > 3) {
+        w(cln), --cls;
+        for (; cls > 6; cls -= 6)
+          w(8304);
+        if (cls > 2)
+          w(cls - 3 << 5 | 8208), cls = 0;
+      }
+      while (cls--)
+        w(cln);
+      cls = 1;
+      cln = c[i2];
+    }
+  }
+  return { c: cl.subarray(0, cli), n: s };
+};
+var clen = function(cf, cl) {
+  var l = 0;
+  for (var i2 = 0; i2 < cl.length; ++i2)
+    l += cf[i2] * cl[i2];
+  return l;
+};
+var wfblk = function(out, pos, dat) {
+  var s = dat.length;
+  var o = shft(pos + 2);
+  out[o] = s;
+  out[o + 1] = s >> 8;
+  out[o + 2] = out[o] ^ 255;
+  out[o + 3] = out[o + 1] ^ 255;
+  for (var i2 = 0; i2 < s; ++i2)
+    out[o + i2 + 4] = dat[i2];
+  return (o + 4 + s) * 8;
+};
+var wblk = function(dat, out, final, syms, lf, df, eb, li, bs, bl, p) {
+  wbits(out, p++, final);
+  ++lf[256];
+  var _a2 = hTree(lf, 15), dlt = _a2.t, mlb = _a2.l;
+  var _b2 = hTree(df, 15), ddt = _b2.t, mdb = _b2.l;
+  var _c = lc(dlt), lclt = _c.c, nlc = _c.n;
+  var _d = lc(ddt), lcdt = _d.c, ndc = _d.n;
+  var lcfreq = new u16(19);
+  for (var i2 = 0; i2 < lclt.length; ++i2)
+    ++lcfreq[lclt[i2] & 31];
+  for (var i2 = 0; i2 < lcdt.length; ++i2)
+    ++lcfreq[lcdt[i2] & 31];
+  var _e = hTree(lcfreq, 7), lct = _e.t, mlcb = _e.l;
+  var nlcc = 19;
+  for (; nlcc > 4 && !lct[clim[nlcc - 1]]; --nlcc)
+    ;
+  var flen = bl + 5 << 3;
+  var ftlen = clen(lf, flt) + clen(df, fdt) + eb;
+  var dtlen = clen(lf, dlt) + clen(df, ddt) + eb + 14 + 3 * nlcc + clen(lcfreq, lct) + 2 * lcfreq[16] + 3 * lcfreq[17] + 7 * lcfreq[18];
+  if (bs >= 0 && flen <= ftlen && flen <= dtlen)
+    return wfblk(out, p, dat.subarray(bs, bs + bl));
+  var lm, ll, dm, dl;
+  wbits(out, p, 1 + (dtlen < ftlen)), p += 2;
+  if (dtlen < ftlen) {
+    lm = hMap(dlt, mlb, 0), ll = dlt, dm = hMap(ddt, mdb, 0), dl = ddt;
+    var llm = hMap(lct, mlcb, 0);
+    wbits(out, p, nlc - 257);
+    wbits(out, p + 5, ndc - 1);
+    wbits(out, p + 10, nlcc - 4);
+    p += 14;
+    for (var i2 = 0; i2 < nlcc; ++i2)
+      wbits(out, p + 3 * i2, lct[clim[i2]]);
+    p += 3 * nlcc;
+    var lcts = [lclt, lcdt];
+    for (var it = 0; it < 2; ++it) {
+      var clct = lcts[it];
+      for (var i2 = 0; i2 < clct.length; ++i2) {
+        var len = clct[i2] & 31;
+        wbits(out, p, llm[len]), p += lct[len];
+        if (len > 15)
+          wbits(out, p, clct[i2] >> 5 & 127), p += clct[i2] >> 12;
+      }
+    }
+  } else {
+    lm = flm, ll = flt, dm = fdm, dl = fdt;
+  }
+  for (var i2 = 0; i2 < li; ++i2) {
+    var sym = syms[i2];
+    if (sym > 255) {
+      var len = sym >> 18 & 31;
+      wbits16(out, p, lm[len + 257]), p += ll[len + 257];
+      if (len > 7)
+        wbits(out, p, sym >> 23 & 31), p += fleb[len];
+      var dst = sym & 31;
+      wbits16(out, p, dm[dst]), p += dl[dst];
+      if (dst > 3)
+        wbits16(out, p, sym >> 5 & 8191), p += fdeb[dst];
+    } else {
+      wbits16(out, p, lm[sym]), p += ll[sym];
+    }
+  }
+  wbits16(out, p, lm[256]);
+  return p + ll[256];
+};
+var deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
+var et = /* @__PURE__ */ new u8(0);
+var dflt = function(dat, lvl, plvl, pre, post, st) {
+  var s = st.z == null ? dat.length : st.z;
+  var o = new u8(pre + s + 5 * (1 + Math.ceil(s / 7e3)) + post);
+  var w = o.subarray(pre, o.length - post);
+  var lst = st.l;
+  var pos = (st.r || 0) & 7, wi = st.w || 0;
+  if (lvl) {
+    if (pos)
+      w[0] = st.r >> 3;
+    var opt = deo[lvl - 1];
+    var n = opt >> 13, c = opt & 8191;
+    var msk_1 = (1 << plvl) - 1;
+    var prev = st.p || new u16(32768), head = st.h || new u16(msk_1 + 1);
+    var bs1_1 = Math.ceil(plvl / 3), bs2_1 = 2 * bs1_1;
+    var hsh = function(i3) {
+      return (dat[i3] ^ dat[i3 + 1] << bs1_1 ^ dat[i3 + 2] << bs2_1) & msk_1;
+    };
+    var syms = new i32(25e3);
+    var lf = new u16(288), df = new u16(32);
+    var lc_1 = 0, eb = 0, i2 = st.i || 0, li = 0, bs = wi;
+    for (; i2 + 2 < s; ++i2) {
+      var hv = hsh(i2);
+      var imod = i2 & 32767, pimod = head[hv];
+      prev[imod] = pimod;
+      head[hv] = imod;
+      if (wi <= i2) {
+        var rem = s - i2;
+        if ((lc_1 > 7e3 || li > 24576) && (rem > 423 || !lst)) {
+          pos = wblk(dat, w, 0, syms, lf, df, eb, li, bs, i2 - bs, pos);
+          li = lc_1 = eb = 0, bs = i2;
+          for (var j = 0; j < 286; ++j)
+            lf[j] = 0;
+          for (var j = 0; j < 30; ++j)
+            df[j] = 0;
+        }
+        var l = 2, d = 0, ch_1 = c, dif = imod - pimod & 32767;
+        if (rem > 2 && hv == hsh(i2 - dif)) {
+          var maxn = Math.min(n, rem) - 1;
+          var maxd = Math.min(32767, i2);
+          var ml = Math.min(258, rem);
+          while (dif <= maxd && --ch_1 && imod != pimod) {
+            if (dat[i2 + l] == dat[i2 + l - dif]) {
+              var nl = 0;
+              for (; nl < ml && dat[i2 + nl] == dat[i2 + nl - dif]; ++nl)
+                ;
+              if (nl > l) {
+                l = nl, d = dif;
+                if (nl > maxn)
+                  break;
+                var mmd = Math.min(dif, nl - 2);
+                var md = 0;
+                for (var j = 0; j < mmd; ++j) {
+                  var ti = i2 - dif + j & 32767;
+                  var pti = prev[ti];
+                  var cd = ti - pti & 32767;
+                  if (cd > md)
+                    md = cd, pimod = ti;
+                }
+              }
+            }
+            imod = pimod, pimod = prev[imod];
+            dif += imod - pimod & 32767;
+          }
+        }
+        if (d) {
+          syms[li++] = 268435456 | revfl[l] << 18 | revfd[d];
+          var lin = revfl[l] & 31, din = revfd[d] & 31;
+          eb += fleb[lin] + fdeb[din];
+          ++lf[257 + lin];
+          ++df[din];
+          wi = i2 + l;
+          ++lc_1;
+        } else {
+          syms[li++] = dat[i2];
+          ++lf[dat[i2]];
+        }
+      }
+    }
+    for (i2 = Math.max(i2, wi); i2 < s; ++i2) {
+      syms[li++] = dat[i2];
+      ++lf[dat[i2]];
+    }
+    pos = wblk(dat, w, lst, syms, lf, df, eb, li, bs, i2 - bs, pos);
+    if (!lst) {
+      st.r = pos & 7 | w[pos / 8 | 0] << 3;
+      pos -= 7;
+      st.h = head, st.p = prev, st.i = i2;
+    }
+  } else {
+    var z = Math.max(s, wi + lst);
+    for (var i2 = wi; i2 < z; i2 += 65535) {
+      var e = i2 + 65535;
+      if (e >= s) {
+        w[pos / 8 | 0] = lst;
+        e = s;
+      }
+      pos = wfblk(w, pos + 1, dat.subarray(i2, e));
+    }
+    st.i = s;
+  }
+  return slc(o, 0, pre + shft(pos) + post);
+};
+var adler = function() {
+  var a = 1, b = 0;
+  return {
+    p: function(d) {
+      var n = a, m = b;
+      var l = d.length | 0;
+      for (var i2 = 0; i2 != l; ) {
+        var e = Math.min(i2 + 2655, l);
+        for (; i2 < e; ++i2)
+          m += n += d[i2];
+        n = (n & 65535) + 15 * (n >> 16), m = (m & 65535) + 15 * (m >> 16);
+      }
+      a = n, b = m;
+    },
+    d: function() {
+      a %= 65521, b %= 65521;
+      return (a & 255) << 24 | (a & 65280) << 8 | (b & 255) << 8 | b >> 8;
+    }
+  };
+};
+var dopt = function(dat, opt, pre, post, st) {
+  if (!st) {
+    st = { l: 1 };
+    if (opt.dictionary) {
+      var dict2 = opt.dictionary.subarray(-32768);
+      var newDat = new u8(dict2.length + dat.length);
+      newDat.set(dict2);
+      newDat.set(dat, dict2.length);
+      dat = newDat;
+      st.w = dict2.length;
+    }
+  }
+  return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post, st);
+};
+var wbytes = function(d, b, v) {
+  for (; v; ++b)
+    d[b] = v, v >>>= 8;
+};
+var zlh = function(c, o) {
+  var lv = o.level, fl2 = lv == 0 ? 0 : lv < 6 ? 1 : lv == 9 ? 3 : 2;
+  c[0] = 120, c[1] = fl2 << 6 | (o.dictionary && 32);
+  c[1] |= 31 - (c[0] << 8 | c[1]) % 31;
+  if (o.dictionary) {
+    var h = adler();
+    h.p(o.dictionary);
+    wbytes(c, 2, h.d());
+  }
+};
+function zlibSync(data, opts) {
+  if (!opts)
+    opts = {};
+  var a = adler();
+  a.p(data);
+  var d = dopt(data, opts, opts.dictionary ? 6 : 2, 4);
+  return zlh(d, opts), wbytes(d, d.length - 4, a.d()), d;
+}
+var td = typeof TextDecoder != "undefined" && /* @__PURE__ */ new TextDecoder();
+var tds = 0;
+try {
+  td.decode(et, { stream: true });
+  tds = 1;
+} catch (e) {
+}
+
+// src/pixel/atlas.ts
+function trimBounds(rgba, w, h) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x2 = 0; x2 < w; x2++) if (rgba[(y * w + x2) * 4 + 3] > 0) {
+    if (x2 < x0) x0 = x2;
+    if (x2 > x1) x1 = x2;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+var MaxRects = class {
+  constructor(W, H) {
+    this.W = W;
+    this.H = H;
+    this.free = [{ x: 0, y: 0, w: W, h: H }];
+  }
+  W;
+  H;
+  free;
+  used = [];
+  place(w, h) {
+    let best = null, s1 = Infinity, s2 = Infinity;
+    for (const f of this.free) {
+      if (f.w < w || f.h < h) continue;
+      const a = Math.min(f.w - w, f.h - h), b = Math.max(f.w - w, f.h - h);
+      if (a < s1 || a === s1 && b < s2) {
+        best = { x: f.x, y: f.y, w, h };
+        s1 = a;
+        s2 = b;
+      }
+    }
+    if (!best) return null;
+    const next = [];
+    for (const f of this.free) {
+      if (best.x >= f.x + f.w || best.x + best.w <= f.x || best.y >= f.y + f.h || best.y + best.h <= f.y) {
+        next.push(f);
+        continue;
+      }
+      if (best.x > f.x) next.push({ x: f.x, y: f.y, w: best.x - f.x, h: f.h });
+      if (best.x + best.w < f.x + f.w) next.push({ x: best.x + best.w, y: f.y, w: f.x + f.w - best.x - best.w, h: f.h });
+      if (best.y > f.y) next.push({ x: f.x, y: f.y, w: f.w, h: best.y - f.y });
+      if (best.y + best.h < f.y + f.h) next.push({ x: f.x, y: best.y + best.h, w: f.w, h: f.y + f.h - best.y - best.h });
+    }
+    this.free = next.filter((a, i2) => !next.some((b, j) => i2 !== j && b.x <= a.x && b.y <= a.y && b.x + b.w >= a.x + a.w && b.y + b.h >= a.y + a.h && (i2 > j || a.w !== b.w || a.h !== b.h || a.x !== b.x || a.y !== b.y)));
+    this.used.push(best);
+    return best;
+  }
+};
+var pow2 = (n) => {
+  let p = 1;
+  while (p < n) p *= 2;
+  return p;
+};
+function tryPack(pieces, W, H) {
+  const m = new MaxRects(W, H);
+  for (const p of pieces) {
+    const r2 = m.place(p.sw, p.sh);
+    if (!r2) return false;
+    p.slot = r2;
+  }
+  return true;
+}
+function packAtlas(inputs, o = {}) {
+  const pad = Math.max(0, Math.floor(o.padding ?? 2)), ext = Math.max(0, Math.floor(o.extrude ?? 1));
+  const trim = o.trim !== false, dedupe = o.dedupe !== false, maxSize = o.maxSize ?? 4096;
+  const frames = [], pieces = [], crops = [], seen = /* @__PURE__ */ new Map();
+  inputs.forEach((f, i2) => {
+    if (f.rgba.length !== f.w * f.h * 4) throw new Error(`frame "${f.name}": pixel data does not match its size`);
+    const b = trim ? trimBounds(f.rgba, f.w, f.h) ?? { x: 0, y: 0, w: 1, h: 1 } : { x: 0, y: 0, w: f.w, h: f.h };
+    const crop = new Uint8Array(b.w * b.h * 4);
+    for (let y = 0; y < b.h; y++) for (let x2 = 0; x2 < b.w; x2++) {
+      const s = ((b.y + y) * f.w + b.x + x2) * 4, d = (y * b.w + x2) * 4;
+      crop[d] = f.rgba[s];
+      crop[d + 1] = f.rgba[s + 1];
+      crop[d + 2] = f.rgba[s + 2];
+      crop[d + 3] = f.rgba[s + 3];
+    }
+    let sameAs = i2;
+    if (dedupe) {
+      let h = 2166136261;
+      for (let k = 0; k < crop.length; k++) h = Math.imul(h ^ crop[k], 16777619);
+      const key = `${b.w}x${b.h}:${h >>> 0}`, prev = seen.get(key);
+      if (prev !== void 0 && crops[prev].w === b.w && crops[prev].h === b.h && crops[prev].rgba.every((v, k) => v === crop[k])) sameAs = prev;
+      else seen.set(key, i2);
+    }
+    crops.push({ rgba: crop, w: b.w, h: b.h });
+    frames.push({ name: f.name, x: 0, y: 0, w: b.w, h: b.h, offsetX: b.x, offsetY: b.y, sourceW: f.w, sourceH: f.h, trimmed: b.w !== f.w || b.h !== f.h, sameAs });
+    if (sameAs === i2) pieces.push({ id: i2, w: b.w, h: b.h, sw: b.w + 2 * ext + pad, sh: b.h + 2 * ext + pad });
+  });
+  if (!pieces.length) return { width: 1, height: 1, rgba: new Uint8Array(4), frames, unique: 0 };
+  for (const p of pieces) if (p.sw > maxSize || p.sh > maxSize) throw new Error(`frame "${frames[p.id].name}" (${p.w}\xD7${p.h}) does not fit into a ${maxSize}px atlas`);
+  pieces.sort((a, b) => Math.max(b.sw, b.sh) - Math.max(a.sw, a.sh) || b.sw * b.sh - a.sw * a.sh);
+  const area = pieces.reduce((n, p) => n + p.sw * p.sh, 0), widest = Math.max(...pieces.map((p) => p.sw)), tallest = Math.max(...pieces.map((p) => p.sh));
+  let W = 0, H = 0;
+  if (o.pot) {
+    const cands = [];
+    for (let w = pow2(widest); w <= maxSize; w *= 2) for (let h = pow2(tallest); h <= maxSize; h *= 2) if (w * h >= area && (!o.square || w === h)) cands.push([w, h]);
+    cands.sort((a, b) => a[0] * a[1] - b[0] * b[1] || Math.abs(a[0] - a[1]) - Math.abs(b[0] - b[1]));
+    for (const [w, h] of cands) if (tryPack(pieces, w, h)) {
+      W = w;
+      H = h;
+      break;
+    }
+  } else {
+    const lo = Math.max(widest, Math.ceil(Math.sqrt(area))), step = Math.max(1, Math.ceil(lo / 48));
+    let bestArea = Infinity;
+    for (let w = lo; w <= maxSize; w += step) {
+      if (W && w > W * 1.4) break;
+      if (!tryPack(pieces, w, o.square ? w : maxSize)) continue;
+      const used = o.square ? w : Math.max(...pieces.map((p) => p.slot.y + p.slot.h)), a = w * used;
+      if (a < bestArea) {
+        bestArea = a;
+        W = w;
+        H = used;
+      }
+    }
+    if (W) tryPack(pieces, W, o.square ? W : maxSize);
+  }
+  if (!W) throw new Error(`the frames do not fit into a ${maxSize}\xD7${maxSize} atlas`);
+  if (o.pot || o.square) {
+  } else {
+    H = Math.max(1, H - pad);
+    W = Math.max(1, Math.min(W, Math.max(...pieces.map((p) => p.slot.x + p.slot.w)) - pad));
+  }
+  if (o.pot) {
+    W = pow2(W);
+    H = pow2(H);
+  }
+  const out = new Uint8Array(W * H * 4);
+  for (const p of pieces) {
+    const c = crops[p.id], f = frames[p.id], ox = p.slot.x + ext, oy = p.slot.y + ext;
+    f.x = ox;
+    f.y = oy;
+    for (let dy = -ext; dy < c.h + ext; dy++) for (let dx = -ext; dx < c.w + ext; dx++) {
+      const sx = Math.min(c.w - 1, Math.max(0, dx)), sy = Math.min(c.h - 1, Math.max(0, dy)), s = (sy * c.w + sx) * 4, d = ((oy + dy) * W + ox + dx) * 4;
+      out[d] = c.rgba[s];
+      out[d + 1] = c.rgba[s + 1];
+      out[d + 2] = c.rgba[s + 2];
+      out[d + 3] = c.rgba[s + 3];
+    }
+  }
+  for (const f of frames) if (f.sameAs !== frames.indexOf(f)) {
+    const s = frames[f.sameAs];
+    f.x = s.x;
+    f.y = s.y;
+  }
+  return { width: W, height: H, rgba: out, frames, unique: pieces.length };
+}
+
+// src/pixel/png.ts
+var CRC = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+var crc32 = (b) => {
+  let c = ~0;
+  for (let i2 = 0; i2 < b.length; i2++) c = CRC[(c ^ b[i2]) & 255] ^ c >>> 8;
+  return ~c >>> 0;
+};
+function chunk(type, data) {
+  const out = new Uint8Array(12 + data.length), v = new DataView(out.buffer);
+  v.setUint32(0, data.length);
+  for (let i2 = 0; i2 < 4; i2++) out[4 + i2] = type.charCodeAt(i2);
+  out.set(data, 8);
+  v.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+  return out;
+}
+function encodePng(width, height, rgba) {
+  if (rgba.length !== width * height * 4) throw new Error("PNG: pixel data does not match the size");
+  const raw = new Uint8Array((width * 4 + 1) * height);
+  for (let y = 0; y < height; y++) raw.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
+  const ihdr = new Uint8Array(13), v = new DataView(ihdr.buffer);
+  v.setUint32(0, width);
+  v.setUint32(4, height);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlibSync(raw, { level: 9 })), chunk("IEND", new Uint8Array(0))];
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+// src/pixel/engines.ts
+var ENGINE_FORMATS = [
+  { id: "phaser", label: "Phaser 3", files: ".png + .json", usage: "this.load.aseprite('key', 'name.png', 'name.json'); this.anims.createFromAseprite('key');" },
+  { id: "pixi", label: "PixiJS", files: ".png + .json", usage: "const sheet = await Assets.load('name.json'); new AnimatedSprite(sheet.animations['walk']);" },
+  { id: "godot", label: "Godot 4", files: ".png + .tres", usage: "Copy both files into the project; set an AnimatedSprite2D's Sprite Frames to name.tres." },
+  { id: "libgdx", label: "libGDX", files: ".png + .atlas", usage: "new TextureAtlas('name.atlas').findRegions('walk') \u2192 new Animation<>(0.1f, regions)." },
+  { id: "aseprite", label: "Aseprite JSON", files: ".png + .json", usage: "Aseprite 'array' sheet format with frame tags and slices; many engines and tools read it." },
+  { id: "json", label: "PixelWeave JSON", files: ".png + .json", usage: "Everything: frames, trims, durations, animations, anchors, hitboxes." }
+];
+var slug = (s) => (s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "sprite").slice(0, 60);
+function buildAtlas(projects, o = {}) {
+  if (!projects.length) throw new Error("nothing to export");
+  const multi = projects.length > 1, inputs = [], meta = [], anims = [];
+  const used = /* @__PURE__ */ new Set();
+  for (const { name, p } of projects) {
+    const base = slug(name);
+    let b = base, n = 2;
+    while (used.has(b)) b = `${base}_${n++}`;
+    used.add(b);
+    const first = inputs.length;
+    p.bilder.forEach((bild, k) => {
+      inputs.push({ name: `${b}_${k}`, w: p.breite, h: p.hoehe, rgba: zusammensetzen(p, k) });
+      meta.push({
+        duration: bild.dauer,
+        project: b,
+        ...bild.anker ? { anchor: [bild.anker[0], bild.anker[1]] } : {},
+        ...bild.boxen?.length ? { boxes: bild.boxen.map((x2) => ({ kind: x2.art === "treffer" ? "hit" : "body", x: x2.x, y: x2.y, w: x2.w, h: x2.h })) } : {}
+      });
+    });
+    const prefix = multi ? `${b}_` : "";
+    if (p.tags.length) for (const t of p.tags) {
+      const von = Math.max(0, Math.min(t.von, p.bilder.length - 1)), bis = Math.max(von, Math.min(t.bis, p.bilder.length - 1));
+      anims.push({ name: prefix + t.name, frames: Array.from({ length: bis - von + 1 }, (_, i2) => first + von + i2), loop: true });
+    }
+    else anims.push({ name: multi ? b : "all", frames: p.bilder.map((_, k) => first + k), loop: true });
+  }
+  return { atlas: packAtlas(inputs, o), meta, anims };
+}
+var r = (f) => ({ x: f.x, y: f.y, w: f.w, h: f.h });
+function richJson(d, image) {
+  return {
+    image,
+    size: { w: d.atlas.width, h: d.atlas.height },
+    frames: d.atlas.frames.map((f, i2) => ({
+      name: f.name,
+      ...r(f),
+      offsetX: f.offsetX,
+      offsetY: f.offsetY,
+      sourceW: f.sourceW,
+      sourceH: f.sourceH,
+      trimmed: f.trimmed,
+      duration: d.meta[i2].duration,
+      ...d.meta[i2].anchor ? { anchor: d.meta[i2].anchor } : {},
+      ...d.meta[i2].boxes ? { boxes: d.meta[i2].boxes } : {}
+    })),
+    animations: d.anims.map((a) => ({ name: a.name, frames: a.frames, loop: a.loop })),
+    note: "x/y/w/h are pixels in the atlas; offsetX/offsetY locate them inside the sourceW\xD7sourceH frame; anchor and boxes are in source-frame pixels."
+  };
+}
+function asepriteJson(d, image) {
+  const sliceKeys = /* @__PURE__ */ new Map();
+  d.meta.forEach((m, i2) => {
+    for (const b of m.boxes ?? []) {
+      const k = `${m.project}_${b.kind === "hit" ? "hitbox" : "hurtbox"}`;
+      (sliceKeys.get(k) ?? sliceKeys.set(k, []).get(k)).push({ frame: i2, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } });
+    }
+    if (m.anchor) {
+      const k = `${m.project}_anchor`;
+      (sliceKeys.get(k) ?? sliceKeys.set(k, []).get(k)).push({ frame: i2, bounds: { x: m.anchor[0], y: m.anchor[1], w: 1, h: 1 } });
+    }
+  });
+  return {
+    frames: d.atlas.frames.map((f, i2) => ({
+      filename: f.name,
+      frame: r(f),
+      rotated: false,
+      trimmed: f.trimmed,
+      spriteSourceSize: { x: f.offsetX, y: f.offsetY, w: f.w, h: f.h },
+      sourceSize: { w: f.sourceW, h: f.sourceH },
+      duration: d.meta[i2].duration
+    })),
+    meta: {
+      app: "https://github.com/DonMischo/pixelweave",
+      version: "1.0",
+      image,
+      format: "RGBA8888",
+      size: { w: d.atlas.width, h: d.atlas.height },
+      scale: "1",
+      frameTags: d.anims.map((a) => ({ name: a.name, from: Math.min(...a.frames), to: Math.max(...a.frames), direction: "forward" })),
+      slices: [...sliceKeys].map(([name, keys]) => ({ name, color: "#0000ffff", keys }))
+    }
+  };
+}
+function pixiJson(d, image) {
+  const frames = {};
+  d.atlas.frames.forEach((f, i2) => {
+    const m = d.meta[i2];
+    frames[f.name] = {
+      frame: r(f),
+      rotated: false,
+      trimmed: f.trimmed,
+      spriteSourceSize: { x: f.offsetX, y: f.offsetY, w: f.w, h: f.h },
+      sourceSize: { w: f.sourceW, h: f.sourceH },
+      ...m.anchor ? { anchor: { x: (m.anchor[0] + 0.5) / f.sourceW, y: (m.anchor[1] + 0.5) / f.sourceH } } : {}
+    };
+  });
+  return { frames, animations: Object.fromEntries(d.anims.map((a) => [a.name, a.frames.map((i2) => d.atlas.frames[i2].name)])), meta: { app: "PixelWeave", image, format: "RGBA8888", size: { w: d.atlas.width, h: d.atlas.height }, scale: "1" } };
+}
+var gdq = (s) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+function godotTres(d, image) {
+  const fps = 10, L = [];
+  L.push(`[gd_resource type="SpriteFrames" load_steps=${d.atlas.frames.length + 2} format=3]`, "", `[ext_resource type="Texture2D" path="res://${gdq(image)}" id="1_atlas"]`, "");
+  d.atlas.frames.forEach((f, i2) => {
+    L.push(`[sub_resource type="AtlasTexture" id="AtlasTexture_${i2}"]`, `atlas = ExtResource("1_atlas")`, `region = Rect2(${f.x}, ${f.y}, ${f.w}, ${f.h})`);
+    if (f.trimmed) L.push(`margin = Rect2(${f.offsetX}, ${f.offsetY}, ${f.sourceW - f.w}, ${f.sourceH - f.h})`);
+    L.push("filter_clip = true", "");
+  });
+  const num = (x2) => Number.isInteger(x2) ? x2.toFixed(1) : String(+x2.toFixed(4));
+  const anims = d.anims.map((a) => `{
+"frames": [${a.frames.map((i2) => `{
+"duration": ${num(d.meta[i2].duration / (1e3 / fps))},
+"texture": SubResource("AtlasTexture_${i2}")
+}`).join(", ")}],
+"loop": ${a.loop},
+"name": &"${gdq(a.name)}",
+"speed": ${num(fps)}
+}`);
+  L.push("[resource]", `animations = [${anims.join(", ")}]`, "");
+  return L.join("\n");
+}
+function libgdxAtlas(d, image) {
+  const L = ["", image, `size: ${d.atlas.width}, ${d.atlas.height}`, "format: RGBA8888", "filter: Nearest, Nearest", "repeat: none"];
+  const region = (name, i2, index) => {
+    const f = d.atlas.frames[i2];
+    L.push(name, "  rotate: false", `  xy: ${f.x}, ${f.y}`, `  size: ${f.w}, ${f.h}`, `  orig: ${f.sourceW}, ${f.sourceH}`, `  offset: ${f.offsetX}, ${f.sourceH - f.offsetY - f.h}`, `  index: ${index}`);
+  };
+  const inAnim = /* @__PURE__ */ new Set();
+  for (const a of d.anims) a.frames.forEach((i2, k) => {
+    inAnim.add(i2);
+    region(a.name, i2, k);
+  });
+  d.atlas.frames.forEach((f, i2) => {
+    if (!inAnim.has(i2)) region(f.name, i2, -1);
+  });
+  return L.join("\n") + "\n";
+}
+function renderFormat(d, format, base) {
+  const image = `${base}.png`, js = (o) => JSON.stringify(o, null, 1) + "\n";
+  switch (format) {
+    case "aseprite":
+    case "phaser":
+      return [{ name: `${base}.json`, data: js(asepriteJson(d, image)) }];
+    case "pixi":
+      return [{ name: `${base}.json`, data: js(pixiJson(d, image)) }];
+    case "godot":
+      return [{ name: `${base}.tres`, data: godotTres(d, image) }, { name: `${base}.meta.json`, data: js(richJson(d, image)) }];
+    case "libgdx":
+      return [{ name: `${base}.atlas`, data: libgdxAtlas(d, image) }, { name: `${base}.meta.json`, data: js(richJson(d, image)) }];
+    case "json":
+      return [{ name: `${base}.json`, data: js(richJson(d, image)) }];
+  }
+}
+function exportAtlas(projects, format, o = {}) {
+  const d = buildAtlas(projects, o), base = slug(o.name ?? (projects.length === 1 ? projects[0].name : "atlas"));
+  return {
+    files: [{ name: `${base}.png`, data: encodePng(d.atlas.width, d.atlas.height, d.atlas.rgba) }, ...renderFormat(d, format, base)],
+    summary: { width: d.atlas.width, height: d.atlas.height, frames: d.atlas.frames.length, uniqueFrames: d.atlas.unique, animations: d.anims.length }
+  };
+}
+
 // src/mcp/core.ts
 var HEX = /^#[0-9a-fA-F]{6}$/;
 var int = (v, name) => {
@@ -2329,8 +3266,8 @@ function createProject(width, height, palette) {
   if (width < 1 || height < 1 || width > MAX_SEITE || height > MAX_SEITE) throw new Error(`width and height must be 1..${MAX_SEITE}`);
   let farben = PALETTEN[0].farben;
   if (typeof palette === "string") {
-    const p = PALETTEN.find((x) => x.id === palette);
-    if (!p) throw new Error(`unknown palette "${palette}" (known: ${PALETTEN.map((x) => x.id).join(", ")})`);
+    const p = PALETTEN.find((x2) => x2.id === palette);
+    if (!p) throw new Error(`unknown palette "${palette}" (known: ${PALETTEN.map((x2) => x2.id).join(", ")})`);
     farben = p.farben;
   } else if (Array.isArray(palette)) {
     if (!palette.length || palette.length > MAX_FARBEN || !palette.every((c) => HEX.test(c))) throw new Error(`palette must be 1..${MAX_FARBEN} colors like "#rrggbb"`);
@@ -2344,7 +3281,7 @@ function summarize(d) {
     height: d.hoehe,
     frames: d.bilder.length,
     durations_ms: d.bilder.map((b) => b.dauer),
-    layers: d.ebenen.map((e, i) => ({ index: i, id: e.id, name: e.name, visible: e.sichtbar, opacity: e.deckkraft })),
+    layers: d.ebenen.map((e, i2) => ({ index: i2, id: e.id, name: e.name, visible: e.sichtbar, opacity: e.deckkraft })),
     palette: d.palette,
     tags: d.tags.map((t) => ({ name: t.name, from: t.von, to: t.bis }))
   };
@@ -2353,8 +3290,8 @@ function open(d) {
   return ausDaten(d);
 }
 function layer(p, ref) {
-  const i = ref === void 0 ? 0 : typeof ref === "number" ? ref : p.ebenen.findIndex((e2) => e2.id === ref || e2.name === ref);
-  const e = p.ebenen[i];
+  const i2 = ref === void 0 ? 0 : typeof ref === "number" ? ref : p.ebenen.findIndex((e2) => e2.id === ref || e2.name === ref);
+  const e = p.ebenen[i2];
   if (!e) throw new Error(`no such layer: ${String(ref)}`);
   return e.id;
 }
@@ -2367,7 +3304,7 @@ function colorValue(p, c) {
   if (c === "transparent" || c === null) return 0;
   if (typeof c !== "string" || !HEX.test(c)) throw new Error(`color must be "#rrggbb" or "transparent", got ${JSON.stringify(c)}`);
   const hex2 = c.toLowerCase();
-  let k = p.palette.findIndex((x) => x.toLowerCase() === hex2);
+  let k = p.palette.findIndex((x2) => x2.toLowerCase() === hex2);
   if (k < 0) {
     if (p.palette.length >= MAX_FARBEN) throw new Error(`palette is full (${MAX_FARBEN} colors)`);
     p.palette.push(hex2);
@@ -2389,7 +3326,7 @@ function setPixels(d, a) {
 function fillRect(d, a) {
   const p = open(d), id = layer(p, a.layer), z = p.zellen[id][frameIdx(p, a.frame)], v = colorValue(p, a.color);
   for (const n of ["x", "y", "w", "h"]) int(a[n], n);
-  for (let y = Math.max(0, a.y); y < Math.min(p.hoehe, a.y + a.h); y++) for (let x = Math.max(0, a.x); x < Math.min(p.breite, a.x + a.w); x++) z[y * p.breite + x] = v;
+  for (let y = Math.max(0, a.y); y < Math.min(p.hoehe, a.y + a.h); y++) for (let x2 = Math.max(0, a.x); x2 < Math.min(p.breite, a.x + a.w); x2++) z[y * p.breite + x2] = v;
   return zuDaten(p);
 }
 function drawLine(d, a) {
@@ -2442,8 +3379,8 @@ function renderRgba(d, frame = 0, zoom = 1) {
   const p = open(d), k = frameIdx(p, frame), z = Math.max(1, Math.min(32, Math.floor(zoom)));
   if (p.breite * z > 4096 || p.hoehe * z > 4096) throw new Error("zoomed image would exceed 4096 px");
   const src = zusammensetzen(p, k), w = p.breite * z, h = p.hoehe * z, out = new Uint8Array(w * h * 4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const s = (Math.floor(y / z) * p.breite + Math.floor(x / z)) * 4, o = (y * w + x) * 4;
+  for (let y = 0; y < h; y++) for (let x2 = 0; x2 < w; x2++) {
+    const s = (Math.floor(y / z) * p.breite + Math.floor(x2 / z)) * 4, o = (y * w + x2) * 4;
     out[o] = src[s];
     out[o + 1] = src[s + 1];
     out[o + 2] = src[s + 2];
@@ -2467,7 +3404,16 @@ function sheetRgba(d, columns, zoom = 1) {
   return { width: w, height: h, rgba: out, layout: lay };
 }
 var colorToRgb = hexZuRgb;
+function exportForEngine(projects, format, o = {}) {
+  if (!ENGINE_FORMATS.some((f) => f.id === format)) throw new Error(`unknown format "${format}" (known: ${ENGINE_FORMATS.map((f) => f.id).join(", ")})`);
+  for (const k of ["padding", "extrude"]) {
+    const v = o[k];
+    if (v !== void 0 && (!Number.isInteger(v) || v < 0 || v > 16)) throw new Error(`${k} must be an integer 0..16`);
+  }
+  return exportAtlas(projects.map((x2) => ({ name: x2.name, p: open(x2.daten) })), format, o);
+}
 export {
+  ENGINE_FORMATS,
   MAX_BILDER,
   MAX_EBENEN,
   MAX_FARBEN,
@@ -2479,6 +3425,8 @@ export {
   colorToRgb,
   createProject,
   drawLine,
+  encodePng,
+  exportForEngine,
   fillRect,
   renderGif,
   renderRgba,

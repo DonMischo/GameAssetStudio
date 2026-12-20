@@ -12,6 +12,7 @@ import Editor from "./Editor";
 import ImportDialog from "./ImportDialog";
 import { FormatWahl } from "./FormatWahl";
 import { useDialog } from "./Dialog";
+import { AtlasFenster } from "./EngineExport";
 import { tr, LANGS, getLang, setLang, isLang } from "@/i18n";
 
 type Offen = { id: number; name: string; daten: PixelDaten; fremd: boolean };
@@ -34,6 +35,8 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
   const [fehler, setFehler] = useState("");
   const [neu, setNeu] = useState({ name: tr("Mein Sprite"), breite: 16, hoehe: 16, palette: PALETTEN[0].id });
   const [importDatei, setImportDatei] = useState<File | null>(null);
+  const [gewaehlt, setGewaehlt] = useState<number[]>([]);
+  const [atlasOffen, setAtlasOffen] = useState(false);
   const datei = useRef<HTMLInputElement>(null);
   const dlg = useDialog();
   // example previews need a canvas: build them in the browser only
@@ -135,10 +138,16 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-bold">{tr("📁 Meine Projekte")}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-bold">{tr("📁 Meine Projekte")}</h2>
+          {eigene && eigene.length > 0 && <>
+            <span className="text-xs text-muted">{tr("Mit dem Häkchen wählen, dann als ein Atlas für eine Spiel-Engine packen:")}</span>
+            <button className="btn-secondary py-1" disabled={!gewaehlt.length} onClick={() => setAtlasOffen(true)}>{tr("🎮 Atlas packen ({0})", gewaehlt.length)}</button>
+          </>}
+        </div>
         {eigene === null ? <p className="text-muted text-sm">{tr("Lade …")}</p>
           : eigene.length === 0 ? <p className="text-muted text-sm">{tr("Noch keine Projekte. Leg oben eins an!")}</p>
-          : <Raster liste={eigene} oeffnen={oeffnen} loeschen={async k => {
+          : <Raster liste={eigene} oeffnen={oeffnen} gewaehlt={gewaehlt} waehle={id => setGewaehlt(g => g.includes(id) ? g.filter(x => x !== id) : [...g, id])} loeschen={async k => {
               if (!(await dlg.bestaetigen(tr("»{0}« löschen?", k.name), tr("Das Projekt ist danach weg."), { ok: tr("Löschen"), gefahr: true }))) return;
               await store.loeschen(k.id).catch(e => setFehler(meldung(e)));
               laden();
@@ -146,14 +155,16 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
       </section>
 
       {dlg.element}
+      {atlasOffen && <AtlasFenster ids={gewaehlt} schliessen={() => setAtlasOffen(false)} />}
       {importDatei && <ImportDialog datei={importDatei} schliessen={() => setImportDatei(null)}
         fertig={(q, name) => { setImportDatei(null); anlegen(zuDaten(q), name); }} />}
     </div>
   );
 }
 
-function Raster({ liste, oeffnen, loeschen }: {
+function Raster({ liste, oeffnen, loeschen, gewaehlt, waehle }: {
   liste: ProjektKurz[]; oeffnen: (k: ProjektKurz) => void; loeschen?: (k: ProjektKurz) => void;
+  gewaehlt?: number[]; waehle?: (id: number) => void;
 }) {
   return (
     <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
@@ -169,6 +180,7 @@ function Raster({ liste, oeffnen, loeschen }: {
               <div className="font-semibold text-sm truncate">{k.name}</div>
               <div className="text-xs text-muted">{k.breite}×{k.hoehe}{k.bilder > 1 ? tr(" · {0} Bilder", k.bilder) : ""}</div>
             </button>
+            {waehle && <input type="checkbox" aria-label={tr("für den Atlas wählen")} title={tr("für den Atlas wählen")} checked={!!gewaehlt?.includes(k.id)} onChange={() => waehle(k.id)} />}
             {loeschen && <button title={tr("Löschen")} className="text-muted hover:text-bad px-1" onClick={() => loeschen(k)}>🗑</button>}
           </div>
         </div>

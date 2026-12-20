@@ -3,14 +3,15 @@
  * Pixel-Studio: Exportieren mit Vergrößerung. Pixelgrafik wird nur ganzzahlig und ohne Glätten vergrößert
  * (nächster Nachbar), sonst wird sie in Folien und Textprogrammen unscharf.
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { gif, spriteSheet } from "@/pixel/export";
 import { zuDaten, type Projekt } from "@/pixel/dokument";
 import { dateiname, herunterladen, pngVon, scratchFiguren, sheetPng } from "./leinwand";
 import { Fenster } from "./Dialog";
 import { tr } from "@/i18n";
+import { EngineOptionen, ENGINE_START, engineZip, useEngineInfo, type EngineEinst } from "./EngineExport";
 
-type Art = "png" | "gif" | "sheet" | "scratch" | "json";
+type Art = "png" | "gif" | "sheet" | "scratch" | "json" | "engine";
 const ZOOMS = [1, 2, 3, 4, 6, 8, 10, 12, 16];
 /** größte Seite einer Ausgabe (Browser-Canvas und GIF-Größe) */
 const MAX_AUSGABE = 4096;
@@ -19,6 +20,9 @@ export function ExportFenster({ p, name, bild, melde, schliessen }: { p: Projekt
   const [art, setArt] = useState<Art>("png");
   const [zoom, setZoom] = useState(Math.max(1, Math.min(8, Math.floor(512 / Math.max(p.breite, p.hoehe)))));
   const [tag, setTag] = useState(-1);
+  const [eng, setEng] = useState<EngineEinst>(ENGINE_START);
+  const engProjekte = useMemo(() => [{ name, p }], [name, p]);
+  const engInfo = useEngineInfo(art === "engine" ? engProjekte : [], eng);
   const [spalten, setSpalten] = useState(Math.min(p.bilder.length, 8));
   const t = p.tags[tag];
   const sheet = spriteSheet(p, spalten);
@@ -29,6 +33,11 @@ export function ExportFenster({ p, name, bild, melde, schliessen }: { p: Projekt
   const z = passt(zoom) ? zoom : Math.max(1, ...ZOOMS.filter(passt));
   const n = dateiname(name), x = z > 1 ? `-x${z}` : "";
   const speichern = async () => {
+    if (art === "engine") {
+      const e = engineZip(engProjekte, eng); herunterladen(e.file, e.zip);
+      melde?.(tr("»{0}« exportiert: {1}", name, tr("Spiel-Engine")));
+      return schliessen();
+    }
     if (art === "scratch") {
       for (const f of await scratchFiguren(p, name, z)) herunterladen(f.datei, new Blob([f.daten as BlobPart], { type: "application/x.scratch.sprite3" }));
     } else if (art === "png") herunterladen(`${n}${x}.png`, pngVon(p, bild, z));
@@ -49,6 +58,7 @@ export function ExportFenster({ p, name, bild, melde, schliessen }: { p: Projekt
         {knopf("gif", tr("🎞️ GIF"), tr("die Animation (alle Bilder oder ein Tag)"))}
         {knopf("sheet", tr("🧱 Sprite-Sheet"), tr("alle Bilder in einem Raster als PNG, dazu ein JSON mit Lage, Dauer, Tags, Hitboxen und Ankerpunkt"))}
         {knopf("scratch", tr("🐱 Scratch-Figur"), tr("eine .sprite3 je Figur zum Hochladen in Scratch: alle Bilder als Kostüme, Ankerpunkt als Drehpunkt, Hitboxen als eigene unsichtbare Figuren"))}
+        {knopf("engine", tr("🎮 Spiel-Engine"), tr("Atlas-Bild plus Daten für Phaser, PixiJS, Godot, libGDX u. a.: Animationen aus den Tags, zugeschnitten und mit Rand, als ZIP"))}
         {knopf("json", tr("💾 Projektdatei"), tr("zum Weitergeben oder Sichern; lässt sich wieder importieren"))}
       </div>
       {art === "gif" && p.tags.length > 0 && <label className="flex items-center gap-2 text-sm">{tr("Bilder")}<select className="input py-0.5" value={tag} onChange={e => setTag(+e.target.value)}>
@@ -62,14 +72,15 @@ export function ExportFenster({ p, name, bild, melde, schliessen }: { p: Projekt
         {boxen ? <p>{tr("Dazu kommt je Boxart eine eigene Figur (»{0} Körper«, »… Treffer«). Ihr Skript macht sie unsichtbar und lässt sie der Figur folgen — abfragen mit »wird [… Treffer] berührt?«. Alle Dateien zusammen hochladen und die Figur nicht umbenennen.", name.trim() || tr("Figur"))}</p>
           : <p>{tr("Ohne Hitboxen entsteht nur die Figur. Boxen setzt das Werkzeug 🎯 (H).")}</p>}
       </div>}
-      {art !== "json" && <>
+      {art === "engine" && <EngineOptionen e={eng} setze={setEng} info={engInfo.text} />}
+      {art !== "json" && art !== "engine" && <>
         <div className="flex flex-wrap items-center gap-1 text-sm">{tr("Vergrößerung")}{ZOOMS.map(k => <button key={k} disabled={!passt(k)} className={`chip ${z === k ? "chip-on" : ""}`} onClick={() => setZoom(k)}>×{k}</button>)}
         </div>
         <p className="text-xs text-muted">{tr("{0} Ganzzahlig und ohne Glätten vergrößert — so bleibt Pixelgrafik in Folien und Dokumenten scharf.", art === "scratch" ? tr("In Scratch: {0} × {1} Schritte (1 Pixel = {2} Schritte), gespeichert doppelt so fein.", bw * z, bh * z, z) : tr("Ergebnis: {0} × {1} Pixel.", bw * z, bh * z))}</p>
       </>}
       <div className="flex justify-end gap-2">
         <button className="btn-secondary" onClick={schliessen}>{tr("Abbrechen")}</button>
-        <button className="btn-primary" onClick={speichern}>{tr("Speichern")}</button>
+        <button className="btn-primary" disabled={art === "engine" && engInfo.fehler} onClick={speichern}>{tr("Speichern")}</button>
       </div>
     </Fenster>
   );
