@@ -32,6 +32,8 @@ describe('MCP bridge end-to-end', () => {
     store,
     setView: () => {}, setTime: () => {}, loadTemplate: () => {}, onAiChange: () => {},
     screenshot: async () => 'iVBORw0KGgo=',
+    contactSheet: async () => 'iVBORw0KGgo=',
+    look: async () => ({ white: 0, black: 0.5, mean: 0.2 }),
   };
   const server = new BridgeServer({ dir, dispatch: (m: string, p: unknown) => handleBridge(host, m, p) });
   let proc: ChildProcessWithoutNullStreams;
@@ -68,6 +70,7 @@ describe('MCP bridge end-to-end', () => {
     const names = list.result.tools.map((t: any) => t.name);
     expect(names).toContain('wondervfx_apply_ops');
     expect(names).toContain('wondervfx_screenshot');
+    for (const n of ['wondervfx_check', 'wondervfx_contact_sheet', 'wondervfx_history']) expect(names).toContain(n);
     for (const t of list.result.tools) expect(t.inputSchema.type).toBe('object');
   });
 
@@ -127,5 +130,31 @@ describe('MCP bridge end-to-end', () => {
     await server.disable();
     expect(fs.existsSync(path.join(dir, 'bridge.json'))).toBe(false);
     await server.enable();
+  });
+
+  it('the new helper tools work through the real stdio server', async () => {
+    const r = await call('wondervfx_apply_ops', { ops: [{ op: 'addLayer', shape: 'star', params: { opacity: 0 } }], preview: 2 });
+    const kinds = r.result.content.map((c: any) => c.type);
+    expect(kinds).toEqual(['text', 'image']); // the text reply, then the contact sheet
+    const text = JSON.parse(r.result.content[0].text.slice(r.result.content[0].text.indexOf('{')));
+    expect(text.changes.join('\n')).toContain('+ layer');
+    expect(text.lint.join('\n')).toContain('see-through');
+
+    const sheet = await call('wondervfx_contact_sheet', { frames: 3 });
+    expect(sheet.result.content.map((c: any) => c.type)).toEqual(['text', 'image']);
+    expect(sheet.result.content[0].text).toContain('Contact sheet at t');
+
+    const chk = await call('wondervfx_check', { frames: 2 });
+    expect(JSON.parse(chk.result.content[0].text).frames).toHaveLength(2);
+
+    expect(JSON.parse((await call('wondervfx_history', { action: 'checkpoint', name: 'a' })).result.content[0].text).checkpoints).toEqual(['a']);
+    const undo = JSON.parse((await call('wondervfx_history', { action: 'undo' })).result.content[0].text);
+    expect(undo.ok).toBe(true);
+    const bad = await call('wondervfx_history', { action: 'dance' });
+    expect(bad.result.isError).toBe(true);
+
+    const compact = JSON.parse((await call('wondervfx_get_spell', {})).result.content[0].text);
+    expect(Array.isArray(compact.summary)).toBe(true);
+    expect(JSON.parse((await call('wondervfx_get_spell', { format: 'json' })).result.content[0].text).layers).toBeDefined();
   });
 });

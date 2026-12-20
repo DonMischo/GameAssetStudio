@@ -21,7 +21,7 @@ First public version of WonderVFX, a visual-effects maker for school kids.
 - Spell codes you can paste, PNG files with the spell hidden inside, WebM video, spell files.
 
 **AI helper**
-- Optional MCP bridge so an AI such as Claude can build effects with you. Off by default, local only, token protected.
+- Optional MCP bridge so an AI such as Claude can build effects with you, and check its own work: automatic lint after every edit, a picture check for washed-out frames, contact sheets of the loop, a before/after change list, a compact spell summary, and undo, redo and checkpoints. Off by default, local only, token protected.
 
 **Languages**
 - English, Deutsch, Français, Español, Svenska, Italiano.

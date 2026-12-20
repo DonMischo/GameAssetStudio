@@ -81,15 +81,19 @@ const TOOLS = [
   },
   {
     name: 'wondervfx_get_spell',
-    description: 'Returns the current spell (the whole effect) as JSON: stage settings, layers, powers, filters.',
-    inputSchema: obj({}),
-    run: () => callApp('get_doc'),
+    description: 'Returns the current spell. Default format "compact": one short line per layer with ids and only the settings that differ from the defaults (cheap to read). Use format "json" for the full document.',
+    inputSchema: obj({ format: { type: 'string', enum: ['compact', 'json'] } }),
+    run: (a) => (a.format === 'json' ? callApp('get_doc') : callApp('get_summary')),
   },
   {
     name: 'wondervfx_apply_ops',
-    description: 'Edit the spell with a list of ops (see the catalog for the op language). All ops apply atomically as ONE undo step; if any op fails nothing changes and you get the reason. Example: [{"op":"addLayer","shape":"star","spawn":"burst","params":{"color":"#ff6ec7"},"powers":["spin",{"type":"fade"}]},{"op":"addFilter","type":"bloom"}]',
-    inputSchema: obj({ ops: { type: 'array', items: { type: 'object' }, description: 'List of op objects, each with an "op" field.' } }, ['ops']),
-    run: (a) => callApp('apply_ops', { ops: a.ops }),
+    description: 'Edit the spell with a list of ops (see the catalog for the op language). All ops apply atomically as ONE undo step; if any op fails nothing changes and you get the reason. The reply lists what changed, an automatic lint (warnings about empty frames, loop jumps, off-screen copies...) and a compact summary. Add preview:6 to also get a contact sheet of 6 moments of the effect. Example: [{"op":"addLayer","shape":"star","spawn":"burst","params":{"color":"#ff6ec7"},"powers":["spin",{"type":"fade"}]},{"op":"addFilter","type":"bloom"}]',
+    inputSchema: obj({ ops: { type: 'array', items: { type: 'object' }, description: 'List of op objects, each with an "op" field.' }, preview: { type: 'number', description: 'Optional: 2 to 9 frames across the loop, returned as one contact-sheet picture.' } }, ['ops']),
+    run: async (a) => {
+      const r = await callApp('apply_ops', { ops: a.ops });
+      if (a.preview >= 2) { const s = await callApp('contact_sheet', { frames: a.preview }); return { __text: r, __image: s.png_base64, __note: 'Contact sheet at t = ' + s.times.join('s, ') + 's' }; }
+      return r;
+    },
   },
   {
     name: 'wondervfx_set_spell',
@@ -126,6 +130,27 @@ const TOOLS = [
     },
   },
   {
+    name: 'wondervfx_check',
+    description: 'Look for problems after editing: automatic lint (nothing visible, a layer that never plays, copies far off screen, the loop restarting with a jump, a dice interval that does not fit the loop) plus a look at the real picture (washed out to white, or all black) over a few moments of the loop. Cheap; run it before you say you are done.',
+    inputSchema: obj({ frames: { type: 'number', description: 'How many moments to look at (1 to 8, default 4).' } }),
+    run: (a) => callApp('check', { frames: a.frames }),
+  },
+  {
+    name: 'wondervfx_contact_sheet',
+    description: 'One picture with several moments of the effect side by side (spread across the loop), each labelled with its time. Best way to judge motion in a single image.',
+    inputSchema: obj({ frames: { type: 'number', description: '2 to 9, default 6' }, times: { type: 'array', items: { type: 'number' }, description: 'Or give the exact times in seconds.' } }),
+    run: async (a) => {
+      const s = await callApp('contact_sheet', { frames: a.frames, times: a.times });
+      return { __image: s.png_base64, __note: 'Contact sheet at t = ' + s.times.join('s, ') + 's' };
+    },
+  },
+  {
+    name: 'wondervfx_history',
+    description: 'Undo, redo, or save and return to named checkpoints. Use checkpoint before a risky experiment and rollback if it goes wrong. Note: undo goes back one step of the whole spell, which may be a change the kid made; redo brings it back. Replies say what changed.',
+    inputSchema: obj({ action: { type: 'string', enum: ['undo', 'redo', 'checkpoint', 'rollback', 'list'] }, name: { type: 'string', description: 'Checkpoint name (for checkpoint and rollback).' } }, ['action']),
+    run: (a) => callApp('history', { action: a.action, name: a.name }),
+  },
+  {
     name: 'wondervfx_check_formula',
     description: 'Check a formula (like "sin(t*3)*0.5 + u") and get kid-friendly error messages. Variables: t i n u age life r1 r2 r3 x y z; constants pi tau e.',
     inputSchema: obj({ src: { type: 'string' } }, ['src']),
@@ -153,7 +178,7 @@ async function handle(msg) {
           protocolVersion: params?.protocolVersion || '2025-06-18',
           capabilities: { tools: {} },
           serverInfo: { name: 'wondervfx', version: VERSION },
-          instructions: 'WonderVFX is a visual-effects toy for kids. Call wondervfx_get_catalog first, make changes with wondervfx_apply_ops, then look at your work with wondervfx_screenshot. Keep effects friendly and fun. The kid can undo everything you do.',
+          instructions: 'WonderVFX is a visual-effects toy for kids. Call wondervfx_get_catalog first, make changes with wondervfx_apply_ops (read its lint warnings), then look at your work with wondervfx_contact_sheet or wondervfx_screenshot and run wondervfx_check before you say you are done. Use wondervfx_history checkpoints before risky experiments. Keep effects friendly and fun. The kid can undo everything you do.',
         });
       case 'ping': return reply({});
       case 'tools/list': return reply({ tools: TOOLS.map(({ run, ...t }) => t) });
@@ -162,7 +187,14 @@ async function handle(msg) {
         if (!tool) return error(-32602, `Unknown tool ${params?.name}`);
         try {
           const out = await tool.run(params.arguments ?? {});
-          if (out && out.__image) return reply({ content: [{ type: 'image', data: out.__image, mimeType: 'image/png' }] });
+          if (out && out.__image) {
+            const { __image, __text, __note, ...rest } = out;
+            const content = [];
+            const text = __text ?? (Object.keys(rest).length ? rest : null);
+            if (text || __note) content.push({ type: 'text', text: (__note ? __note + '\n' : '') + (text ? JSON.stringify(text, null, 1) : '') });
+            content.push({ type: 'image', data: __image, mimeType: 'image/png' });
+            return reply({ content });
+          }
           return reply({ content: [{ type: 'text', text: JSON.stringify(out, null, 1) }] });
         } catch (e) {
           return reply({ isError: true, content: [{ type: 'text', text: String(e?.message ?? e) }] });

@@ -44,7 +44,7 @@ Needs Node.js 22 or newer.
 ## Develop
 
 ```powershell
-npm test             # 122 tests: formula language, determinism, ops/undo, hostile input, fills, languages, MCP end-to-end
+npm test             # 138 tests: formula language, determinism, ops/undo, hostile input, fills, languages, MCP end-to-end
 npm run typecheck    # TypeScript
 npm run test:smoke   # boots the real Electron app, checks a frame is drawn, does an AI-bridge round trip
 ```
@@ -83,8 +83,15 @@ WonderVFX can let an AI (Claude Desktop, Claude Code, any MCP client) build effe
 { "mcpServers": { "wondervfx": { "command": "node", "args": ["C:/path/to/WonderVFX/resources/mcp/server.mjs"] } } }
 ```
 
-From a source checkout the path is `mcp/server.mjs`. The helper gets 10 tools: `get_catalog`, `get_spell`, `apply_ops`, `set_spell`,
-`load_template`, `set_view`, `set_time`, `screenshot`, `check_formula`, `probe`. Everything it does is **one undo step**.
+From a source checkout the path is `mcp/server.mjs`. The helper gets 13 tools: `get_catalog`, `get_spell`, `apply_ops`, `set_spell`,
+`load_template`, `set_view`, `set_time`, `screenshot`, `check_formula`, `probe`, and three that let it check its own work:
+
+- `check`: lint without guessing (nothing visible, a layer that never plays, copies off screen, a loop that restarts with a jump) plus a look at the real picture (washed out to white, or all black).
+- `contact_sheet`: several moments of the effect in one labelled picture.
+- `history`: undo, redo, and named checkpoints to return to.
+
+`apply_ops` already answers with what changed, the lint warnings and a compact summary (add `preview: 6` for a contact sheet), and `get_spell` is compact by default.
+Everything it does is **one undo step**.
 It is off by default, loopback-only, token-protected, and refuses browsers.
 
 ## Safe for kids, safe with shared files
