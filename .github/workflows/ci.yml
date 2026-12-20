@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Electron smoke test
+        if: matrix.os == 'windows-latest'
+        run: node tools/electron-smoke.mjs
+      - name: Electron smoke test (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: xvfb-run -a node tools/electron-smoke.mjs

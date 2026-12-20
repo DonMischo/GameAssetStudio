@@ -1,0 +1,55 @@
+// All synthesis runs here, off the UI thread. It is the same core the CLI and the MCP server use,
+// so what you hear in the browser is byte-for-byte what they write to disk.
+
+import {
+  autoBalance, composeSong, getPatch, makeSfx, mixReport, renderPatch, renderSfx, renderSong,
+  type ComposeOpts, type Patch, type SfxDef, type SfxKind, type Song, type Stereo,
+} from '../src/core';
+
+type Req = { id: number; type: string; p: any };
+
+const ctx = self as unknown as { postMessage: (m: unknown, t?: Transferable[]) => void; onmessage: ((e: MessageEvent<Req>) => void) | null };
+
+function reply(id: number, result: Record<string, unknown>, st?: Stereo): void {
+  ctx.postMessage({ id, result: st ? { ...result, l: st.l, r: st.r, sr: st.sr } : result }, st ? [st.l.buffer, st.r.buffer] : []);
+}
+
+ctx.onmessage = (e) => {
+  const { id, type, p } = e.data;
+  try {
+    switch (type) {
+      case 'note': {
+        const patch: Patch = typeof p.patch === 'string' ? getPatch(p.patch) : p.patch;
+        reply(id, {}, renderPatch(patch, { note: p.note, dur: p.dur, vel: p.vel, sr: p.sr }));
+        break;
+      }
+      case 'sfx': {
+        const def: SfxDef = p.def ?? makeSfx(p.kind as SfxKind, p.seed, { pitch: p.pitch, length: p.length });
+        reply(id, { def }, renderSfx(def, { seed: p.seed, sr: p.sr }));
+        break;
+      }
+      case 'compose': {
+        const song = composeSong(p.opts as ComposeOpts);
+        const st = renderSong(song, { sr: p.sr, onProgress: (f, label) => ctx.postMessage({ id, progress: f, label }) });
+        reply(id, { song }, st);
+        break;
+      }
+      case 'song': {
+        const song = p.song as Song;
+        const st = renderSong(song, { sr: p.sr, onProgress: (f, label) => ctx.postMessage({ id, progress: f, label }) });
+        reply(id, {}, st);
+        break;
+      }
+      case 'report':
+        reply(id, { report: mixReport(p.song as Song, 22050) });
+        break;
+      case 'balance':
+        reply(id, { song: autoBalance(p.song as Song) });
+        break;
+      default:
+        throw new Error(`unknown request ${type}`);
+    }
+  } catch (err) {
+    ctx.postMessage({ id, error: (err as Error).message });
+  }
+};

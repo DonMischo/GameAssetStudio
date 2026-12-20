@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { test } from 'node:test';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const asText = (r: any): string => (r.content as { text: string }[])[0].text;
+
+test('MCP server speaks the protocol and renders audio', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'synthforge-'));
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: ['--import', 'tsx', 'src/mcp/server.ts'],
+    env: { ...(process.env as Record<string, string>), SYNTHFORGE_OUT: out },
+    cwd: join(import.meta.dirname, '..'),
+    stderr: 'ignore',
+  });
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(transport);
+  try {
+    const tools = (await client.listTools()).tools.map((t) => t.name);
+    for (const t of ['describe_format', 'list_patches', 'get_patch', 'render_note', 'make_sfx', 'render_sfx', 'compose_song', 'render_song', 'mix_report', 'analyze_audio', 'render_nexus_pack']) {
+      assert.ok(tools.includes(t), `tool ${t}`);
+    }
+
+    const list = JSON.parse(asText(await client.callTool({ name: 'list_patches', arguments: { query: 'bass saw', limit: 5 } })));
+    assert.ok(list.total > 5 && list.ids.length === 5);
+
+    const note = JSON.parse(asText(await client.callTool({ name: 'render_note', arguments: { patch: { engine: 'sub', osc: [{ wave: 'saw' }] }, note: 'A4', out: 'a4.wav' } })));
+    assert.ok(existsSync(note.file));
+    assert.ok(Math.abs(Number(/\(([\d.]+) Hz\)/.exec(note.pitch)![1]) - 440) < 4.4, note.pitch);
+
+    const sfx = JSON.parse(asText(await client.callTool({ name: 'make_sfx', arguments: { kind: 'laser', seed: 2, mono: true } })));
+    assert.ok(existsSync(sfx.file) && sfx.definition.layers.length >= 2);
+
+    const song = JSON.parse(asText(await client.callTool({ name: 'compose_song', arguments: { style: 'synthwave', bars: 4, seed: 1, intro: false, sample_rate: 22050 } })));
+    assert.ok(existsSync(song.audio.file) && existsSync(song.songJson));
+    assert.ok(song.audio.peakDb < -1 && song.tracks.length >= 3);
+
+    const again = JSON.parse(asText(await client.callTool({ name: 'render_song', arguments: { file: song.songJson, sample_rate: 22050 } })));
+    assert.equal(again.seconds, song.audio.seconds);
+
+    const rep = JSON.parse(asText(await client.callTool({ name: 'mix_report', arguments: { file: song.songJson } })));
+    assert.ok(rep.tracks.length >= 3 && rep.master.durationSec > 3);
+
+    const an = JSON.parse(asText(await client.callTool({ name: 'analyze_audio', arguments: { file: 'a4.wav' } })));
+    assert.equal(an.hasNaN, false);
+
+    const bad = await client.callTool({ name: 'get_patch', arguments: { id: 'does.not.exist' } });
+    assert.equal(bad.isError, true);
+    const escape = await client.callTool({ name: 'analyze_audio', arguments: { file: '../../../etc/passwd' } });
+    assert.equal(escape.isError, true, 'paths outside out/ are refused');
+  } finally {
+    await client.close();
+  }
+});

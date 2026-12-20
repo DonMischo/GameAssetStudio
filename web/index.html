@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SynthForge - sounds from nothing</title>
+  <meta name="description" content="Synthesize instruments, game effects and complete tracks from pure math. No samples." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23140d24'/%3E%3Cpath d='M3 17 Q8 3 12 16 T21 16 T29 15' fill='none' stroke='%23ff3ea5' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="rail" aria-label="Sections">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ff3ea5"/><stop offset="1" stop-color="#27e1ff"/></linearGradient></defs><path d="M2 17 Q7 3 11 16 T20 16 T30 15" fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round"/></svg>
+      <span>SynthForge</span>
+    </div>
+    <nav>
+      <button class="nav active" data-view="instruments"><i>◖</i><span>Instruments</span></button>
+      <button class="nav" data-view="effects"><i>✦</i><span>Effects</span></button>
+      <button class="nav" data-view="composer"><i>♫</i><span>Composer</span></button>
+    </nav>
+    <p class="fine"><b id="bankCount">…</b> tones, 0 samples.<br />Every sound is computed.</p>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="titles"><h1 id="viewTitle">Instruments</h1><p id="viewSub">Browse the tone bank and play it.</p></div>
+      <div class="scopes">
+        <canvas id="scope" aria-label="Waveform"></canvas>
+        <canvas id="spectrum" aria-label="Spectrum"></canvas>
+      </div>
+      <div class="master">
+        <label class="vol" title="Volume"><span>Vol</span><input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" /></label>
+        <button id="panic" class="btn ghost" title="Stop all sound">■ Stop</button>
+      </div>
+    </header>
+
+    <!-- ============================== INSTRUMENTS -->
+    <section id="view-instruments" class="view">
+      <div class="grid two">
+        <div class="card list-card">
+          <div class="card-head"><h2>Tone bank</h2><span id="listCount" class="pill"></span></div>
+          <input id="search" class="input" type="search" placeholder="Search 1500+ tones: bass saw, strings, kick …" autocomplete="off" />
+          <div id="chips" class="chips"></div>
+          <div id="list" class="vlist" tabindex="0" role="listbox" aria-label="Patches"><div id="listSpacer"></div><div id="listRows"></div></div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><div><h2 id="patchName">Pick an instrument</h2><p id="patchMeta" class="muted"></p></div>
+              <div class="row"><button id="playNote" class="btn primary">▶ Play</button><button id="exportNote" class="btn">WAV</button></div></div>
+            <div class="controls">
+              <label>Note <select id="noteSel"></select></label>
+              <label>Length <input id="dur" type="range" min="0.1" max="4" step="0.05" value="1" /><output id="durOut">1.0 s</output></label>
+              <label>Velocity <input id="vel" type="range" min="0.1" max="1" step="0.05" value="0.8" /><output id="velOut">0.8</output></label>
+            </div>
+            <div id="piano" class="piano" aria-label="Keyboard"></div>
+            <p class="hint">Click the keys or play with <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>Y</kbd> <kbd>H</kbd> <kbd>U</kbd> <kbd>J</kbd> <kbd>K</kbd> · <kbd>Z</kbd>/<kbd>X</kbd> octave</p>
+          </div>
+
+          <div class="grid two tight">
+            <div class="card">
+              <div class="card-head"><h2>Wavetable</h2><span class="pill">1024 samples</span></div>
+              <select id="waveSel" class="input"></select>
+              <canvas id="waveCanvas" class="wave"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Patch JSON</h2><div class="row"><button id="applyJson" class="btn">Apply</button><button id="copyJson" class="btn ghost">Copy</button></div></div>
+              <textarea id="patchJson" class="code" spellcheck="false" rows="12"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== EFFECTS -->
+    <section id="view-effects" class="view" hidden>
+      <div class="grid two">
+        <div class="card">
+          <div class="card-head"><h2>Effect generator</h2><span class="pill">seeded</span></div>
+          <div class="controls col">
+            <label>Kind <select id="sfxKind"></select></label>
+            <label>Seed <span class="row"><input id="sfxSeed" class="input small" type="number" value="1" min="0" step="1" /><button id="sfxDice" class="btn ghost" title="Random seed">⚄</button></span></label>
+            <label>Pitch <input id="sfxPitch" type="range" min="0.4" max="2.5" step="0.05" value="1" /><output id="sfxPitchOut">1.00×</output></label>
+            <label>Length <input id="sfxLen" type="range" min="0.4" max="2.5" step="0.05" value="1" /><output id="sfxLenOut">1.00×</output></label>
+          </div>
+          <div class="row wrap"><button id="sfxGo" class="btn primary">▶ Generate &amp; play</button><button id="sfxReplay" class="btn">Replay</button><button id="sfxWav" class="btn">WAV</button></div>
+          <p id="sfxInfo" class="muted mono"></p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Definition</h2><div class="row"><button id="sfxRender" class="btn">Render JSON</button><button id="sfxCopy" class="btn ghost">Copy</button></div></div>
+          <textarea id="sfxJson" class="code" spellcheck="false" rows="16"></textarea>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>NexusCrawler pack</h2><span class="pill" id="packCount"></span></div>
+        <p class="muted">The exact sounds the game loads from <code>assets/sfx</code>, synthesized from a kind and a seed.</p>
+        <div id="pack" class="pack"></div>
+      </div>
+    </section>
+
+    <!-- ============================== COMPOSER -->
+    <section id="view-composer" class="view" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Compose</h2><span id="songTitle" class="pill">no track yet</span></div>
+        <div class="controls wrapc">
+          <label>Style <select id="cStyle"></select></label>
+          <label>Key <select id="cKey"></select></label>
+          <label>Scale <select id="cScale"></select></label>
+          <label>BPM <input id="cBpm" class="input small" type="number" min="40" max="220" placeholder="auto" /></label>
+          <label>Bars <select id="cBars"><option>8</option><option selected>16</option><option>32</option></select></label>
+          <label>Seed <span class="row"><input id="cSeed" class="input small" type="number" value="1" min="0" /><button id="cDice" class="btn ghost" title="Random seed">⚄</button></span></label>
+          <label class="check"><input id="cIntro" type="checkbox" checked /> Build-up intro</label>
+          <label class="check"><input id="cLoop" type="checkbox" /> Seamless loop</label>
+          <button id="compose" class="btn primary big">✦ Compose</button>
+        </div>
+        <div id="progress" class="progress" hidden><div></div><span></span></div>
+      </div>
+
+      <div class="card">
+        <div class="transport">
+          <button id="tPlay" class="btn primary round" disabled aria-label="Play">▶</button>
+          <button id="tStop" class="btn round" disabled aria-label="Stop">■</button>
+          <span id="tTime" class="mono">0:00 / 0:00</span>
+          <span class="spacer"></span>
+          <button id="dlWav" class="btn" disabled>WAV</button>
+          <button id="dlJson" class="btn" disabled>JSON</button>
+          <button id="report" class="btn ghost" disabled>Mix report</button>
+        </div>
+        <div id="roll" class="roll"><canvas id="rollCanvas"></canvas><div id="rollHead" class="head"></div></div>
+        <div id="tracks" class="tracks"></div>
+      </div>
+
+      <div class="grid two">
+        <div class="card"><div class="card-head"><h2>Song JSON</h2><div class="row"><button id="songApply" class="btn">Render JSON</button><button id="songBalance" class="btn ghost">Auto-balance</button></div></div>
+          <textarea id="songJson" class="code" spellcheck="false" rows="14"></textarea></div>
+        <div class="card"><div class="card-head"><h2>Mix report</h2><span class="pill">loudness per track</span></div><div id="reportBox" class="muted">Measure every track on its own: loudness, peak and tone.</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
