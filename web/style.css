@@ -176,3 +176,6 @@ table.rep td { padding: 5px 6px; border-top: 1px solid var(--stroke); }
   .trk input { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* language picker */
+.input.lang { width: auto; padding: 5px 8px; font-size: 12px; }

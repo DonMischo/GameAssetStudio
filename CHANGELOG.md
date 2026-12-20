@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* The UI and the README are available in German, French, Spanish, Italian and Swedish. The UI picks the browser language and has a language selector.
+
 ## 0.1.0
 
 First public version.

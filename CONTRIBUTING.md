@@ -21,6 +21,14 @@ Node 20 or newer. The same checks run in CI on Linux and Windows.
 * `src/node`, `src/cli.ts`, `src/mcp` are Node only. `web/` is the UI, `electron/` the desktop shell.
 * Everything is deterministic: same JSON and seed, same samples. Use the seeded PRNG in `src/core/util.ts`, never `Math.random`.
 
+## Translations
+
+The UI speaks English, German, French, Spanish, Italian and Swedish; the README exists in the same languages.
+Texts live in `web/locales/` (`en.ts` is the source). To add or fix a language, edit or copy one of those files and add the
+code to `LANGS` and `LANG_NAMES` in `web/locales/index.ts`. The type system and `test/i18n.test.ts` check that no key is
+missing, that `{placeholders}` and markup survive, and that every key used by the page exists. Keep technical terms such as
+"patch", "seed" and "JSON" as users of that language know them. New UI text goes into `en.ts` first.
+
 ## Pull requests
 
 * Add or adjust a test when behaviour changes (pitch, level, determinism, seams are already measured there).

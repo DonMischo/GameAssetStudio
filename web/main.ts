@@ -5,6 +5,8 @@ import {
 import { NEXUS_MUSIC, NEXUS_SFX, nexusSfxDef } from '../src/game/nexus';
 import { Player, downloadBlob } from './audio';
 import { asStereo, call, type Rendered } from './rpc';
+import { applyStatic, mountLangSelect, onLangChange, setVars, t, tOr } from './i18n';
+import type { Key } from './locales';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const player = new Player();
@@ -81,25 +83,23 @@ function drawSpectrum(): void {
 }
 
 // ---------------------------------------------------------------- navigation
-const VIEWS: Record<string, [string, string]> = {
-  instruments: ['Instruments', 'Browse the tone bank and play it.'],
-  effects: ['Effects', 'Invent game sound effects from a seed.'],
-  composer: ['Composer', 'Compose whole tracks, then edit them as JSON.'],
-};
+const VIEWS = ['instruments', 'effects', 'composer'];
 let currentView = 'instruments';
+function updateViewText(): void {
+  $('viewTitle').textContent = t(`view.${currentView}.title` as Key);
+  $('viewSub').textContent = t(`view.${currentView}.sub` as Key);
+}
 function showView(name: string): void {
   currentView = name;
-  for (const k of Object.keys(VIEWS)) $(`view-${k}`).hidden = k !== name;
+  for (const k of VIEWS) $(`view-${k}`).hidden = k !== name;
   document.querySelectorAll<HTMLButtonElement>('.nav').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
-  $('viewTitle').textContent = VIEWS[name][0];
-  $('viewSub').textContent = VIEWS[name][1];
+  updateViewText();
   history.replaceState(null, '', `#${name}`);
   requestAnimationFrame(() => { drawRoll(); drawWave(); });
 }
 document.querySelectorAll<HTMLButtonElement>('.nav').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view!)));
 $<HTMLInputElement>('volume').addEventListener('input', (e) => player.setVolume(Number((e.target as HTMLInputElement).value)));
 $('panic').addEventListener('click', () => { player.stopTransport(); stopRender(); });
-$('bankCount').textContent = String(BANK.length);
 
 // ================================================================ INSTRUMENTS
 const ROW_H = 34;
@@ -114,16 +114,21 @@ function buildChips(): void {
   for (const f of [null, ...FAMILIES]) {
     const b = document.createElement('button');
     b.className = `chip${f === family ? ' on' : ''}`;
-    b.textContent = f ?? 'all';
+    if (f === null) b.setAttribute('data-i18n', 'bank.all');
+    b.textContent = f ?? t('bank.all');
     b.addEventListener('click', () => { family = f; box.querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === b)); applyFilter(); });
     box.appendChild(b);
   }
 }
 
+function updateListCount(): void {
+  $('listCount').textContent = t('bank.count', { n: filtered.length, total: BANK.length });
+}
+
 function applyFilter(): void {
   const q = $<HTMLInputElement>('search').value.trim();
   filtered = listPatches({ query: q, family: family ?? undefined, limit: 100000 }).items;
-  $('listCount').textContent = `${filtered.length} of ${BANK.length}`;
+  updateListCount();
   $('listSpacer').style.height = `${filtered.length * ROW_H}px`;
   $('list').scrollTop = 0;
   renderRows();
@@ -150,10 +155,17 @@ function defaultNote(p: Patch): string {
   return p.family === 'drums' ? 'C4' : p.family === 'bass' ? 'A2' : 'A3';
 }
 
+function updatePatchMeta(): void {
+  if (!sel) return;
+  const p = sel.patch;
+  $('patchName').removeAttribute('data-i18n');
+  $('patchName').textContent = sel.id ?? t('patch.custom');
+  $('patchMeta').textContent = t('patch.meta', { family: p.family ?? '', engine: p.engine, tags: (p.tags ?? []).join(', ') });
+}
+
 function selectPatch(p: Patch, audition: boolean): void {
   sel = { id: p.id, patch: structuredClone(p), edited: false };
-  $('patchName').textContent = p.id ?? 'custom';
-  $('patchMeta').textContent = `${p.family} · ${p.engine} engine · ${(p.tags ?? []).join(', ')}`;
+  updatePatchMeta();
   $<HTMLTextAreaElement>('patchJson').value = JSON.stringify({ ...p, id: undefined, name: undefined }, null, 2);
   $<HTMLSelectElement>('noteSel').value = defaultNote(p);
   const w = p.osc?.[0]?.wave;
@@ -250,12 +262,12 @@ $('exportNote').addEventListener('click', guard(async () => {
 }));
 $('applyJson').addEventListener('click', guard(() => {
   const p = JSON.parse($<HTMLTextAreaElement>('patchJson').value) as Patch;
-  if (!p.engine) throw new Error('a patch needs an "engine"');
+  if (!p.engine) throw new Error(t('err.patchEngine'));
   sel = { id: sel?.id, patch: p, edited: true };
-  toast('Patch applied');
+  toast(t('toast.applied'));
   return playSelected();
 }));
-$('copyJson').addEventListener('click', () => { void navigator.clipboard.writeText($<HTMLTextAreaElement>('patchJson').value); toast('Copied'); });
+$('copyJson').addEventListener('click', () => { void navigator.clipboard.writeText($<HTMLTextAreaElement>('patchJson').value); toast(t('toast.copied')); });
 for (const [id, out, fmt] of [['dur', 'durOut', (v: number) => `${v.toFixed(1)} s`], ['vel', 'velOut', (v: number) => v.toFixed(2)]] as const) {
   $<HTMLInputElement>(id).addEventListener('input', (e) => ($(out).textContent = fmt(Number((e.target as HTMLInputElement).value))));
 }
@@ -313,18 +325,29 @@ function buildEffects(): void {
     const b = document.createElement('button');
     b.className = 'btn music';
     b.innerHTML = `<span>${id}</span><small>${NEXUS_MUSIC[id].style}</small>`;
-    b.title = 'Opens in the composer';
+    b.setAttribute('data-i18n-title', 'pack.opens');
+    b.title = t('pack.opens');
     b.addEventListener('click', () => { showView('composer'); void composeWith(NEXUS_MUSIC[id]); });
     pack.appendChild(b);
   }
-  $('packCount').textContent = `${Object.keys(NEXUS_SFX).length} effects · ${Object.keys(NEXUS_MUSIC).length} loops`;
+  updatePackCount();
+}
+
+function updatePackCount(): void {
+  $('packCount').textContent = t('pack.count', { sfx: Object.keys(NEXUS_SFX).length, loops: Object.keys(NEXUS_MUSIC).length });
+}
+
+let sfxMeta: { secs: string; sr: number; layers: number } | null = null;
+function updateSfxInfo(): void {
+  if (sfxMeta) $('sfxInfo').textContent = t('fx.info', sfxMeta);
 }
 
 function showSfx(r: Rendered<{ def: unknown }>, name: string): void {
   lastSfx = asStereo(r);
   lastSfxName = name;
   $<HTMLTextAreaElement>('sfxJson').value = JSON.stringify(r.def, null, 2);
-  $('sfxInfo').textContent = `${(r.l.length / r.sr).toFixed(2)} s · ${r.sr} Hz · ${(r.def as { layers: unknown[] }).layers.length} layers`;
+  sfxMeta = { secs: (r.l.length / r.sr).toFixed(2), sr: r.sr, layers: (r.def as { layers: unknown[] }).layers.length };
+  updateSfxInfo();
   setScope(lastSfx);
   drawScope();
   player.shot(lastSfx);
@@ -338,13 +361,13 @@ $('sfxGo').addEventListener('click', guard(async () => {
 }));
 $('sfxDice').addEventListener('click', () => { $<HTMLInputElement>('sfxSeed').value = String(1 + Math.floor(Math.random() * 9999)); $('sfxGo').click(); });
 $('sfxReplay').addEventListener('click', () => { if (lastSfx) { setScope(lastSfx); drawScope(); player.shot(lastSfx); } });
-$('sfxWav').addEventListener('click', () => { if (lastSfx) downloadBlob(`${lastSfxName}.wav`, wavBytes(lastSfx), 'audio/wav'); else toast('Generate something first', true); });
+$('sfxWav').addEventListener('click', () => { if (lastSfx) downloadBlob(`${lastSfxName}.wav`, wavBytes(lastSfx), 'audio/wav'); else toast(t('toast.generateFirst'), true); });
 $('sfxRender').addEventListener('click', guard(async () => {
   const def = JSON.parse($<HTMLTextAreaElement>('sfxJson').value);
   const r = await call<Rendered<{ def: unknown }>>('sfx', { def, seed: Number($<HTMLInputElement>('sfxSeed').value) || 1, sr: SR });
   showSfx(r, 'custom');
 }));
-$('sfxCopy').addEventListener('click', () => { void navigator.clipboard.writeText($<HTMLTextAreaElement>('sfxJson').value); toast('Copied'); });
+$('sfxCopy').addEventListener('click', () => { void navigator.clipboard.writeText($<HTMLTextAreaElement>('sfxJson').value); toast(t('toast.copied')); });
 
 // ================================================================ COMPOSER
 let song: Song | null = null;
@@ -355,13 +378,24 @@ let renderToken = 0;
 
 function buildComposer(): void {
   const st = $<HTMLSelectElement>('cStyle');
-  for (const s of STYLES) st.add(new Option(s, s));
+  for (const s of STYLES) st.add(new Option(tOr(`style.${s}`, s), s));
   const key = $<HTMLSelectElement>('cKey');
-  key.add(new Option('auto', ''));
+  key.add(new Option(t('comp.auto'), ''));
   for (const k of ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']) key.add(new Option(k, k));
   const sc = $<HTMLSelectElement>('cScale');
-  sc.add(new Option('auto', ''));
+  sc.add(new Option(t('comp.auto'), ''));
   for (const s of Object.keys(SCALES)) sc.add(new Option(s.replace('_', ' '), s));
+}
+
+function relabelComposer(): void {
+  const st = $<HTMLSelectElement>('cStyle');
+  for (const o of Array.from(st.options)) o.text = tOr(`style.${o.value}`, o.value);
+  $<HTMLSelectElement>('cKey').options[0].text = t('comp.auto');
+  $<HTMLSelectElement>('cScale').options[0].text = t('comp.auto');
+}
+
+function progLabel(label: string): string {
+  return label === 'mix' || label === 'done' ? t(`prog.${label}` as Key) : label;
 }
 
 function stopRender(): void { renderToken++; setProgress(null); }
@@ -370,7 +404,7 @@ function setProgress(f: number | null, label = ''): void {
   p.hidden = f === null;
   if (f !== null) {
     (p.firstElementChild as HTMLElement).style.width = `${Math.round(f * 100)}%`;
-    p.lastElementChild!.textContent = label;
+    p.lastElementChild!.textContent = progLabel(label);
   }
 }
 
@@ -387,7 +421,7 @@ async function composeWith(opts: ComposeOpts): Promise<void> {
   $<HTMLInputElement>('cLoop').checked = !!opts.loop;
   $('compose').setAttribute('disabled', '');
   try {
-    setProgress(0, 'composing');
+    setProgress(0, t('prog.composing'));
     const r = await call<Rendered<{ song: Song }>>('compose', { opts, sr: SR }, (f, label) => my === renderToken && setProgress(f, label));
     if (my !== renderToken) return;
     adopt(r.song, asStereo(r));
@@ -419,6 +453,7 @@ function adopt(s: Song, a: Stereo): void {
   setScope(a);
   drawScope();
   $<HTMLTextAreaElement>('songJson').value = JSON.stringify(s, null, 1);
+  $('songTitle').removeAttribute('data-i18n');
   $('songTitle').textContent = `${s.title ?? 'song'} · ${s.bpm} bpm`;
   rollNotes = s.tracks.map((t) => ({ name: t.name, notes: trackNotes(s, t).map((n) => ({ s: n.start, d: n.dur, m: n.midi })) }));
   for (const id of ['tPlay', 'tStop', 'dlWav', 'dlJson', 'report']) $(id).removeAttribute('disabled');
@@ -430,19 +465,18 @@ function adopt(s: Song, a: Stereo): void {
 function buildTrackRows(): void {
   const box = $('tracks');
   box.innerHTML = '';
-  song!.tracks.forEach((t, i) => {
+  song!.tracks.forEach((trk) => {
     const row = document.createElement('div');
     row.className = 'trk';
-    const patchLabel = typeof t.patch === 'string' ? t.patch : (t.patch.id ?? 'inline patch');
-    row.innerHTML = `<span class="dot" style="background:hsl(${hue(t.name)} 90% 62%)"></span><span class="nm">${t.name}</span><span class="pt" title="${patchLabel}">${patchLabel}</span>
-      <input type="range" min="0" max="2.5" step="0.05" value="${t.gain ?? 1}" aria-label="${t.name} gain" />
-      <button class="tbtn m${t.mute ? ' on' : ''}" title="Mute">M</button><button class="tbtn s${t.solo ? ' on' : ''}" title="Solo">S</button>`;
+    const patchLabel = typeof trk.patch === 'string' ? trk.patch : (trk.patch.id ?? t('trk.inline'));
+    row.innerHTML = `<span class="dot" style="background:hsl(${hue(trk.name)} 90% 62%)"></span><span class="nm">${trk.name}</span><span class="pt" title="${patchLabel}">${patchLabel}</span>
+      <input type="range" min="0" max="2.5" step="0.05" value="${trk.gain ?? 1}" aria-label="${t('trk.gain', { name: trk.name })}" />
+      <button class="tbtn m${trk.mute ? ' on' : ''}" title="${t('trk.mute')}">M</button><button class="tbtn s${trk.solo ? ' on' : ''}" title="${t('trk.solo')}">S</button>`;
     const [gain, m, s] = [row.querySelector('input')!, row.querySelector('.m')!, row.querySelector('.s')!];
-    gain.addEventListener('change', () => { t.gain = Number(gain.value); rerender(); });
-    m.addEventListener('click', () => { t.mute = !t.mute; m.classList.toggle('on', !!t.mute); rerender(); });
-    s.addEventListener('click', () => { t.solo = !t.solo; s.classList.toggle('on', !!t.solo); rerender(); });
+    gain.addEventListener('change', () => { trk.gain = Number(gain.value); rerender(); });
+    m.addEventListener('click', () => { trk.mute = !trk.mute; m.classList.toggle('on', !!trk.mute); rerender(); });
+    s.addEventListener('click', () => { trk.solo = !trk.solo; s.classList.toggle('on', !!trk.solo); rerender(); });
     box.appendChild(row);
-    void i;
   });
 }
 
@@ -454,7 +488,7 @@ function rerender(): void {
     const wasPlaying = player.playing;
     const pos = player.position() ?? cursor;
     const my = ++renderToken;
-    setProgress(0, 'mixing');
+    setProgress(0, t('prog.mixing'));
     const r = await call<Rendered>('song', { song, sr: SR }, (f, label) => my === renderToken && setProgress(f, label));
     if (my !== renderToken) return;
     setProgress(null);
@@ -531,32 +565,42 @@ $('dlJson').addEventListener('click', () => { if (song) downloadBlob(`${(song.ti
 
 $('songApply').addEventListener('click', guard(async () => {
   const s = JSON.parse($<HTMLTextAreaElement>('songJson').value) as Song;
-  if (!Array.isArray(s.tracks) || !s.bpm || !s.bars) throw new Error('a song needs bpm, bars and tracks');
+  if (!Array.isArray(s.tracks) || !s.bpm || !s.bars) throw new Error(t('err.songNeeds'));
   player.stopTransport(false);
   const my = ++renderToken;
   setProgress(0, 'mixing');
   const r = await call<Rendered>('song', { song: s, sr: SR }, (f, label) => my === renderToken && setProgress(f, label));
   setProgress(null);
   adopt(s, asStereo(r));
-  toast('Rendered');
+  toast(t('toast.rendered'));
 }));
 $('songBalance').addEventListener('click', guard(async () => {
   const s = JSON.parse($<HTMLTextAreaElement>('songJson').value) as Song;
-  setProgress(0.3, 'measuring');
+  setProgress(0.3, t('prog.measuring'));
   const r = await call<{ song: Song }>('balance', { song: s });
   setProgress(null);
   $<HTMLTextAreaElement>('songJson').value = JSON.stringify(r.song, null, 1);
   $('songApply').click();
 }));
 
+type Report = { tracks: { name: string; patch: string; notes: number; loudnessDb: number; peakDb: number; centroidHz: number }[]; master: { rmsDb: number; peakDb: number; centroidHz: number; bands: Record<string, number> } };
+let lastReport: Report | null = null;
+function renderReport(r: Report): void {
+  const meter = (db: number) => `<div class="meter"><i style="width:${Math.max(2, Math.min(100, ((db + 40) / 30) * 100))}%"></i></div>`;
+  const bands = Object.entries(r.master.bands).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(' · ');
+  $('reportBox').removeAttribute('data-i18n');
+  $('reportBox').innerHTML = `<table class="rep"><tr><th>${t('report.track')}</th><th style="width:34%">${t('report.loudness')}</th><th>dB</th><th>${t('report.peak')}</th><th>${t('report.centroid')}</th></tr>${r.tracks
+    .map((k) => `<tr><td>${k.name}</td><td>${meter(k.loudnessDb)}</td><td class="mono">${k.loudnessDb}</td><td class="mono">${k.peakDb}</td><td class="mono">${k.centroidHz} Hz</td></tr>`)
+    .join('')}</table><p class="hint">${t('report.master', { rms: r.master.rmsDb, peak: r.master.peakDb, centroid: r.master.centroidHz })}<br/>${t('report.bands', { bands })}</p>`;
+}
+
 $('report').addEventListener('click', guard(async () => {
   if (!song) return;
-  $('reportBox').textContent = 'measuring…';
-  const r = await call<{ report: { tracks: { name: string; patch: string; notes: number; loudnessDb: number; peakDb: number; centroidHz: number }[]; master: { rmsDb: number; peakDb: number; centroidHz: number; bands: Record<string, number> } } }>('report', { song });
-  const meter = (db: number) => `<div class="meter"><i style="width:${Math.max(2, Math.min(100, ((db + 40) / 30) * 100))}%"></i></div>`;
-  $('reportBox').innerHTML = `<table class="rep"><tr><th>Track</th><th style="width:34%">Loudness</th><th>dB</th><th>Peak</th><th>Centroid</th></tr>${r.report.tracks
-    .map((t) => `<tr><td>${t.name}</td><td>${meter(t.loudnessDb)}</td><td class="mono">${t.loudnessDb}</td><td class="mono">${t.peakDb}</td><td class="mono">${t.centroidHz} Hz</td></tr>`)
-    .join('')}</table><p class="hint">Master: rms ${r.report.master.rmsDb} dB · peak ${r.report.master.peakDb} dB · centroid ${r.report.master.centroidHz} Hz<br/>Bands: ${Object.entries(r.report.master.bands).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(' · ')}</p>`;
+  $('reportBox').removeAttribute('data-i18n');
+  $('reportBox').textContent = t('report.measuring');
+  const r = await call<{ report: Report }>('report', { song });
+  lastReport = r.report;
+  renderReport(r.report);
 }));
 
 // ---------------------------------------------------------------- frame loop
@@ -571,6 +615,8 @@ function frame(): void {
 }
 
 // ---------------------------------------------------------------- boot
+setVars({ count: BANK.length });
+mountLangSelect($<HTMLSelectElement>('lang'));
 buildChips();
 buildNoteSelect();
 buildPiano();
@@ -578,11 +624,22 @@ buildWaveSelect();
 buildEffects();
 buildComposer();
 applyFilter();
+applyStatic();
 drawWave();
 drawScope();
 const start = location.hash.slice(1);
-showView(start in VIEWS ? start : 'instruments');
+showView(VIEWS.includes(start) ? start : 'instruments');
 selectPatch(BANK.find((p) => p.id === 'lead.super.open.wide.vib')!, false);
+onLangChange(() => {
+  updateViewText();
+  updateListCount();
+  updatePatchMeta();
+  updatePackCount();
+  updateSfxInfo();
+  relabelComposer();
+  if (song) buildTrackRows();
+  if (lastReport) renderReport(lastReport);
+});
 window.addEventListener('resize', () => { renderRows(); drawScope(); drawWave(); drawRoll(); updateTransportUi(); });
 requestAnimationFrame(frame);
 (window as unknown as { synthforge: unknown }).synthforge = { ready: true, patches: BANK.length };

@@ -1,5 +1,7 @@
 # SynthForge
 
+[English](README.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Svenska](README.sv.md)
+
 [![CI](https://github.com/DonMischo/synthforge/actions/workflows/ci.yml/badge.svg)](https://github.com/DonMischo/synthforge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -13,7 +15,7 @@ oscillators, noise, filters, physical models. **No samples, no recordings, no au
 | **Composer** | synthwave, cyberpunk, techno, ambient, orchestral and boss styles; chords, bass, drums, arpeggios, melodies; auto-balanced mix; seamless loops |
 | **Game effects** | 33 effect kinds (laser, explosion, pickup, shield, glitch, rain ...) generated from a seed; a complete example pack for a game |
 | **MCP server** | lets an assistant design sounds, compose, render and *measure* the result |
-| **Web UI** | tone browser with keyboard, wavetable view, effect generator, composer with piano roll and mixer |
+| **Web UI** | tone browser with keyboard, wavetable view, effect generator, composer with piano roll and mixer; available in English, German, French, Spanish, Italian and Swedish |
 
 Everything is deterministic: the same JSON renders to the same samples in the CLI, the MCP server and the browser
 (one TypeScript DSP core, `src/core`, with no Node or browser APIs).
@@ -30,7 +32,7 @@ SmartScreen and macOS Gatekeeper ask for confirmation on first start (macOS: rig
 npm install
 npm run dev          # web UI at http://127.0.0.1:5273
 npm run electron     # build the UI and open it in the desktop shell
-npm test             # 17 tests, including a real MCP round trip
+npm test             # 21 tests, including a real MCP round trip
 npx tsx src/cli.ts compose synthwave --bars 16 --seed 7 --json synth.json
 npm run dist         # installers for your OS into release/
 ```
