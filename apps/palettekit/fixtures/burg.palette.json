@@ -1,0 +1,84 @@
+{
+  "strips": [
+    {
+      "name": "dach",
+      "color": "#ffffff"
+    },
+    {
+      "name": "licht",
+      "color": "#ffd978"
+    },
+    {
+      "name": "tuch",
+      "color": "#ffffff"
+    },
+    {
+      "name": "saum",
+      "color": "#dbdbdb"
+    },
+    {
+      "name": "balken_holz",
+      "color": "#4a3326"
+    },
+    {
+      "name": "stein_mauer",
+      "color": "#ccc4b0"
+    },
+    {
+      "name": "gesims",
+      "color": "#e6decc"
+    },
+    {
+      "name": "gold",
+      "color": "#f0c74f"
+    },
+    {
+      "name": "sockel_mauer",
+      "color": "#a69c8a"
+    },
+    {
+      "name": "tuer_holz",
+      "color": "#6b4226"
+    },
+    {
+      "name": "brunnen",
+      "color": "#2b4a6b"
+    },
+    {
+      "name": "fass_holz",
+      "color": "#deb578"
+    },
+    {
+      "name": "eisen",
+      "color": "#4a4a57"
+    },
+    {
+      "name": "gitter",
+      "color": "#808091"
+    },
+    {
+      "name": "stroh",
+      "color": "#e3c45c"
+    },
+    {
+      "name": "pflaster_mauer",
+      "color": "#c9bfa6"
+    },
+    {
+      "name": "palas_putz",
+      "color": "#ebdbbd"
+    },
+    {
+      "name": "dunkel",
+      "color": "#241c29"
+    },
+    {
+      "name": "brett_holz",
+      "color": "#8a5933"
+    },
+    {
+      "name": "fenster_glas",
+      "color": "#80c4e8"
+    }
+  ]
+}

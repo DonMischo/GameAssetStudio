@@ -1,0 +1,16 @@
+{
+  "strips": [
+    {
+      "name": "deckel_holz",
+      "color": "#c28c54"
+    },
+    {
+      "name": "fass_holz",
+      "color": "#9e6638"
+    },
+    {
+      "name": "eisen",
+      "color": "#4a4a57"
+    }
+  ]
+}

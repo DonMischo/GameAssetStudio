@@ -1,0 +1,43 @@
+{
+  "strips": [
+    {
+      "name": "zahn",
+      "color": "#faf7ed"
+    },
+    {
+      "name": "eisen",
+      "color": "#4a4a57"
+    },
+    {
+      "name": "dunkel",
+      "color": "#1c1721"
+    },
+    {
+      "name": "deckel_holz",
+      "color": "#7a52b3"
+    },
+    {
+      "name": "dunkel_holz",
+      "color": "#35214f"
+    },
+    {
+      "name": "maul",
+      "color": "#3d0f2e"
+    },
+    {
+      "name": "kasten_holz",
+      "color": "#5b3a8c"
+    },
+    {
+      "name": "gold",
+      "color": "#f2c14e"
+    },
+    {
+      "name": "zunge",
+      "color": "#f27a9c"
+    }
+  ],
+  "map": {
+    "eisen": "gold"
+  }
+}

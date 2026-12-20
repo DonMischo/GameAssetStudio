@@ -1,0 +1,47 @@
+{
+  "name": "palettekit",
+  "version": "0.2.0",
+  "description": "Palette-strip texturing for .glb models",
+  "keywords": [
+    "gltf",
+    "glb",
+    "palette",
+    "texture",
+    "low-poly",
+    "gamedev",
+    "3d",
+    "cli"
+  ],
+  "author": "DonMischo",
+  "license": "MIT",
+  "homepage": "https://github.com/DonMischo/palettekit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DonMischo/palettekit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DonMischo/palettekit/issues"
+  },
+  "funding": {
+    "type": "ko_fi",
+    "url": "https://ko-fi.com/DonMischo"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "palettekit": "src/cli.mjs"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "pngjs": "^7.0.0"
+  }
+}

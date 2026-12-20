@@ -1,0 +1,11 @@
+{
+  "strips": [
+    { "name": "zahn", "color": "#eef7ff" },
+    { "name": "deckel_holz", "gradient": ["#4f7fa8", "#d8f1fb"] },
+    { "name": "fass_holz", "gradient": ["#1f3a5f", "#8fc6de"] },
+    { "name": "dunkel", "color": "#101a2b" },
+    { "name": "maul", "color": "#33205c" },
+    { "name": "eisen", "color": "#c9d6e3" },
+    { "name": "zunge", "color": "#7fd6e8" }
+  ]
+}
