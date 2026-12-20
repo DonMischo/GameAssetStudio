@@ -1,0 +1,210 @@
+"use client";
+/** PixelWeave: library (own projects, examples, creatures, new, import) and editor. Projects are local files. */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { store, type ProjektKurz } from "@/shared/store";
+import { ausDaten, MAX_SEITE, neuesProjekt, PALETTEN, zuDaten, type PixelDaten } from "@/pixel/dokument";
+import { gifLesen, gifZuProjekt } from "@/pixel/gifLesen";
+import { BEISPIELE } from "@/pixel/beispiele";
+import { ERSTES_BILD_GROESSE, KREATUR_GRUPPEN, KREATUREN, kreaturBild, ladeKreaturProjekt } from "@/pixel/kreaturen";
+import { SELTENHEIT_NAME, SELTENHEIT_ZEICHEN } from "@/shared/seltenheit";
+import { vorschauPng } from "./leinwand";
+import Editor from "./Editor";
+import ImportDialog from "./ImportDialog";
+import { FormatWahl } from "./FormatWahl";
+import { useDialog } from "./Dialog";
+
+type Offen = { id: number; name: string; daten: PixelDaten; fremd: boolean };
+
+export default function PixelStudio({ action }: { action?: ReactNode }) {
+  const [offen, setOffen] = useState<Offen | null>(null);
+  if (offen) return (
+    <Editor key={offen.id} id={offen.id} name={offen.name} daten={offen.daten} nurLesen={offen.fremd}
+      zurueck={() => setOffen(null)}
+      kopieren={async (name, daten) => {
+        const neu = await store.anlegen({ name, daten, vorschau: vorschauPng(ausDaten(daten)) });
+        setOffen({ id: neu.id, name: neu.name, daten: neu.daten, fremd: false });
+      }} />
+  );
+  return <Bibliothek action={action} oeffne={setOffen} />;
+}
+
+function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen) => void }) {
+  const [eigene, setEigene] = useState<ProjektKurz[] | null>(null);
+  const [fehler, setFehler] = useState("");
+  const [neu, setNeu] = useState({ name: "Mein Sprite", breite: 16, hoehe: 16, palette: PALETTEN[0].id });
+  const [importDatei, setImportDatei] = useState<File | null>(null);
+  const datei = useRef<HTMLInputElement>(null);
+  const dlg = useDialog();
+  // example previews need a canvas: build them in the browser only
+  const [beispielBilder, setBeispielBilder] = useState<Record<string, string>>({});
+  const [reiter, setReiter] = useState<"beispiele" | "kreaturen">("beispiele");
+  useEffect(() => { setBeispielBilder(Object.fromEntries(BEISPIELE.map(b => [b.id, vorschauPng(b.bauen())]))); }, []);
+
+  const laden = useCallback(() => {
+    store.liste().then(setEigene).catch(e => { setEigene([]); setFehler(meldung(e)); });
+  }, []);
+  useEffect(laden, [laden]);
+
+  async function anlegen(daten: PixelDaten, name: string) {
+    setFehler("");
+    try {
+      const r = await store.anlegen({ name, daten, vorschau: vorschauPng(ausDaten(daten)) });
+      oeffne({ id: r.id, name: r.name, daten: r.daten, fremd: false });
+    } catch (e) { setFehler(meldung(e)); }
+  }
+
+  async function oeffnen(k: ProjektKurz) {
+    try {
+      const r = await store.laden(k.id);
+      oeffne({ id: r.id, name: r.name, daten: r.daten, fremd: false });
+    } catch (e) { setFehler(meldung(e)); }
+  }
+
+  async function importieren(f: File) {
+    try {
+      const name = f.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Import";
+      // animiertes GIF: alle Bilder samt Dauer
+      if (f.type === "image/gif" || /\.gif$/i.test(f.name)) {
+        const g = gifLesen(new Uint8Array(await f.arrayBuffer()));
+        if (g.bilder.length > 1) return await anlegen(zuDaten(gifZuProjekt(g)), name);
+      }
+      // sonst: Dialog mit Raster, Größe, Hintergrund und Farben
+      setImportDatei(f);
+    } catch (e) { setFehler(meldung(e)); }
+  }
+
+  return (
+    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-[var(--seite-breite)] mx-auto w-full">
+      <header className="flex items-center gap-3">
+        <div className="flex-1"><h1 className="text-2xl font-bold">👾 PixelWeave</h1>
+          <p className="text-muted text-sm">Sprites, Figuren und Kacheln Pixel für Pixel zeichnen und animieren. Projekte liegen als Dateien auf deinem Rechner.</p></div>
+        {action}
+      </header>
+      {fehler && <p className="text-bad text-sm">{fehler}</p>}
+
+      <section className="card p-4 flex flex-col gap-3">
+        <h2 className="font-bold">✨ Neues Projekt</h2>
+        <div className="flex flex-wrap gap-3 items-end">
+          <label className="flex flex-col gap-1 text-sm">Name
+            <input className="input" value={neu.name} maxLength={80} onChange={e => setNeu({ ...neu, name: e.target.value })} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">Palette
+            <select className="input" value={neu.palette} onChange={e => setNeu({ ...neu, palette: e.target.value })}>
+              {PALETTEN.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+          <button className="btn-primary" onClick={() => anlegen(zuDaten(neuesProjekt(neu.breite, neu.hoehe, PALETTEN.find(p => p.id === neu.palette)!.farben)), neu.name.trim() || "Ohne Namen")}>Anlegen</button>
+        </div>
+        <FormatWahl w={neu.breite} h={neu.hoehe} max={MAX_SEITE} setze={(breite, hoehe) => setNeu({ ...neu, breite, hoehe })} />
+        <div className="flex flex-wrap gap-3 items-center text-sm border-t border-line pt-3">
+          <button className="btn-secondary" onClick={() => datei.current?.click()}>🖼️ Bild importieren …</button>
+          <span className="text-muted">Das Bild wird in Originalgröße gelesen. Im Dialog stellst du Raster (große quadratische Bilder: 4×4-Sprite-Sheet mit Tags je Zeile), Bildgröße, Hintergrund und Farbanzahl ein. Animierte GIFs werden direkt mit allen Bildern übernommen.</span>
+          <input ref={datei} type="file" accept="image/png,image/gif,image/jpeg,image/webp" hidden onChange={e => { const f = e.target.files?.[0]; if (f) importieren(f); e.target.value = ""; }} />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2 items-center" role="tablist">
+          <button role="tab" aria-selected={reiter === "beispiele"} className={reiter === "beispiele" ? "chip chip-on" : "chip"} onClick={() => setReiter("beispiele")}>🌟 Beispiele</button>
+          <button role="tab" aria-selected={reiter === "kreaturen"} className={reiter === "kreaturen" ? "chip chip-on" : "chip"} onClick={() => setReiter("kreaturen")}>🐉 Kreaturen ({KREATUREN.length})</button>
+        </div>
+        {reiter === "beispiele" ? <>
+          <p className="text-muted text-sm">Zum Ansehen und Abspielen; »Als Kopie bearbeiten« legt eins in deine Projekte, dann kannst du alles darin ändern.</p>
+          <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
+            {BEISPIELE.map((b, k) => (
+              <button key={b.id} className="card p-2 flex gap-3 items-center text-left hover:border-line-active"
+                onClick={() => oeffne({ id: -1 - k, name: b.name, daten: zuDaten(b.bauen()), fremd: true })}>
+                <span className="w-20 h-20 shrink-0 rounded-lg flex items-center justify-center" style={SCHACH}>
+                  {beispielBilder[b.id] && <img src={beispielBilder[b.id]} alt="" style={{ imageRendering: "pixelated", width: "88%", height: "88%", objectFit: "contain" }} />}
+                </span>
+                <span className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-semibold text-sm">{b.name}</span>
+                  <span className="text-xs text-muted">{b.text}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </> : <Kreaturen oeffnen={async (k, i) => {
+          try { oeffne({ id: -1000 - i, name: k.name, daten: zuDaten(await ladeKreaturProjekt(k)), fremd: true }); }
+          catch (e) { setFehler(meldung(e)); }
+        }} />}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-bold">📁 Meine Projekte</h2>
+        {eigene === null ? <p className="text-muted text-sm">Lade …</p>
+          : eigene.length === 0 ? <p className="text-muted text-sm">Noch keine Projekte. Leg oben eins an!</p>
+          : <Raster liste={eigene} oeffnen={oeffnen} loeschen={async k => {
+              if (!(await dlg.bestaetigen(`»${k.name}« löschen?`, "Das Projekt ist danach weg.", { ok: "Löschen", gefahr: true }))) return;
+              await store.loeschen(k.id).catch(e => setFehler(meldung(e)));
+              laden();
+            }} />}
+      </section>
+
+      {dlg.element}
+      {importDatei && <ImportDialog datei={importDatei} schliessen={() => setImportDatei(null)}
+        fertig={(q, name) => { setImportDatei(null); anlegen(zuDaten(q), name); }} />}
+    </div>
+  );
+}
+
+function Raster({ liste, oeffnen, loeschen }: {
+  liste: ProjektKurz[]; oeffnen: (k: ProjektKurz) => void; loeschen?: (k: ProjektKurz) => void;
+}) {
+  return (
+    <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
+      {liste.map(k => (
+        <div key={k.id} className="card p-2 flex flex-col gap-1 hover:border-line-active">
+          <button onClick={() => oeffnen(k)} className="aspect-square rounded-lg flex items-center justify-center overflow-hidden" style={SCHACH}>
+            {k.vorschau
+              ? <img src={k.vorschau} alt="" className="max-w-full max-h-full" style={{ imageRendering: "pixelated", width: "88%", height: "88%", objectFit: "contain" }} />
+              : <span className="text-3xl">👾</span>}
+          </button>
+          <div className="flex items-center gap-1">
+            <button onClick={() => oeffnen(k)} className="flex-1 min-w-0 text-left">
+              <div className="font-semibold text-sm truncate">{k.name}</div>
+              <div className="text-xs text-muted">{k.breite}×{k.hoehe}{k.bilder > 1 ? ` · ${k.bilder} Bilder` : ""}</div>
+            </button>
+            {loeschen && <button title="Löschen" className="text-muted hover:text-bad px-1" onClick={() => loeschen(k)}>🗑</button>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Fabelwesen-Bögen (je 16 Bilder, vier Tags), nach Lebensraum gefiltert */
+function Kreaturen({ oeffnen }: { oeffnen: (k: (typeof KREATUREN)[number], i: number) => void }) {
+  const [gruppe, setGruppe] = useState<string>("alle");
+  const liste = KREATUREN.map((k, i) => ({ k, i })).filter(({ k }) => gruppe === "alle" || (gruppe === "andere" ? !k.gruppe : k.gruppe === gruppe));
+  return <>
+    <p className="text-muted text-sm">Animierte Fabelwesen, je 16 Bilder mit den Tags »ruhig«, »bewegen«, »aktion« und »ausruhen«. Sie laufen auch in der Ruhe-Safari. »Als Kopie bearbeiten« legt eins in deine Projekte.</p>
+    <div className="flex flex-wrap gap-1">
+      {[["alle", "Alle"], ...Object.entries(KREATUR_GRUPPEN), ["andere", "Weitere"]].map(([id, name]) => (
+        <button key={id} className={gruppe === id ? "chip chip-on" : "chip"} onClick={() => setGruppe(id)}>{name}</button>
+      ))}
+    </div>
+    <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(112px, 1fr))" }}>
+      {liste.map(({ k, i }) => (
+        <button key={k.id} className="card p-2 flex flex-col gap-1 items-center text-center hover:border-line-active" title={k.info} onClick={() => oeffnen(k, i)}>
+          <span className="w-20 h-20 rounded-lg" style={SCHACH}>
+            {/* erstes Bild des Bogens (oben links) */}
+            <span className="block w-full h-full" role="img" aria-label={k.name}
+              style={{ backgroundImage: `url(${kreaturBild(k.id)})`, backgroundSize: ERSTES_BILD_GROESSE, imageRendering: "pixelated" }} />
+          </span>
+          <span className="font-semibold text-xs">{k.name}</span>
+          <span className="text-[11px] text-muted">{SELTENHEIT_ZEICHEN[k.seltenheit]} {SELTENHEIT_NAME[k.seltenheit]}</span>
+        </button>
+      ))}
+    </div>
+  </>;
+}
+
+/** Schachbrett für durchsichtige Pixel */
+export const SCHACH = { background: "repeating-conic-gradient(#c8c8c8 0% 25%, #f0f0f0 0% 50%) 50% / 16px 16px" };
+
+export function meldung(e: unknown) {
+  const t = e instanceof Error ? e.message : String(e);
+  try { const d = JSON.parse(t).detail; if (typeof d === "string") return d; } catch { /* kein JSON */ }
+  return t || "Fehler";
+}
