@@ -1,17 +1,47 @@
 # ✦ Sparkwright
 
-Build your own visual effects in **2D, isometric and 3D**: shapes, powers, lenses and real maths, with a UI simple enough for school kids.
+**Build your own visual effects, no coding needed.** Sparkwright is a free, open-source effect maker for school kids, in **2D, isometric and 3D**. Stack shapes, give them powers, add camera lenses, and use real maths when you're ready for it.
+
 Draw a curve with your mouse and it becomes the movement. Press **🔍 Show math** and see the formula behind it.
+
+> **Status:** version 0.1.0, the first release. It works and is tested, but installers are unsigned (see [Build installers](#build-installers)).
+
+## What you can do
+
+- **Shapes and layers:** over 20 shapes (flat shapes, 3D solids, shapes drawn from a formula), stacked as "things", each repeated by 8 spawn patterns (ring, line, grid, ball, spiral, burst, stream…).
+- **Powers:** 18 effects that make things move or change: spin, orbit, wiggle, bounce, pulse, ripple, echo, rainbow, twinkle, stop-motion, your own formula, and more.
+- **Fills:** fill a shape with stripes, dots, checks, a fade, *other shapes*, or your own picture, and slide the fill around.
+- **Colors:** type a `#hex` code or pick from swatches, or switch to a **🌈 Gradient** of 2 to 6 colors that spreads across the copies, drifts over time, or runs across a fill.
+- **Dice:** the shape stays the same, but the copies find new places. Add wobble, send some copies to random spots, move them to new places every few seconds (and glide there), give each copy a chance to show up, or make it **different every time**.
+- **Lenses:** 14 whole-picture filters such as glow bloom, glitch, pixelate, old TV and poster.
+- **Make any number move:** turn it into a wave, a formula, or a curve you draw yourself.
+- **One scene, three worlds:** switch between Flat, Iso and 3D and the camera glides between them.
+- **Never an empty canvas:** it opens on a playing spell, with 10 starter spells in the Spell book and a 🎲 **Surprise me** button. Everything can be undone.
+- **Share:** copy a **spell code** to a friend, save a **PNG with the spell hidden inside** (drop it back on the window to load it), or record a **WebM** video.
+- **AI helper:** let an AI such as Claude build with you (optional, see [AI helper](#ai-helper-mcp)).
+- **Six languages:** English, Deutsch, Français, Español, Svenska, Italiano.
+
+Keyboard: **Space** play/pause · **Ctrl+Z** undo · **Ctrl+Y** or **Ctrl+Shift+Z** redo.
 
 See [docs/DESIGN.md](docs/DESIGN.md) for the ideas, architecture and roadmap.
 
-## Run it
+## Get it
+
+Download an installer from the project's **Releases** page when one is published, or run it from source:
 
 ```powershell
 npm install
 npm run dev          # browser at http://localhost:5173
 npm run electron     # build + open the desktop app
-npm test             # 45 tests: formula language, determinism, ops/undo, hostile input, fills, MCP end-to-end
+```
+
+Needs Node.js 22 or newer.
+
+## Develop
+
+```powershell
+npm test             # 90 tests: formula language, determinism, ops/undo, hostile input, fills, languages, MCP end-to-end
+npm run typecheck    # TypeScript
 npm run test:smoke   # boots the real Electron app, checks a frame is drawn, does an AI-bridge round trip
 ```
 
@@ -53,6 +83,13 @@ From a source checkout the path is `mcp/server.mjs`. The helper gets 10 tools: `
 `load_template`, `set_view`, `set_time`, `screenshot`, `check_formula`, `probe`. Everything it does is **one undo step**.
 It is off by default, loopback-only, token-protected, and refuses browsers.
 
+## Safe for kids, safe with shared files
+
+Spell codes and PNG spells come from other people, so they are treated as untrusted. Formulas are parsed by a small
+hand-written parser and never run as code. Every loaded spell is cleaned and size-limited. Pictures are upload-only
+(no web addresses) and are re-encoded to small, safe images. The desktop app runs sandboxed, and its page is not allowed to contact the internet.
+Details in [docs/DESIGN.md](docs/DESIGN.md#safety-it-is-a-kids-app-that-loads-shared-files).
+
 ## Languages
 
 English, Deutsch, Français, Español, Svenska and Italiano. The app starts in your system language and the
@@ -74,8 +111,24 @@ emoji survive, and that `source.json` is up to date. New UI text goes through `t
 | Path | What |
 | --- | --- |
 | `src/core` | pure engine: formulas, animation, catalog, powers, filters, ops/undo, spell codes |
-| `src/render` | three.js stage, camera rig, filter passes |
-| `src/ui`, `src/app` | the kid UI, export, bridge handler |
+| `src/render` | three.js stage, camera rig, fills, filter passes |
+| `src/ui`, `src/app` | the kid UI, export, picture upload, bridge handler |
+| `src/i18n` | translations (one JSON file per language) |
 | `electron/` | main process, preload, bridge server |
 | `mcp/server.mjs` | stdio MCP server (zero dependencies) |
 | `test/` | vitest suites |
+
+## Contributing
+
+Bug reports, translations, new shapes, powers and starter spells are welcome. Please run `npm run typecheck` and `npm test`
+before opening a pull request. New text in the UI goes through `tr('…')` (see [Languages](#languages)). The engine in
+`src/core` stays free of DOM and three.js imports so it can be tested and reused.
+
+## Support the project
+
+Sparkwright is free for everyone, forever, and always will be. If it helps in your classroom or at home and you would like
+to chip in towards its development, use the **Sponsor** button on the GitHub repository. Thank you! 💜
+
+## License
+
+[MIT](LICENSE). Uses [three.js](https://threejs.org/) (MIT) and [ws](https://github.com/websockets/ws) (MIT).

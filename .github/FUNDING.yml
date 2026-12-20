@@ -1,0 +1,10 @@
+# Shows a "Sponsor" button on the GitHub repository.
+# Uncomment ONE OR MORE lines and put in your own handle. Until you do, no button appears.
+# Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
+
+# github: YOUR-GITHUB-USERNAME          # GitHub Sponsors
+# ko_fi: YOUR-KOFI-NAME                 # Ko-fi
+# open_collective: YOUR-COLLECTIVE      # Open Collective
+# liberapay: YOUR-LIBERAPAY-NAME        # Liberapay
+# patreon: YOUR-PATREON-NAME            # Patreon
+# custom: ["https://example.com/support"]   # any other link
