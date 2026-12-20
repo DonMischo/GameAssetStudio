@@ -1,4 +1,5 @@
 // Tiny DOM helper: h('div.card', { onclick }, child, 'text')
+import { tr } from '../i18n';
 
 type Child = Node | string | number | false | null | undefined | Child[];
 type Props = Record<string, any> | null;
@@ -47,7 +48,7 @@ export function modal(title: string, body: HTMLElement, opts: { wide?: boolean; 
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const back = h('div.modal-back', { onmousedown: (e: MouseEvent) => { if (e.target === back) close(); } },
     h('div.modal' + (opts.wide ? '.wide' : ''), { role: 'dialog', 'aria-label': title },
-      h('div.modal-head', null, h('h2', null, title), h('button.icon-btn', { title: 'Close', onclick: close }, '✕')),
+      h('div.modal-head', null, h('h2', null, title), h('button.icon-btn', { title: tr('Close'), onclick: close }, '✕')),
       body,
     ),
   );

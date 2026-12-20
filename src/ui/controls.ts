@@ -5,7 +5,11 @@ import { curveToFormula, describeAnim, evalAnim, isAnim, waveToFormula } from '.
 import type { ParamSpec } from '../core/catalog';
 import { compile, FUNCTIONS, VARIABLES } from '../core/expr';
 import type { Anim, ParamValue, WaveShape } from '../core/types';
+import { tr } from '../i18n';
 import { h } from './dom';
+
+/** Variables and functions offered as one-tap chips in the formula editor. */
+export const FORMULA_CHIPS = ['t', 'i', 'u', 'n', 'sin(', 'cos(', 'abs(', 'noise(', 'tau', 'pi'];
 
 export interface Ctx {
   /** commit a new value. live=true while a slider is being dragged */
@@ -36,12 +40,12 @@ function numRow(spec: ParamSpec, value: ParamValue, ctx: Ctx): HTMLElement {
   const min = spec.min ?? 0, max = spec.max ?? 1, step = spec.step ?? 0.01;
   const row = h('div.prow');
   const animated = isAnim(value) && typeof value !== 'number';
-  const head = h('div.plabel', null, h('span', { title: spec.hint ?? '' }, spec.label));
+  const head = h('div.plabel', null, h('span', { title: spec.hint ? tr(spec.hint) : '' }, tr(spec.label)));
 
   if (!animated) {
     const num = typeof value === 'number' ? value : Number(spec.default);
     const out = h('input.pnum', { type: 'number', min, max, step, value: fmt(num, step) });
-    const range = h('input.prange', { type: 'range', min, max, step, value: num, 'aria-label': spec.label });
+    const range = h('input.prange', { type: 'range', min, max, step, value: num, 'aria-label': tr(spec.label) });
     const paint = () => { const p = ((+range.value - min) / (max - min || 1)) * 100; range.style.setProperty('--p', p + '%'); };
     paint();
     range.addEventListener('input', () => { const v = +range.value; out.value = fmt(v, step); paint(); ctx.set(spec.key, v, true); });
@@ -53,7 +57,7 @@ function numRow(spec: ParamSpec, value: ParamValue, ctx: Ctx): HTMLElement {
     head.append(out, spec.unit ? h('span.unit', null, spec.unit) : '');
     if (spec.anim) {
       head.append(h('button.wavebtn', {
-        title: 'Make it move: wave, formula, or draw it!',
+        title: tr('Make it move: wave, formula, or draw it!'),
         onclick: () => ctx.set(spec.key, { kind: 'wave', base: num, amp: (max - min) * 0.1, speed: 0.5, phase: 0, shape: 'sin' }, false),
       }, '∿'));
     }
@@ -63,11 +67,11 @@ function numRow(spec: ParamSpec, value: ParamValue, ctx: Ctx): HTMLElement {
 
   // animated: show the editor
   const a = value as Exclude<Anim, number>;
-  const icon = a.kind === 'wave' ? '∿ Wave' : a.kind === 'expr' ? 'ƒ Formula' : '✎ Drawn';
+  const icon = a.kind === 'wave' ? tr('∿ Wave') : a.kind === 'expr' ? tr('ƒ Formula') : tr('✎ Drawn');
   head.append(
     h('span.chip.on', null, icon),
     h('button.wavebtn.off', {
-      title: 'Back to a plain number',
+      title: tr('Back to a plain number'),
       onclick: () => ctx.set(spec.key, a.kind === 'wave' ? a.base : a.kind === 'curve' ? a.from : evalAnim(a, { t: 0, i: 0, n: 1, u: 0 }), false),
     }, '✕'),
   );
@@ -82,7 +86,7 @@ function numRow(spec: ParamSpec, value: ParamValue, ctx: Ctx): HTMLElement {
           else if (k === 'expr') ctx.set(spec.key, { kind: 'expr', src: a.kind === 'wave' ? waveToFormula(a) : a.kind === 'curve' ? curveToFormula(a).src : String(cur) }, false);
           else ctx.set(spec.key, defaultCurve(spec), false);
         },
-      }, k === 'wave' ? '∿ Wave' : k === 'expr' ? 'ƒ Formula' : '✎ Draw')),
+      }, k === 'wave' ? tr('∿ Wave') : k === 'expr' ? tr('ƒ Formula') : tr('✎ Draw'))),
   );
   row.append(tabs);
   if (a.kind === 'wave') row.append(waveEditor(spec, a, ctx));
@@ -118,10 +122,10 @@ function waveEditor(spec: ParamSpec, a: Extract<Anim, { kind: 'wave' }>, ctx: Ct
   const shapes = h('div.seg.mini', null, SHAPE_ICONS.map(([s, ic]) =>
     h('button' + (cur.shape === s ? '.on' : ''), { title: s, onclick: () => ctx.set(spec.key, { ...cur, shape: s }, false) }, ic)));
   const box = h('div.ed', null, plot, shapes,
-    mini('Middle', 'base', min, max, spec.step ?? 0.01),
-    mini('Swing', 'amp', 0, Math.max(span, 0.01), spec.step ?? 0.01),
-    mini('Speed', 'speed', 0.05, 6, 0.05, '/s'),
-    mini('Start', 'phase', 0, 1, 0.01));
+    mini(tr('Middle'), 'base', min, max, spec.step ?? 0.01),
+    mini(tr('Swing'), 'amp', 0, Math.max(span, 0.01), spec.step ?? 0.01),
+    mini(tr('Speed'), 'speed', 0.05, 6, 0.05, '/s'),
+    mini(tr('Start'), 'phase', 0, 1, 0.01));
   requestAnimationFrame(redraw);
   return box;
 }
@@ -130,7 +134,7 @@ function exprEditor(spec: ParamSpec, a: Extract<Anim, { kind: 'expr' }>, ctx: Ct
   const min = spec.min ?? 0, max = spec.max ?? 1;
   const plot = h('canvas.plot', { width: 280, height: 64 });
   const msg = h('div.err');
-  const input = h('input.code', { type: 'text', value: a.src, spellcheck: false, 'aria-label': 'Formula' });
+  const input = h('input.code', { type: 'text', value: a.src, spellcheck: false, 'aria-label': tr('Formula') });
   const check = () => {
     const c = compile(input.value);
     msg.textContent = c.ok ? '' : '🙈 ' + c.error;
@@ -140,8 +144,8 @@ function exprEditor(spec: ParamSpec, a: Extract<Anim, { kind: 'expr' }>, ctx: Ct
   };
   input.addEventListener('input', () => { if (check()) ctx.set(spec.key, { kind: 'expr', src: input.value }, true); });
   input.addEventListener('change', () => { if (check()) ctx.set(spec.key, { kind: 'expr', src: input.value }, false); });
-  const vars = h('div.chips', null, ['t', 'i', 'u', 'n', 'sin(', 'cos(', 'abs(', 'noise(', 'tau', 'pi'].map((v) =>
-    h('button.chip', { title: v in VARIABLES ? VARIABLES[v] : FUNCTIONS[v.replace('(', '')]?.help ?? '', onclick: () => {
+  const vars = h('div.chips', null, FORMULA_CHIPS.map((v) =>
+    h('button.chip', { title: tr(v in VARIABLES ? VARIABLES[v] : FUNCTIONS[v.replace('(', '')]?.help ?? ''), onclick: () => {
       const s = input.selectionStart ?? input.value.length;
       input.value = input.value.slice(0, s) + v + input.value.slice(input.selectionEnd ?? s);
       input.focus(); input.setSelectionRange(s + v.length, s + v.length); input.dispatchEvent(new Event('input'));
@@ -153,7 +157,7 @@ function exprEditor(spec: ParamSpec, a: Extract<Anim, { kind: 'expr' }>, ctx: Ct
 
 function curveEditor(spec: ParamSpec, a: Extract<Anim, { kind: 'curve' }>, ctx: Ctx): HTMLElement {
   const W = 280, H = 110;
-  const cvs = h('canvas.pad', { width: W, height: H, title: 'Draw with your mouse or finger!' });
+  const cvs = h('canvas.pad', { width: W, height: H, title: tr('Draw with your mouse or finger!') });
   const g = cvs.getContext('2d')!;
   let cur = a;
   let drawing: [number, number][] | null = null;
@@ -168,7 +172,7 @@ function curveEditor(spec: ParamSpec, a: Extract<Anim, { kind: 'curve' }>, ctx: 
     g.strokeStyle = grad; g.beginPath();
     pts.forEach(([x, y], i) => (i ? g.lineTo(x * W, (1 - y) * H) : g.moveTo(x * W, (1 - y) * H)));
     g.stroke();
-    if (!drawing && !pts.length) { g.fillStyle = '#aaa'; g.fillText('draw here ✎', 10, 20); }
+    if (!drawing && !pts.length) { g.fillStyle = '#aaa'; g.fillText(tr('draw here ✎'), 10, 20); }
   };
   const pos = (e: PointerEvent): [number, number] => {
     const r = cvs.getBoundingClientRect();
@@ -201,16 +205,16 @@ function curveEditor(spec: ParamSpec, a: Extract<Anim, { kind: 'curve' }>, ctx: 
   const reveal = curveToFormula(cur, 3);
   const box = h('div.ed', null, cvs,
     h('div.row2', null,
-      nb('Top =', cur.to, (x) => ctx.set(spec.key, { ...cur, to: x }, false), min - (max - min), max + (max - min), st),
-      nb('Bottom =', cur.from, (x) => ctx.set(spec.key, { ...cur, from: x }, false), min - (max - min), max + (max - min), st)),
+      nb(tr('Top ='), cur.to, (x) => ctx.set(spec.key, { ...cur, to: x }, false), min - (max - min), max + (max - min), st),
+      nb(tr('Bottom ='), cur.from, (x) => ctx.set(spec.key, { ...cur, from: x }, false), min - (max - min), max + (max - min), st)),
     h('div.row2', null,
-      nb('Takes (s)', cur.period, (x) => ctx.set(spec.key, { ...cur, period: Math.max(0.1, x) }, false), 0.1, 60, 0.1),
-      h('label.mini', null, h('input', { type: 'checkbox', checked: cur.loop, onchange: (e: Event) => ctx.set(spec.key, { ...cur, loop: (e.target as HTMLInputElement).checked }, false) }), ' repeat')),
+      nb(tr('Takes (s)'), cur.period, (x) => ctx.set(spec.key, { ...cur, period: Math.max(0.1, x) }, false), 0.1, 60, 0.1),
+      h('label.mini', null, h('input', { type: 'checkbox', checked: cur.loop, onchange: (e: Event) => ctx.set(spec.key, { ...cur, loop: (e.target as HTMLInputElement).checked }, false) }), ' ' + tr('repeat'))),
     h('details.reveal', null,
-      h('summary', null, '🔍 Reveal the math'),
-      h('div.math', null, 'Your drawing is roughly:'),
+      h('summary', null, tr('🔍 Reveal the math')),
+      h('div.math', null, tr('Your drawing is roughly:')),
       h('code', null, reveal.src),
-      h('button.chip', { onclick: () => ctx.set(spec.key, { kind: 'expr', src: reveal.src }, false) }, 'Turn into a formula')),
+      h('button.chip', { onclick: () => ctx.set(spec.key, { kind: 'expr', src: reveal.src }, false) }, tr('Turn into a formula'))),
   );
   paint();
   return box;
@@ -262,32 +266,32 @@ export function drawPlot(cvs: HTMLCanvasElement, f: (t: number) => number, span:
 // ------------------------------------------------------------------ other types
 
 function colorRow(spec: ParamSpec, value: string, ctx: Ctx): HTMLElement {
-  const input = h('input.pcolor', { type: 'color', value, 'aria-label': spec.label });
+  const input = h('input.pcolor', { type: 'color', value, 'aria-label': tr(spec.label) });
   input.addEventListener('input', () => ctx.set(spec.key, input.value, true));
   input.addEventListener('change', () => ctx.set(spec.key, input.value, false));
   const swatches = ['#ffd23f', '#ff3d6e', '#7df9ff', '#9d7bff', '#5dffa0', '#ff8a3d', '#ffffff', '#ff6ec7'];
   return h('div.prow.color', null,
-    h('div.plabel', null, h('span', null, spec.label), input),
+    h('div.plabel', null, h('span', null, tr(spec.label)), input),
     h('div.swatches', null, swatches.map((c) => h('button.sw', { style: { background: c }, title: c, 'aria-label': c, onclick: () => { input.value = c; ctx.set(spec.key, c, false); } }))));
 }
 
 function selectRow(spec: ParamSpec, value: string, ctx: Ctx): HTMLElement {
   const opts = spec.options ?? [];
   return h('div.prow', null,
-    h('div.plabel', null, h('span', null, spec.label)),
+    h('div.plabel', null, h('span', null, tr(spec.label))),
     h('div.seg' + (opts.length > 4 ? '.wrap' : ''), null, opts.map((o) =>
-      h('button' + (o.value === value ? '.on' : ''), { onclick: () => ctx.set(spec.key, o.value, false) }, o.label))));
+      h('button' + (o.value === value ? '.on' : ''), { onclick: () => ctx.set(spec.key, o.value, false) }, tr(o.label)))));
 }
 
 function boolRow(spec: ParamSpec, value: boolean, ctx: Ctx): HTMLElement {
   const id = 'b' + Math.random().toString(36).slice(2, 7);
   return h('div.prow.bool', null,
-    h('label', { htmlFor: id }, spec.label),
+    h('label', { htmlFor: id }, tr(spec.label)),
     h('input.switch', { type: 'checkbox', id, checked: value, onchange: (e: Event) => ctx.set(spec.key, (e.target as HTMLInputElement).checked, false) }));
 }
 
 function textRow(spec: ParamSpec, value: string, ctx: Ctx): HTMLElement {
-  const input = h('input.code', { type: 'text', value, spellcheck: false, placeholder: spec.hint ?? '', 'aria-label': spec.label });
+  const input = h('input.code', { type: 'text', value, spellcheck: false, placeholder: spec.hint ? tr(spec.hint) : '', 'aria-label': tr(spec.label) });
   const msg = h('div.err');
   const check = () => {
     const isFormula = spec.key === 'formula' || /^f[xyzsrh]$/.test(spec.key);
@@ -299,5 +303,5 @@ function textRow(spec: ParamSpec, value: string, ctx: Ctx): HTMLElement {
   };
   input.addEventListener('input', () => { if (check()) ctx.set(spec.key, input.value, true); });
   input.addEventListener('change', () => { if (check()) ctx.set(spec.key, input.value, false); });
-  return h('div.prow', null, h('div.plabel', { title: spec.hint ?? '' }, h('span', null, spec.label)), input, msg);
+  return h('div.prow', null, h('div.plabel', { title: spec.hint ? tr(spec.hint) : '' }, h('span', null, tr(spec.label))), input, msg);
 }

@@ -30,7 +30,7 @@ header.top { grid-area: top; display: flex; align-items: center; gap: 10px; padd
 .logo b { color: var(--gold); } .logo i { color: var(--accent2); font-style: normal; font-weight: 700; }
 .logo-spark { color: var(--accent); margin-right: 4px; animation: tw 2.4s ease-in-out infinite; display: inline-block; }
 @keyframes tw { 50% { transform: scale(1.35) rotate(25deg); } }
-.name { background: transparent; border: 2px solid transparent; border-radius: 10px; padding: 6px 10px; width: 180px; font-weight: 700; }
+.name { background: transparent; border: 2px solid transparent; border-radius: 10px; padding: 6px 10px; width: 180px; min-width: 120px; text-overflow: ellipsis; font-weight: 700; }
 .name:hover, .name:focus { border-color: var(--line); background: #0f0b24aa; }
 
 .btn { background: var(--panel2); border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; font-weight: 700; white-space: nowrap; transition: transform 0.08s, background 0.15s; }
@@ -184,3 +184,7 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 .thumb .icon-btn { position: absolute; top: -8px; right: -8px; opacity: 0; transition: opacity .15s; }
 .thumb:hover .icon-btn, .thumb:focus-within .icon-btn { opacity: 1; }
 .add-pic { height: 56px; }
+
+/* language picker */
+.langsel { background: #0f0b24; color: inherit; border: 2px solid var(--line); border-radius: 12px; padding: 8px 2px; font: inherit; font-weight: 600; cursor: pointer; max-width: 98px; }
+.langsel:hover, .langsel:focus-visible { border-color: var(--accent, #ffd23f); outline: none; }

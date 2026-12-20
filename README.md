@@ -53,6 +53,22 @@ From a source checkout the path is `mcp/server.mjs`. The helper gets 10 tools: `
 `load_template`, `set_view`, `set_time`, `screenshot`, `check_formula`, `probe`. Everything it does is **one undo step**.
 It is off by default, loopback-only, token-protected, and refuses browsers.
 
+## Languages
+
+English, Deutsch, Français, Español, Svenska and Italiano. The app starts in your system language and the
+dropdown in the top bar switches it (your work is saved first, then the page reloads).
+
+Translations are flat files in `src/i18n/locales/<lang>.json` (`{ "English text": "translation" }`). English is the
+source text, so the engine, the MCP helper and the tests stay English. To add or fix a language:
+
+```powershell
+npm run i18n:extract   # rewrites src/i18n/source.json: every string the app can show
+```
+
+Translate that list into `src/i18n/locales/<lang>.json`, add the language to `LANGS` and `LOADERS` in `src/i18n/index.ts`
+and to `LOCALES` in `test/i18n-keys.ts`. `npm test` checks that no string is missing, that `{placeholders}` and leading
+emoji survive, and that `source.json` is up to date. New UI text goes through `tr('English text')`.
+
 ## Project map
 
 | Path | What |

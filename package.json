@@ -22,7 +22,8 @@
     "dist:linux": "npm run build && electron-builder --linux",
     "mcp": "node mcp/server.mjs",
     "icon": "node scripts/make-icon.mjs",
-    "test:smoke": "npm run build && node scripts/smoke.mjs"
+    "test:smoke": "npm run build && node scripts/smoke.mjs",
+    "i18n:extract": "node scripts/i18n-extract.mjs"
   },
   "build": {
     "appId": "dev.sparkwright.app",

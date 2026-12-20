@@ -1,5 +1,6 @@
 import { embedText, extractText } from '../core/png';
 import { encodeSpell } from '../core/spellcode';
+import { tr } from '../i18n';
 import { toast } from '../ui/dom';
 import type { App } from './app';
 
@@ -27,8 +28,8 @@ export async function exportPng(app: App) {
   try {
     const bytes = await pngBytes(app);
     download(new Blob([bytes as unknown as BlobPart], { type: 'image/png' }), `${safe(app.store.doc.name)}.png`);
-    toast('🖼 Saved! The spell is hidden inside the picture.');
-  } catch (e: any) { toast('🙈 Could not save: ' + e.message); }
+    toast(tr('🖼 Saved! The spell is hidden inside the picture.'));
+  } catch (e: any) { toast(tr('🙈 Could not save: {why}', { why: tr(e.message) })); }
 }
 
 export function importPng(bytes: Uint8Array): string | null {
@@ -37,17 +38,17 @@ export function importPng(bytes: Uint8Array): string | null {
 
 export async function exportWebm(app: App) {
   const canvas = app.stage.canvas;
-  if (!('MediaRecorder' in window)) { toast('🙈 This computer cannot record video.'); return; }
+  if (!('MediaRecorder' in window)) { toast(tr('🙈 This computer cannot record video.')); return; }
   const loop = app.store.doc.stage.loop > 0 ? app.store.doc.stage.loop : 5;
   const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
-  if (!mime) { toast('🙈 This computer cannot record WebM video.'); return; }
+  if (!mime) { toast(tr('🙈 This computer cannot record WebM video.')); return; }
   const stream = canvas.captureStream(30);
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   const done = new Promise<void>((r) => { rec.onstop = () => r(); });
   app.setRecording(true);
-  toast(`🎬 Recording ${loop}s…`, loop * 1000);
+  toast(tr('🎬 Recording {s}s…', { s: loop }), loop * 1000);
   rec.start();
   const t0 = performance.now();
   await new Promise<void>((resolve) => {
@@ -63,5 +64,5 @@ export async function exportWebm(app: App) {
   await done;
   app.setRecording(false);
   download(new Blob(chunks, { type: 'video/webm' }), `${safe(app.store.doc.name)}.webm`);
-  toast('🎬 Video saved!');
+  toast(tr('🎬 Video saved!'));
 }

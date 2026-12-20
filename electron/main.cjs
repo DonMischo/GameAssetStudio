@@ -70,6 +70,16 @@ async function smoke() {
     })()`);
     if (probe.err) return fail(probe.err);
     if (!probe.electron || probe.layers < 1 || probe.pngLen < 4000) return fail('unexpected state ' + JSON.stringify(probe));
+    // language chunks must load from file:// under the CSP (setLang silently falls back to English otherwise)
+    await win.webContents.executeJavaScript("localStorage.setItem('sparkwright.lang','fr')");
+    const reloaded = new Promise((r) => win.webContents.once('did-finish-load', r));
+    win.webContents.reload();
+    await reloaded;
+    await new Promise((r) => setTimeout(r, 2500));
+    const lang = await win.webContents.executeJavaScript(`({ lang: document.documentElement.lang, tip: document.querySelector('button.fun')?.title, sel: document.querySelector('select.langsel')?.value })`);
+    if (lang.lang !== 'fr' || lang.sel !== 'fr' || !lang.tip || lang.tip === 'Add a random surprise!') return fail('French did not load: ' + JSON.stringify(lang));
+    await win.webContents.executeJavaScript("localStorage.removeItem('sparkwright.lang')");
+    probe.lang = lang;
     // bridge round trip
     const pre = await win.webContents.executeJavaScript(`(async () => {
       const b = window.sparkwright.bridge;
