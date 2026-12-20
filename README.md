@@ -27,3 +27,16 @@ npm run app -- wondervfx test
 | SynthForge | `apps/synthforge/src/mcp/server.ts` (`npm run mcp` in that folder) | runs the synth core headless |
 
 Register any of them in your MCP client as `{ "command": "node", "args": ["<path>"] }` (SynthForge: `npx tsx <path>`).
+
+### One server for everything
+
+`mcp/server.mjs` is a gateway: it starts the four servers above as child processes and merges their tools
+(`pixelweave_*`, `palettekit_*`, `wondervfx_*`, `synthforge_*`), so one registration covers all apps:
+
+```json
+{ "mcpServers": { "gameassetstudio": { "command": "node", "args": ["<repo>/mcp/server.mjs"] } } }
+```
+
+An app that is not set up (e.g. `npm install` not run in `apps/synthforge`) is left out instead of breaking the rest;
+`gameassetstudio_status` says which apps are connected and what is missing. `GAS_APPS=pixelweave,palettekit` limits the apps.
+Test: `node --test test/gateway.test.mjs`. The SynthForge route is only checked for the "not installed" case so far.

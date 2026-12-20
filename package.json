@@ -6,6 +6,8 @@
   "scripts": {
     "app": "node scripts/app.mjs",
     "install:all": "node scripts/app.mjs all install",
-    "test:all": "node scripts/app.mjs all test"
+    "test:all": "node scripts/app.mjs all test",
+    "mcp": "node mcp/server.mjs",
+    "test:gateway": "node --test test/gateway.test.mjs"
   }
 }
