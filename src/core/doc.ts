@@ -1,5 +1,6 @@
 import { LAYER_PARAMS, SHAPES, SPAWNS, shapeParams, syncPackShapes } from './catalog';
 import type { ParamSpec } from './catalog';
+import { cleanGradient, normalizeHex } from './color';
 import { FILTERS } from './filters';
 import { compile } from './expr';
 import { POWERS, syncPackPowers } from './powers';
@@ -78,7 +79,7 @@ export function cleanParam(spec: ParamSpec, v: unknown): ParamValue {
   switch (spec.type) {
     case 'num':
     case 'int': return cleanAnim(spec, v) ?? spec.default;
-    case 'color': return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : spec.default;
+    case 'color': return normalizeHex(v) ?? (spec.gradient ? cleanGradient(v) : null) ?? spec.default;
     case 'select': return typeof v === 'string' && spec.options?.some((o) => o.value === v) ? v : spec.default;
     case 'bool': return typeof v === 'boolean' ? v : spec.default;
     case 'text': return typeof v === 'string' ? v.slice(0, 400) : spec.default;

@@ -21,6 +21,10 @@ export interface ParamSpec {
   unit?: string;
   /** only show when another param has one of these values */
   showIf?: { key: string; in: string[] };
+  /** UI group; 'dice' params are tucked into a collapsible 🎲 section */
+  group?: 'dice';
+  /** color params only: may also hold a gradient. 'layer' = spread over copies / time, 'fill' = across the shape */
+  gradient?: 'layer' | 'fill';
 }
 
 export const num = (key: string, label: string, def: number, min: number, max: number, step = 0.01, extra: Partial<ParamSpec> = {}): ParamSpec =>
@@ -85,7 +89,7 @@ export const FILL_SHAPES = ['star', 'circle', 'heart', 'spark', 'square', 'trian
 /** Params every layer has, regardless of shape. */
 export const LAYER_PARAMS: ParamSpec[] = [
   num('size', 'Size', 1, 0.02, 8, 0.01),
-  color('color', 'Color', '#ffd23f'),
+  color('color', 'Color', '#ffd23f', { gradient: 'layer' }),
   num('opacity', 'See-through', 1, 0, 1, 0.01),
   select('look', 'Look', 'glow', [
     ['glow', '✨ Glow'], ['flat', '🎨 Flat'], ['solid', '🧱 Solid'], ['toon', '🖍 Cartoon'], ['wire', '🕸 Wire'],
@@ -95,7 +99,7 @@ export const LAYER_PARAMS: ParamSpec[] = [
     ['solid', '🟨 Plain'], ['stripes', '🍬 Stripes'], ['dots', '⚫ Dots'], ['checker', '🏁 Checks'],
     ['gradient', '🌈 Fade'], ['shape', '🔷 Shapes'], ['image', '🖼 Picture'],
   ], { hint: 'Fill the shape with a pattern, other shapes, or your own picture', showIf: { key: 'look', in: ['glow', 'flat', 'solid', 'toon'] } }),
-  color('fillColor', 'Fill color', '#ff3d6e', { showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'gradient', 'shape'] } }),
+  color('fillColor', 'Fill color', '#ff3d6e', { gradient: 'fill', showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'gradient', 'shape'] } }),
   select('fillShape', 'Fill with', 'star', FILL_SHAPES.map((s) => [s, s] as [string, string]), { showIf: { key: 'fill', in: ['shape'] } }),
   int('fillCount', 'How many tiles', 4, 1, 16, { showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'shape'] } }),
   num('fillScroll', 'Slide the fill', 0, -2, 2, 0.01, { hint: 'laps per second', showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'shape', 'image', 'gradient'] } }),
@@ -123,17 +127,27 @@ export interface SpawnDef {
   params: ParamSpec[];
 }
 
+/** The randomizer: the same overall look, but copies find new places. All off by default. */
+const DICE: ParamSpec[] = [
+  num('jitter', 'Wobble', 0, 0, 2, 0.01, { anim: false, group: 'dice', hint: 'Nudge every copy a little in a random direction' }),
+  num('random', 'Random spots', 0, 0, 1, 0.01, { anim: false, group: 'dice', hint: 'How many copies jump to a random spot in the same shape (0 = neat, 1 = all)' }),
+  num('every', 'New spots every', 0, 0, 20, 0.1, { anim: false, group: 'dice', unit: 's', hint: 'Every few seconds the copies move to new places. 0 = never. Tip: make the loop length a multiple of this' }),
+  num('glide', 'Glide', 0.6, 0, 1, 0.01, { anim: false, group: 'dice', hint: 'How much of that time is spent gliding to the new places (0 = jump)' }),
+  num('chance', 'Chance to show', 1, 0, 1, 0.01, { anim: false, group: 'dice', hint: 'The chance that each copy shows up. Lower it and some copies are missing, and it changes every time they move' }),
+  bool('live', 'Different every time', false, { group: 'dice', hint: 'Never plays the same way twice' }),
+];
+
 const PLANE = select('plane', 'Lies on', 'wall', [['wall', '🖼 the wall'], ['floor', '🟫 the floor']]);
 
 export const SPAWNS: Record<string, SpawnDef> = Object.create(null);
 const addSpawn = (s: SpawnDef) => { SPAWNS[s.id] = s; };
 
 addSpawn({ id: 'one', name: 'Just one', icon: '1️⃣', desc: 'A single shape.', params: [] });
-addSpawn({ id: 'ring', name: 'Ring', icon: '🔆', desc: 'Copies around a circle.', params: [int('count', 'How many', 12, 2, 400), num('radius', 'Radius', 2, 0, 10), PLANE] });
-addSpawn({ id: 'line', name: 'Line', icon: '〰️', desc: 'Copies in a row.', params: [int('count', 'How many', 9, 2, 400), num('length', 'Length', 6, 0.1, 20), PLANE] });
-addSpawn({ id: 'grid', name: 'Grid', icon: '▦', desc: 'Rows and columns.', params: [int('count', 'How many', 36, 4, 900), num('spacing', 'Gap', 0.9, 0.1, 4), PLANE] });
-addSpawn({ id: 'sphere', name: 'Ball', icon: '🌐', desc: 'Copies spread over a ball (great in 3D).', params: [int('count', 'How many', 120, 4, 1500), num('radius', 'Radius', 2.2, 0, 10)] });
-addSpawn({ id: 'spiral', name: 'Spiral', icon: '🌀', desc: 'A growing spiral.', params: [int('count', 'How many', 80, 4, 800), num('radius', 'Radius', 3, 0.1, 12), num('turns', 'Turns', 3, 0.25, 12), PLANE] });
+addSpawn({ id: 'ring', name: 'Ring', icon: '🔆', desc: 'Copies around a circle.', params: [int('count', 'How many', 12, 2, 400), num('radius', 'Radius', 2, 0, 10), PLANE, ...DICE] });
+addSpawn({ id: 'line', name: 'Line', icon: '〰️', desc: 'Copies in a row.', params: [int('count', 'How many', 9, 2, 400), num('length', 'Length', 6, 0.1, 20), PLANE, ...DICE] });
+addSpawn({ id: 'grid', name: 'Grid', icon: '▦', desc: 'Rows and columns.', params: [int('count', 'How many', 36, 4, 900), num('spacing', 'Gap', 0.9, 0.1, 4), PLANE, ...DICE] });
+addSpawn({ id: 'sphere', name: 'Ball', icon: '🌐', desc: 'Copies spread over a ball (great in 3D).', params: [int('count', 'How many', 120, 4, 1500), num('radius', 'Radius', 2.2, 0, 10), ...DICE] });
+addSpawn({ id: 'spiral', name: 'Spiral', icon: '🌀', desc: 'A growing spiral.', params: [int('count', 'How many', 80, 4, 800), num('radius', 'Radius', 3, 0.1, 12), num('turns', 'Turns', 3, 0.25, 12), PLANE, ...DICE] });
 addSpawn({ id: 'burst', name: 'Burst', icon: '💥', desc: 'Everything shoots out at once.', emitter: true, params: emitterParams(1, 40) });
 addSpawn({ id: 'stream', name: 'Stream', icon: '🌊', desc: 'A steady flow of particles.', emitter: true, params: emitterParams(0, 60) });
 

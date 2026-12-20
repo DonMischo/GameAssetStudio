@@ -5,10 +5,15 @@
 
 import * as THREE from 'three';
 import { outlineFor } from '../core/catalog';
+import { compileGradient, firstColor, isGradient, normalizeHex } from '../core/color';
+import type { Rgb } from '../core/color';
 import type { ParamValue } from '../core/types';
 
 const SIZE = 512;
 const base = new Map<string, THREE.Texture>();
+
+/** Text that changes whenever the fill color (plain or gradient) changes. */
+const colorKey = (v: ParamValue | undefined) => (isGradient(v) ? JSON.stringify(v) : (normalizeHex(v) ?? '#ff3d6e'));
 
 const num = (v: ParamValue | undefined, d: number) => (typeof v === 'number' ? v : d);
 const str = (v: ParamValue | undefined, d: string) => (typeof v === 'string' ? v : d);
@@ -21,7 +26,7 @@ export function fillSig(p: Record<string, ParamValue>, assets: Record<string, st
     const id = str(p.fillImage, '');
     return assets[id] ? `image:${id}:${assets[id].length}` : '';
   }
-  const col = str(p.fillColor, '#ff3d6e');
+  const col = colorKey(p.fillColor);
   const n = Math.max(1, Math.min(16, Math.round(num(p.fillCount, 4))));
   if (fill === 'gradient') return `gradient:${col}`;
   if (fill === 'shape') return `shape:${col}:${n}:${str(p.fillShape, 'star')}`;
@@ -34,7 +39,16 @@ function hex(c: string): [number, number, number] {
 }
 const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-function bakePixels(fill: string, col: [number, number, number], n: number): HTMLCanvasElement {
+/** Position 0..1 across the square texture in the gradient's direction. */
+const along = (u: number, v: number, angle: number) => {
+  const a = (angle * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return ((u - 0.5) * c + (v - 0.5) * s) / (Math.abs(c) + Math.abs(s)) + 0.5;
+};
+
+function bakePixels(fill: string, value: ParamValue | undefined, n: number): HTMLCanvasElement {
+  const grad = isGradient(value) ? compileGradient(value) : null;
+  const col = hex(firstColor(value, '#ff3d6e'));
+  const gc: Rgb = [1, 1, 1];
   const cvs = document.createElement('canvas');
   cvs.width = cvs.height = SIZE;
   const g = cvs.getContext('2d')!;
@@ -52,23 +66,30 @@ function bakePixels(fill: string, col: [number, number, number], n: number): HTM
           m = 1 - sm(0.27, 0.31, Math.hypot(fx, fy)); break;
         }
         case 'checker': { m = (Math.floor(u * n * 2) + Math.floor(v * n * 2)) % 2 === 0 ? 0 : 1; break; }
-        case 'gradient': m = v; break;
+        case 'gradient': m = grad ? 1 : v; break;
       }
+      let r = col[0], g = col[1], b = col[2];
+      if (grad) { grad.at(along(u, v, grad.angle), gc); r = gc[0] * 255; g = gc[1] * 255; b = gc[2] * 255; }
       const k = (j * SIZE + i) * 4;
-      d[k] = 255 + (col[0] - 255) * m; d[k + 1] = 255 + (col[1] - 255) * m; d[k + 2] = 255 + (col[2] - 255) * m; d[k + 3] = 255;
+      d[k] = 255 + (r - 255) * m; d[k + 1] = 255 + (g - 255) * m; d[k + 2] = 255 + (b - 255) * m; d[k + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
   return cvs;
 }
 
-function bakeShapes(shape: string, color: string, n: number): HTMLCanvasElement {
+function bakeShapes(shape: string, value: ParamValue | undefined, n: number): HTMLCanvasElement {
   const cvs = document.createElement('canvas');
   cvs.width = cvs.height = SIZE;
   const g = cvs.getContext('2d')!;
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, SIZE, SIZE);
-  g.fillStyle = color;
+  if (isGradient(value)) {
+    const a = (value.angle * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), half = ((Math.abs(c) + Math.abs(s)) * SIZE) / 2;
+    const lg = g.createLinearGradient(SIZE / 2 - c * half, SIZE / 2 + s * half, SIZE / 2 + c * half, SIZE / 2 - s * half);
+    value.stops.forEach((st, i) => lg.addColorStop(i / (value.stops.length - 1), st));
+    g.fillStyle = lg;
+  } else g.fillStyle = firstColor(value, '#ff3d6e');
   const o = outlineFor(shape, shape === 'polygon' ? { sides: 6 } : {}) ?? outlineFor('circle', {})!;
   const cell = SIZE / n;
   for (let r = 0; r < n; r++) {
@@ -91,9 +112,9 @@ function baseTexture(sig: string, p: Record<string, ParamValue>, assets: Record<
   let tex: THREE.Texture;
   if (fill === 'image') return null; // pictures get their own texture per layer (see makeFillTexture)
   if (fill === 'shape') {
-    tex = new THREE.CanvasTexture(bakeShapes(str(p.fillShape, 'star'), str(p.fillColor, '#ff3d6e'), Math.max(1, Math.min(16, Math.round(num(p.fillCount, 4))))));
+    tex = new THREE.CanvasTexture(bakeShapes(str(p.fillShape, 'star'), p.fillColor, Math.max(1, Math.min(16, Math.round(num(p.fillCount, 4))))));
   } else {
-    tex = new THREE.CanvasTexture(bakePixels(fill, hex(str(p.fillColor, '#ff3d6e')), Math.max(1, Math.min(16, Math.round(num(p.fillCount, 4))))));
+    tex = new THREE.CanvasTexture(bakePixels(fill, p.fillColor, Math.max(1, Math.min(16, Math.round(num(p.fillCount, 4))))));
   }
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;

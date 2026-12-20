@@ -52,6 +52,9 @@ export class App {
   private aiPill!: HTMLElement;
   private saveTimer = 0;
   private recording = false;
+  /** how many times the loop has restarted, plus a random start so every session differs */
+  private lap = 0;
+  private readonly nonce = Math.floor(Math.random() * 100000);
 
   constructor(private root: HTMLElement) {
     this.store = new Store(this.loadAutosave() ?? localizeDoc(getTemplate('sparkle')!.build()));
@@ -60,6 +63,7 @@ export class App {
     this.stage = new Stage3D(this.stageHost);
     this.stage.setView(this.store.doc.stage.view, true);
     this.stage.sync(this.store.doc);
+    this.stage.variation = this.nonce;
     this.store.on((why) => this.onStoreChange(why));
     this.refreshAll();
     this.bindKeys();
@@ -329,7 +333,7 @@ export class App {
     if (this.playing && !this.recording) {
       this.t += dt * this.speed;
       const L = this.store.doc.stage.loop;
-      if (L > 0 && this.t >= L) this.t -= L * Math.floor(this.t / L);
+      if (L > 0 && this.t >= L) { this.t -= L * Math.floor(this.t / L); this.stage.variation = this.nonce + ++this.lap; }
     }
     if (!document.hidden) {
       this.stage.render(this.t);
@@ -464,7 +468,8 @@ export class App {
       h('h3', null, tr('📍 How many & where')),
       pickSpawn(l.spawn.mode, (mode) => this.run({ op: 'setSpawn', layer: l.id, mode })),
       h('p.small', null, tr(sp.desc)),
-      ...this.rows(sp.params, l.spawn.params, spawnCtx)));
+      ...this.rows(sp.params.filter((p) => !p.group), l.spawn.params, spawnCtx),
+      this.diceBox(l, sp.params.filter((p) => p.group === 'dice'), spawnCtx)));
 
     // look
     const lookSpecs = LAYER_PARAMS.filter((p) => !['x', 'y', 'z', 'turn', 'fillImage'].includes(p.key) && !(p.key === 'thickness' && sh?.group === 'solid'));
@@ -479,6 +484,17 @@ export class App {
     l.powers.forEach((p, i) => psec.append(this.powerCard(l, p, i)));
     psec.append(h('button.btn.primary.wide', { onclick: () => pickPower((type) => { const r = this.run({ op: 'addPower', layer: l.id, type }); void r; }) }, tr('＋ Teach a power')));
     el.append(psec);
+  }
+
+  /** The randomizer: same look, but copies find new places. Collapsed unless something is switched on. */
+  private diceBox(l: Layer, specs: ParamSpec[], ctx: Ctx): HTMLElement | false {
+    if (!specs.length) return false;
+    const on = specs.some((p) => (l.spawn.params[p.key] ?? p.default) !== p.default);
+    return h('details.dice', { open: on },
+      h('summary', null, h('b', null, tr('🎲 Dice: a little different every time'))),
+      h('p.small', null, tr('The shape stays the same, but the copies find new places.')),
+      ...this.rows(specs, l.spawn.params, ctx),
+      h('button.btn.wide', { title: tr('Pick a new random number for the whole stage'), onclick: () => this.run({ op: 'setStage', key: 'seed', value: Math.floor(Math.random() * 1000) }) }, tr('🎲 Roll new places')));
   }
 
   /** Picture chooser for image fills: upload, pick, or remove. Pictures live inside the spell. */

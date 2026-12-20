@@ -11,7 +11,18 @@ export type Anim =
 
 export type WaveShape = 'sin' | 'tri' | 'saw' | 'square' | 'bounce';
 
-export type ParamValue = Anim | string | boolean;
+/** Two to six colors blended in order. For a layer color it spreads across the copies (by: 'copy') or changes over time. */
+export interface Gradient {
+  kind: 'gradient';
+  stops: string[];
+  by: 'copy' | 'time';
+  /** laps per second the gradient drifts (0 = still) */
+  speed: number;
+  /** direction across a shape, in degrees (used by fills) */
+  angle: number;
+}
+
+export type ParamValue = Anim | Gradient | string | boolean;
 
 export interface PowerInst {
   id: string;

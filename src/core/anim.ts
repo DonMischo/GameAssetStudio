@@ -34,7 +34,7 @@ export function sampleCurve(pts: [number, number][], x: number): number {
 }
 
 export function isAnim(v: ParamValue): v is Anim {
-  return typeof v === 'number' || (typeof v === 'object' && v !== null && 'kind' in v);
+  return typeof v === 'number' || (typeof v === 'object' && v !== null && 'kind' in v && v.kind !== 'gradient');
 }
 
 /** Evaluate an Anim at the given environment (needs at least `t`). */
@@ -58,7 +58,7 @@ export function evalAnim(a: Anim, env: Env): number {
 export function evalNum(v: ParamValue | undefined, env: Env, fallback = 0): number {
   if (v === undefined) return fallback;
   if (typeof v === 'string' || typeof v === 'boolean') return fallback;
-  return evalAnim(v, env);
+  return isAnim(v) ? evalAnim(v, env) : fallback;
 }
 
 /** Resample a curve to a regular grid (for display and DFT). */

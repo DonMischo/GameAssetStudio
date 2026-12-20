@@ -2,6 +2,7 @@
 // function that nudges one instance's state. Time powers bend the clock first.
 
 import { bool, color, int, num, select, text } from './catalog';
+import type { CompiledGradient } from './color';
 import type { ParamSpec } from './catalog';
 import { compile, Env } from './expr';
 import { noise3 } from './rng';
@@ -27,6 +28,8 @@ export interface RT {
   n(key: string, env: Env): number;
   s(key: string): string;
   c(key: string): [number, number, number];
+  /** the compiled gradient if this color param holds one, else null */
+  g(key: string): CompiledGradient | null;
   b(key: string): boolean;
 }
 

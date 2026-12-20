@@ -14,6 +14,8 @@ const p = (s: ParamSpec) => ({
   ...(s.options ? { options: s.options.map((o) => o.value) } : {}),
   ...(s.anim ? { animatable: true } : {}),
   ...(s.hint ? { hint: s.hint } : {}),
+  ...(s.gradient ? { gradient: s.gradient } : {}),
+  ...(s.group === 'dice' ? { group: 'dice' } : {}),
 });
 
 export function describeCatalog() {
@@ -24,6 +26,8 @@ export function describeCatalog() {
       'Any parameter marked animatable can be a number, {kind:"wave",base,amp,speed,phase,shape}, {kind:"expr",src:"sin(t*2)"} or {kind:"curve",pts:[[x,y]..],from,to,period,loop}.',
       'Refer to layers/powers/filters by id, by name, or by "#index".',
       'Fills: layer param fill = solid|stripes|dots|checker|gradient|shape|image (with fillColor, fillShape, fillCount, fillScroll). A shape can be filled with other shapes!',
+      'Colors are "#rrggbb" ("#f80" also works). Params marked gradient may instead hold {kind:"gradient",stops:["#ff0000","#0000ff",...2-6 colors],by:"copy"|"time",speed:0,angle:0}: by copy spreads the colors across the copies, by time cycles them; speed = laps per second; angle = direction across a shape (fills).',
+      'Randomizer: fixed layouts (ring, line, grid, sphere, spiral) have spawn params jitter, random, every, glide, chance, live (group dice). They keep the same overall shape but copies find new places; every>0 re-rolls every N seconds; live = different on every play.',
       'Axes: x right, y up, z toward the viewer. "wall" plane = x/y, "floor" plane = x/z. Emitter aim 90° is straight up.',
     ],
     ops: {

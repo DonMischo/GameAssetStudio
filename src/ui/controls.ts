@@ -4,7 +4,8 @@
 import { curveToFormula, describeAnim, evalAnim, isAnim, waveToFormula } from '../core/anim';
 import type { ParamSpec } from '../core/catalog';
 import { compile, FUNCTIONS, VARIABLES } from '../core/expr';
-import type { Anim, ParamValue, WaveShape } from '../core/types';
+import { firstColor, GRADIENT_MAX, GRADIENT_MIN, isGradient, normalizeHex, shiftHue } from '../core/color';
+import type { Anim, Gradient, ParamValue, WaveShape } from '../core/types';
 import { tr } from '../i18n';
 import { h } from './dom';
 
@@ -27,7 +28,7 @@ export function paramRow(spec: ParamSpec, value: ParamValue, ctx: Ctx): HTMLElem
   switch (spec.type) {
     case 'num':
     case 'int': return numRow(spec, value, ctx);
-    case 'color': return colorRow(spec, String(value), ctx);
+    case 'color': return colorRow(spec, value, ctx);
     case 'select': return selectRow(spec, String(value), ctx);
     case 'bool': return boolRow(spec, !!value, ctx);
     case 'text': return textRow(spec, String(value), ctx);
@@ -265,14 +266,86 @@ export function drawPlot(cvs: HTMLCanvasElement, f: (t: number) => number, span:
 
 // ------------------------------------------------------------------ other types
 
-function colorRow(spec: ParamSpec, value: string, ctx: Ctx): HTMLElement {
-  const input = h('input.pcolor', { type: 'color', value, 'aria-label': tr(spec.label) });
-  input.addEventListener('input', () => ctx.set(spec.key, input.value, true));
-  input.addEventListener('change', () => ctx.set(spec.key, input.value, false));
-  const swatches = ['#ffd23f', '#ff3d6e', '#7df9ff', '#9d7bff', '#5dffa0', '#ff8a3d', '#ffffff', '#ff6ec7'];
-  return h('div.prow.color', null,
-    h('div.plabel', null, h('span', null, tr(spec.label)), input),
-    h('div.swatches', null, swatches.map((c) => h('button.sw', { style: { background: c }, title: c, 'aria-label': c, onclick: () => { input.value = c; ctx.set(spec.key, c, false); } }))));
+const SWATCHES = ['#ffd23f', '#ff3d6e', '#7df9ff', '#9d7bff', '#5dffa0', '#ff8a3d', '#ffffff', '#ff6ec7'];
+
+/** A small text box for typing a color code like #ff8800 (also accepts #f80 or ff8800). */
+function hexField(initial: string, label: string, on: (hex: string, live: boolean) => void) {
+  const input = h('input.hexf', { type: 'text', value: initial, maxLength: 9, spellcheck: false, placeholder: '#rrggbb', title: tr('Type a color like #ff8800'), 'aria-label': label });
+  let good = initial;
+  input.addEventListener('input', () => {
+    const n = normalizeHex(input.value);
+    input.classList.toggle('bad', !n);
+    if (n) { good = n; on(n, true); }
+  });
+  input.addEventListener('change', () => {
+    const n = normalizeHex(input.value);
+    input.value = n ?? good; // a typo goes back to the last good color
+    input.classList.remove('bad');
+    if (n) { good = n; on(n, false); }
+  });
+  return { el: input, set(hex: string) { good = hex; input.value = hex; input.classList.remove('bad'); } };
+}
+
+function colorRow(spec: ParamSpec, value: ParamValue, ctx: Ctx): HTMLElement {
+  const grad = isGradient(value) ? value : null;
+  const label = tr(spec.label);
+  const plain = firstColor(value);
+
+  /** 🎨 Color | 🌈 Gradient switch (only for params that may hold a gradient) */
+  const modes = !spec.gradient ? false : h('div.seg.mini.modes', null,
+    h('button' + (grad ? '' : '.on'), { onclick: () => { if (grad) ctx.set(spec.key, normalizeHex(grad.stops[0]) ?? plain, false); } }, tr('🎨 Color')),
+    h('button' + (grad ? '.on' : ''), { onclick: () => { if (!grad) ctx.set(spec.key, { kind: 'gradient', stops: [plain, shiftHue(plain, 70)], by: 'copy', speed: 0, angle: 0 }, false); } }, tr('🌈 Gradient')));
+
+  if (!grad) {
+    const input = h('input.pcolor', { type: 'color', value: plain, 'aria-label': label });
+    const hx = hexField(plain, label, (c, live) => { input.value = c; ctx.set(spec.key, c, live); });
+    input.addEventListener('input', () => { hx.set(input.value); ctx.set(spec.key, input.value, true); });
+    input.addEventListener('change', () => ctx.set(spec.key, input.value, false));
+    return h('div.prow.color', null,
+      h('div.plabel', null, h('span', null, label), hx.el, input),
+      h('div.swatches', null, SWATCHES.map((c) => h('button.sw', { style: { background: c }, title: c, 'aria-label': c, onclick: () => { input.value = c; hx.set(c); ctx.set(spec.key, c, false); } }))),
+      modes);
+  }
+
+  // ---- gradient editor
+  const cur: Gradient = { ...grad, stops: [...grad.stops] };
+  const emit = (live: boolean) => ctx.set(spec.key, { ...cur, stops: [...cur.stops] }, live);
+  const css = () => 'linear-gradient(90deg, ' + [...cur.stops, ...(cur.speed !== 0 || cur.by === 'time' ? [cur.stops[0]] : [])].join(', ') + ')';
+  const bar = h('div.gradbar', { style: { background: css() }, title: tr('The colors blend from the first to the last') });
+  const stopRows = cur.stops.map((c, i) => {
+    const pick = h('input.pcolor', { type: 'color', value: c, 'aria-label': label + ' ' + (i + 1) });
+    const hx = hexField(c, label + ' ' + (i + 1), (n, live) => { cur.stops[i] = n; pick.value = n; bar.style.background = css(); emit(live); });
+    pick.addEventListener('input', () => { cur.stops[i] = pick.value; hx.set(pick.value); bar.style.background = css(); emit(true); });
+    pick.addEventListener('change', () => emit(false));
+    return h('div.gstop', null, pick, hx.el,
+      h('button.icon-btn.s.danger', { disabled: cur.stops.length <= GRADIENT_MIN, title: tr('Remove this color'), onclick: () => { cur.stops.splice(i, 1); emit(false); } }, '✕'));
+  });
+  const slider = (name: string, v: number, lo: number, hi: number, st: number, unit: string, set: (x: number) => void) => {
+    const out = h('span.mval', null, fmt(v, st) + unit);
+    const r = h('input.prange', { type: 'range', min: lo, max: hi, step: st, value: v, 'aria-label': name });
+    const paint = () => r.style.setProperty('--p', ((+r.value - lo) / (hi - lo || 1)) * 100 + '%');
+    paint();
+    r.addEventListener('input', () => { set(+r.value); out.textContent = fmt(+r.value, st) + unit; paint(); bar.style.background = css(); emit(true); });
+    r.addEventListener('change', () => emit(false));
+    return h('label.mini', null, h('span', null, name), r, out);
+  };
+  const extras: any[] = [];
+  if (spec.gradient === 'layer') {
+    extras.push(
+      h('div.seg.mini', null,
+        h('button' + (cur.by === 'copy' ? '.on' : ''), { onclick: () => { cur.by = 'copy'; emit(false); } }, tr('↔ Across the copies')),
+        h('button' + (cur.by === 'time' ? '.on' : ''), { onclick: () => { cur.by = 'time'; if (cur.speed === 0) cur.speed = 0.25; emit(false); } }, tr('⏱ Over time'))),
+      slider(tr('Drift'), cur.speed, -2, 2, 0.05, '/s', (x) => { cur.speed = x; }));
+  } else {
+    extras.push(slider(tr('Direction'), cur.angle, -180, 180, 5, '°', (x) => { cur.angle = x; }));
+  }
+  return h('div.prow.color.grad', null,
+    h('div.plabel', null, h('span', null, label)),
+    bar,
+    h('div.gstops', null, stopRows),
+    h('button.btn.add-stop', { disabled: cur.stops.length >= GRADIENT_MAX, onclick: () => { cur.stops.push(shiftHue(cur.stops[cur.stops.length - 1], 50)); emit(false); } }, tr('＋ Add a color')),
+    ...extras,
+    modes);
 }
 
 function selectRow(spec: ParamSpec, value: string, ctx: Ctx): HTMLElement {

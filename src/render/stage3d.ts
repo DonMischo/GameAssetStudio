@@ -342,6 +342,9 @@ export class Stage3D {
 
   // ------------------------------------------------------------------ frame
   /** Evaluate the document at time t and draw it. */
+  /** Counter for "Different every time" layouts. Not part of the document, so exports and tests stay repeatable. */
+  variation = 0;
+
   render(t: number) {
     const doc = this.doc;
     if (!doc) return;
@@ -354,7 +357,7 @@ export class Stage3D {
     for (const layer of doc.layers) {
       const v = this.views.get(layer.id);
       if (!v) continue;
-      evalLayer(layer, t, doc.stage, v.buf);
+      evalLayer(layer, t, doc.stage, v.buf, { index: doc.layers.indexOf(layer), variation: this.variation });
       const b = v.buf, n = b.count;
       v.mesh.count = n;
       const face = layer.params.face !== false && !(layer.shape && ['sphere', 'cube', 'cone', 'cylinder', 'torus', 'gem'].includes(layer.shape));
