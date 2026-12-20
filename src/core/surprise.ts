@@ -9,7 +9,7 @@ const PALETTES = [
   ['#ffd23f', '#ff3d6e'], ['#7df9ff', '#9d7bff'], ['#5dffa0', '#00b3ff'], ['#ff8a3d', '#ff2e63'],
   ['#ff6ec7', '#7df9ff'], ['#ffffff', '#ffd23f'], ['#b9ff66', '#00e5a8'], ['#c77dff', '#ff9ad5'],
 ];
-const SHAPE_POOL = ['circle', 'star', 'spark', 'heart', 'ring', 'drop', 'bolt', 'polygon', 'flower', 'cross', 'moon', 'sphere', 'cube', 'gem', 'torus'];
+const SHAPE_POOL = ['circle', 'star', 'spark', 'heart', 'ring', 'drop', 'bolt', 'polygon', 'flower', 'cross', 'moon', 'sphere', 'cube', 'gem', 'torus', 'pyramid', 'crystal', 'knot'];
 const MOTION = ['orbit', 'wiggle', 'bounce', 'spin', 'pulse', 'ripple', 'drift', 'pull', 'scatter', 'twinkle'];
 const LOOKS = ['colorize', 'rainbow', 'grow', 'fade'];
 

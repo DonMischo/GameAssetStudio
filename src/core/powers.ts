@@ -165,6 +165,40 @@ add({
   },
 });
 add({
+  id: 'swirl', name: 'Swirl', icon: '🌪', group: 'move',
+  desc: 'Twist everything around an axis like a tornado. The higher up, the more it turns.',
+  params: [
+    num('speed', 'Turns per second', 0.5, -4, 4),
+    num('twist', 'Twist along the height', 0.15, -1, 1, 0.01, { hint: 'Extra turns for every step up' }),
+    num('inner', 'Faster in the middle', 0, 0, 3, 0.01, { hint: 'Copies near the middle spin faster, like water down a drain' }),
+    select('axis', 'Swirl around', 'y', AXIS),
+  ],
+  apply(st, rt, env) {
+    const axis = rt.s('axis');
+    const along = axis === 'y' ? st.y : axis === 'z' ? st.z : st.x;
+    const dist = axis === 'y' ? Math.hypot(st.x, st.z) : axis === 'z' ? Math.hypot(st.x, st.y) : Math.hypot(st.y, st.z);
+    rotAxis(st, axis, TAU * (rt.n('speed', env) * env.t + rt.n('twist', env) * along + rt.n('inner', env) / (1 + dist)));
+  },
+});
+add({
+  id: 'aim', name: 'Lean outward', icon: '🧭', group: 'move',
+  desc: 'Point every copy away from the middle, like crystals bursting out of the ground. Put it first in the list.',
+  params: [
+    num('lean', 'Lean', 25, 0, 90, 1, { unit: '°', hint: 'How far each copy tips outward (floor only)', showIf: { key: 'axis', in: ['y'] } }),
+    select('axis', 'Stands on', 'y', [['y', '🟫 the floor (points up, leans out)'], ['z', '🖼 the wall (points away from the middle)']]),
+  ],
+  apply(st, rt, env) {
+    if (rt.s('axis') === 'z') { st.rx = 0; st.ry = 0; st.rz = Math.atan2(st.y, st.x) - Math.PI / 2; return; }
+    // yaw to face away from the middle, then tip over by `lean`; written as the x-y-z turns the renderer uses
+    const psi = -Math.atan2(st.z, st.x), th = rt.n('lean', env) * D2R;
+    const c = Math.cos(psi), s = Math.sin(psi), ca = Math.cos(-th), sa = Math.sin(-th);
+    const m11 = c * ca, m12 = -c * sa, m13 = s, m23 = 0, m33 = c, m22 = ca, m32 = s * sa;
+    st.ry = Math.asin(Math.max(-1, Math.min(1, m13)));
+    if (Math.abs(m13) < 0.9999999) { st.rx = Math.atan2(-m23, m33); st.rz = Math.atan2(-m12, m11); }
+    else { st.rx = Math.atan2(m32, m22); st.rz = 0; }
+  },
+});
+add({
   id: 'wiggle', name: 'Wiggle', icon: '〰', group: 'move',
   desc: 'Smooth random wobble.',
   params: [
@@ -275,6 +309,18 @@ add({
     const p = rt.s('by') === 'life' ? env.life : env.t / Math.max(0.05, rt.n('duration', env));
     const k = rt.n('from', env) + (rt.n('to', env) - rt.n('from', env)) * ease(rt.s('ease'), p);
     st.sx *= k; st.sy *= k; st.sz *= k;
+  },
+});
+add({
+  id: 'stretch', name: 'Stretch', icon: '↔', group: 'look',
+  desc: 'Make a copy long, wide or flat. Great for beams, blades, shards and slabs.',
+  params: [
+    num('x', 'Width', 1, 0.02, 20, 0.01), num('y', 'Height', 1, 0.02, 20, 0.01), num('z', 'Depth', 1, 0.02, 20, 0.01),
+    num('vary', 'Different for each copy', 0, 0, 1, 0.01, { hint: 'Some copies get taller than others' }),
+  ],
+  apply(st, rt, env) {
+    st.sx *= rt.n('x', env); st.sz *= rt.n('z', env);
+    st.sy *= rt.n('y', env) * Math.max(0.05, 1 + rt.n('vary', env) * (env.r1 * 2 - 1));
   },
 });
 add({

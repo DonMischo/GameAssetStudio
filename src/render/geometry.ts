@@ -19,6 +19,14 @@ export function getGeometry(shape: string, params: Record<string, ParamValue>): 
   return g;
 }
 
+/** Sharp, faceted shading instead of smooth. */
+function flat(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const f = g.toNonIndexed();
+  g.dispose();
+  f.computeVertexNormals();
+  return f;
+}
+
 function build(shape: string, params: Record<string, ParamValue>): THREE.BufferGeometry {
   if (isSolid(shape)) {
     switch (shape) {
@@ -28,6 +36,15 @@ function build(shape: string, params: Record<string, ParamValue>): THREE.BufferG
       case 'cylinder': return new THREE.CylinderGeometry(0.4, 0.4, 1, 28);
       case 'torus': return new THREE.TorusGeometry(0.34, 0.15, 14, 32);
       case 'gem': return new THREE.OctahedronGeometry(0.58, 0);
+      case 'pyramid': { const g = new THREE.ConeGeometry(0.62, 1, 4, 1); g.rotateY(Math.PI / 4); return flat(g); }
+      case 'capsule': return new THREE.CapsuleGeometry(0.25, 0.5, 6, 16);
+      case 'tube': return new THREE.LatheGeometry([[0.32, -0.5], [0.42, -0.5], [0.42, 0.5], [0.32, 0.5], [0.32, -0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 36);
+      case 'knot': return new THREE.TorusKnotGeometry(0.3, 0.09, 120, 12, 2, 3);
+      case 'crystal': return flat(new THREE.LatheGeometry([[0, -0.5], [0.15, -0.28], [0.15, 0.2], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 6));
+      case 'dome': return new THREE.SphereGeometry(0.5, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+      case 'funnel': return new THREE.CylinderGeometry(0.5, 0.05, 1, 40, 10, true);
+      case 'plane': { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; }
+      case 'disc': { const g = new THREE.CircleGeometry(0.5, 56); g.rotateX(-Math.PI / 2); return g; }
     }
   }
   const o = outlineFor(shape, params) ?? outlineFor('circle', {})!;

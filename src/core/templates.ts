@@ -71,6 +71,66 @@ export const TEMPLATES: Template[] = [
     ]),
   },
   {
+    id: 'twister', name: 'Twister', icon: '🌪', view: '3d', blurb: 'A fiery tornado with a shockwave. Drag to orbit!',
+    build: () => make('Twister', { view: '3d', loop: 6, bg: '#07040f', bg2: '#2b0e08', grid: 'floor' }, [
+      {
+        op: 'addLayer', shape: 'circle', spawn: 'tornado', name: 'Sparks', params: { size: 0.11, intensity: 0.9, color: { kind: 'gradient', stops: ["#ffe27a","#ff8a3d","#ff3d1e"], by: 'copy', speed: 0, angle: 0 } },
+        spawnParams: { count: 700, radius: 2.6, height: 5.4, turns: 6, strands: 4, tip: 0.08 },
+        powers: [{ type: 'swirl', params: { speed: 0.7, twist: 0.04, axis: 'y' } }, { type: 'twinkle', params: { amount: 0.6, speed: 5 } }],
+      },
+      { op: 'addLayer', shape: 'funnel', name: 'Funnel skin', params: { size: 5.4, color: '#ff8a3d', opacity: 0.16, look: 'flat' }, powers: [{ type: 'spin', params: { speed: 0.4, axis: 'y' } }] },
+      { op: 'addLayer', shape: 'torus', name: 'Shockwave', params: { size: 5.6, y: -2.7, color: '#ffb347', opacity: 0.6, intensity: 0.7 }, powers: [{ type: 'stretch', params: { y: 0.12 } }, { type: 'pulse', params: { amount: 0.18, speed: 0.5 } }] },
+      { op: 'addLayer', shape: 'disc', name: 'Ground glow', params: { size: 6.6, y: -2.72, color: '#ff6a2a', opacity: 0.22, look: 'flat' } },
+      bloom(0.7, 0.6),
+      { op: 'addFilter', type: 'vignette' },
+    ]),
+  },
+  {
+    id: 'crystals', name: 'Crystal burst', icon: '💎', view: '3d', blurb: 'Sharp crystals burst out of the ground.',
+    build: () => make('Crystal burst', { view: '3d', loop: 4, bg: '#08040c', bg2: '#241018', grid: 'floor' }, [
+      { op: 'addLayer', shape: 'plane', name: 'Ground', params: { size: 9, y: -0.1, color: '#1c1424', look: 'flat', opacity: 0.95 } },
+      {
+        op: 'addLayer', shape: 'crystal', spawn: 'ring', name: 'Crystals', params: { size: 1.2, y: 1, look: 'solid', color: { kind: 'gradient', stops: ["#ffb347","#ff3d1e"], by: 'copy', speed: 0, angle: 0 } },
+        spawnParams: { count: 14, radius: 1.6, plane: 'floor' },
+        powers: [{ type: 'aim', params: { lean: 28, axis: 'y' } }, { type: 'stretch', params: { y: 2.4, vary: 0.5 } }, { type: 'grow', params: { from: 0, to: 1, by: 'time', duration: 0.6, ease: 'out' } }],
+      },
+      {
+        op: 'addLayer', shape: 'crystal', spawn: 'ring', name: 'Outer shards', params: { size: 0.8, y: 0.6, look: 'solid', color: { kind: 'gradient', stops: ["#ff9a3d","#ff3d6e"], by: 'copy', speed: 0, angle: 0 } },
+        spawnParams: { count: 22, radius: 2.9, plane: 'floor', jitter: 0.25 },
+        powers: [{ type: 'aim', params: { lean: 42, axis: 'y' } }, { type: 'stretch', params: { y: 2, vary: 0.6 } }, { type: 'grow', params: { from: 0, to: 1, by: 'time', duration: 0.9, ease: 'out' } }],
+      },
+      bloom(0.5, 0.5),
+      { op: 'addFilter', type: 'vignette' },
+    ]),
+  },
+  {
+    id: 'dome', name: 'Force dome', icon: '🛡', view: '3d', blurb: 'A glowing shield dome with a ring of runes.',
+    build: () => make('Force dome', { view: '3d', loop: 6, bg: '#02050f', bg2: '#0a1a3a', grid: 'floor' }, [
+      { op: 'addLayer', shape: 'disc', name: 'Ground glow', params: { size: 6, y: 0, color: '#2fd6ff', opacity: 0.2, look: 'flat' } },
+      { op: 'addLayer', shape: 'dome', name: 'Shield', params: { size: 5, color: '#2a9fd6', opacity: 0.2, look: 'solid' }, powers: [{ type: 'pulse', params: { amount: 0.04, speed: 0.8 } }] },
+      { op: 'addLayer', shape: 'dome', name: 'Shield net', params: { size: 5.05, color: '#7df9ff', look: 'wire', opacity: 0.28, intensity: 0.8 }, powers: [{ type: 'spin', params: { speed: 0.05, axis: 'y' } }] },
+      {
+        op: 'addLayer', shape: 'spark', spawn: 'ring', name: 'Runes', params: { size: 0.35, y: 0.1, color: '#b9f6ff' },
+        spawnParams: { count: 36, radius: 2.6, plane: 'floor' },
+        powers: [{ type: 'orbit', params: { speed: 0.12, axis: 'y' } }, { type: 'twinkle', params: { amount: 0.7, speed: 3 } }],
+      },
+      bloom(0.6, 0.6),
+    ]),
+  },
+  {
+    id: 'beam', name: 'Light beam', icon: '☄️', view: '3d', blurb: 'A hot beam with flying sparks.',
+    build: () => make('Light beam', { view: '3d', loop: 3, bg: '#07050e', bg2: '#1d0f14' }, [
+      { op: 'addLayer', shape: 'cube', name: 'Beam', params: { size: 1, color: '#ff9a3d', opacity: 0.8, intensity: 1 }, powers: [{ type: 'stretch', params: { x: 9, y: 0.35, z: 0.35 } }, { type: 'twinkle', params: { amount: 0.25, speed: 12 } }] },
+      { op: 'addLayer', shape: 'cube', name: 'Hot core', params: { size: 1, color: '#fff6dc', intensity: 1.6 }, powers: [{ type: 'stretch', params: { x: 9.2, y: 0.13, z: 0.13 } }] },
+      {
+        op: 'addLayer', shape: 'spark', spawn: 'line', name: 'Sparks', params: { size: 0.28, color: '#ffd9a0' },
+        spawnParams: { count: 26, length: 9, plane: 'wall', jitter: 0.5, random: 0.3, every: 0.25, glide: 0.2 },
+        powers: [{ type: 'twinkle', params: { amount: 0.8, speed: 8 } }],
+      },
+      bloom(0.7, 0.7),
+    ]),
+  },
+  {
     id: 'fire', name: 'Campfire', icon: '🔥', view: '2d', blurb: 'Flames lick upward.',
     build: () => make('Campfire', { view: '2d', loop: 4, bg: '#0a0504', bg2: '#240c06' }, [
       {

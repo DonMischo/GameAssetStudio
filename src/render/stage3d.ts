@@ -10,6 +10,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { evalNum } from '../core/anim';
+import { isSolid } from '../core/catalog';
 import { evalLayer, LayerBuf, makeBuf } from '../core/engine';
 import { buildFragment, FILTERS } from '../core/filters';
 import type { Doc, Layer, ViewMode } from '../core/types';
@@ -360,7 +361,7 @@ export class Stage3D {
       evalLayer(layer, t, doc.stage, v.buf, { index: doc.layers.indexOf(layer), variation: this.variation });
       const b = v.buf, n = b.count;
       v.mesh.count = n;
-      const face = layer.params.face !== false && !(layer.shape && ['sphere', 'cube', 'cone', 'cylinder', 'torus', 'gem'].includes(layer.shape));
+      const face = layer.params.face !== false && !(layer.shape && isSolid(layer.shape));
       for (let i = 0; i < n; i++) {
         const k = i * 3;
         this.tmpE.set(b.rot[k], b.rot[k + 1], b.rot[k + 2]);

@@ -82,6 +82,15 @@ addShape({ id: 'cone', name: 'Cone', icon: '🔻', group: 'solid', desc: 'Pointy
 addShape({ id: 'cylinder', name: 'Cylinder', icon: '🥫', group: 'solid', desc: 'A can.', params: [] });
 addShape({ id: 'torus', name: 'Donut', icon: '🍩', group: 'solid', desc: 'A 3D ring.', params: [] });
 addShape({ id: 'gem', name: 'Gem', icon: '💎', group: 'solid', desc: 'A faceted diamond.', params: [] });
+addShape({ id: 'pyramid', name: 'Pyramid', icon: '🔺', group: 'solid', desc: 'Four sides and a point.', params: [] });
+addShape({ id: 'capsule', name: 'Capsule', icon: '💊', group: 'solid', desc: 'A pill. Stretch it into a beam!', params: [] });
+addShape({ id: 'tube', name: 'Tube', icon: '⭕', group: 'solid', desc: 'A hollow pipe. Great for tunnels.', params: [] });
+addShape({ id: 'knot', name: 'Knot', icon: '🪢', group: 'solid', desc: 'A twisty tangled ring.', params: [] });
+addShape({ id: 'crystal', name: 'Crystal', icon: '🔮', group: 'solid', desc: 'A long sharp shard. Points up.', params: [] });
+addShape({ id: 'dome', name: 'Dome', icon: '🛡', group: 'solid', desc: 'Half a ball sitting on the floor. A shield!', params: [] });
+addShape({ id: 'funnel', name: 'Funnel', icon: '🌪', group: 'solid', desc: 'A hollow cone, wide on top. A tornado skin.', params: [] });
+addShape({ id: 'plane', name: 'Plane', icon: '🟫', group: 'solid', desc: 'A flat square lying on the floor. Make it big!', params: [] });
+addShape({ id: 'disc', name: 'Disc', icon: '💿', group: 'solid', desc: 'A flat circle lying on the floor.', params: [] });
 
 /** Shapes that can be used as the little tiles inside another shape. */
 export const FILL_SHAPES = ['star', 'circle', 'heart', 'spark', 'square', 'triangle', 'drop', 'flower', 'ring', 'polygon', 'moon', 'cross'];
@@ -147,6 +156,9 @@ addSpawn({ id: 'ring', name: 'Ring', icon: '🔆', desc: 'Copies around a circle
 addSpawn({ id: 'line', name: 'Line', icon: '〰️', desc: 'Copies in a row.', params: [int('count', 'How many', 9, 2, 400), num('length', 'Length', 6, 0.1, 20), PLANE, ...DICE] });
 addSpawn({ id: 'grid', name: 'Grid', icon: '▦', desc: 'Rows and columns.', params: [int('count', 'How many', 36, 4, 900), num('spacing', 'Gap', 0.9, 0.1, 4), PLANE, ...DICE] });
 addSpawn({ id: 'sphere', name: 'Ball', icon: '🌐', desc: 'Copies spread over a ball (great in 3D).', params: [int('count', 'How many', 120, 4, 1500), num('radius', 'Radius', 2.2, 0, 10), ...DICE] });
+const STRANDS = int('strands', 'Strands', 2, 1, 6, { hint: 'How many ribbons twist together' });
+addSpawn({ id: 'helix', name: 'Helix', icon: '🧬', desc: 'A spring in 3D. Try 2 strands for DNA!', params: [int('count', 'How many', 120, 4, 1500), num('radius', 'Radius', 1.5, 0.05, 10), num('height', 'Height', 5, 0.1, 16), num('turns', 'Turns', 3, 0.25, 16), STRANDS, ...DICE] });
+addSpawn({ id: 'tornado', name: 'Tornado', icon: '🌪', desc: 'A funnel: narrow at the bottom, wide on top.', params: [int('count', 'How many', 400, 4, 1500), num('radius', 'Radius at the top', 2.6, 0.1, 10), num('height', 'Height', 5, 0.1, 16), num('turns', 'Turns', 5, 0.25, 16), num('tip', 'Narrow at the bottom', 0.1, 0, 1, 0.01, { anim: false }), int('strands', 'Strands', 4, 1, 6, { hint: 'How many ribbons twist together' }), ...DICE] });
 addSpawn({ id: 'spiral', name: 'Spiral', icon: '🌀', desc: 'A growing spiral.', params: [int('count', 'How many', 80, 4, 800), num('radius', 'Radius', 3, 0.1, 12), num('turns', 'Turns', 3, 0.25, 12), PLANE, ...DICE] });
 addSpawn({ id: 'burst', name: 'Burst', icon: '💥', desc: 'Everything shoots out at once.', emitter: true, params: emitterParams(1, 40) });
 addSpawn({ id: 'stream', name: 'Stream', icon: '🌊', desc: 'A steady flow of particles.', emitter: true, params: emitterParams(0, 60) });

@@ -165,6 +165,17 @@ export function evalLayer(layer: Layer, t: number, stage: Stage, out: LayerBuf, 
         o.x = Math.cos(a) * r * R; o.y = y * R; o.z = Math.sin(a) * r * R;
         break;
       }
+      case 'helix': case 'tornado': {
+        // ribbons climbing a vertical axis; the tornado is narrow at the bottom
+        const S = Math.max(1, Math.round(srt.n('strands', env))), per = Math.max(2, Math.ceil(n / S));
+        const strand = Math.floor(slot) % S, v = Math.max(0, Math.min(1, (slot - strand) / S / (per - 1)));
+        const R = srt.n('radius', env), H = srt.n('height', env), turns = srt.n('turns', env);
+        const tip = mode === 'tornado' ? srt.n('tip', env) : 1;
+        const rr = mode === 'tornado' ? R * (tip + (1 - tip) * Math.pow(v, 1.6)) : R;
+        const a = v * turns * TAU + (strand / S) * TAU;
+        o.x = Math.cos(a) * rr; o.z = Math.sin(a) * rr; o.y = (v - 0.5) * H;
+        break;
+      }
       case 'spiral': {
         const R = srt.n('radius', env), tr = srt.n('turns', env), a = u * tr * TAU, r = R * u;
         o.x = Math.cos(a) * r;
@@ -291,6 +302,7 @@ export function evalLayer(layer: Layer, t: number, stage: Stage, out: LayerBuf, 
           if (plane === 'floor') st.z = Math.sin(a) * r; else st.y = Math.sin(a) * r;
           break;
         }
+        case 'helix': case 'tornado': { lay(i, PA); st.x = PA.x; st.y = PA.y; st.z = PA.z; break; }
         default: break;
       }
     }

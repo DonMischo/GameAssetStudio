@@ -8,15 +8,16 @@ Draw a curve with your mouse and it becomes the movement. Press **🔍 Show math
 
 ## What you can do
 
-- **Shapes and layers:** over 20 shapes (flat shapes, 3D solids, shapes drawn from a formula), stacked as "things", each repeated by 8 spawn patterns (ring, line, grid, ball, spiral, burst, stream…).
-- **Powers:** 18 effects that make things move or change: spin, orbit, wiggle, bounce, pulse, ripple, echo, rainbow, twinkle, stop-motion, your own formula, and more.
+- **Shapes and layers:** over 25 shapes (flat shapes, 3D solids, shapes drawn from a formula), stacked as "things", each repeated by 10 spawn patterns (ring, line, grid, ball, spiral, burst, stream…).
+- **Powers:** 21 effects that make things move or change: spin, orbit, wiggle, bounce, pulse, ripple, echo, rainbow, twinkle, stop-motion, your own formula, and more.
 - **Fills:** fill a shape with stripes, dots, checks, a fade, *other shapes*, or your own picture, and slide the fill around.
+- **3D swirl kit:** Helix and Tornado layouts, a Swirl power, Lean outward and Stretch powers, and solids like Crystal, Dome, Funnel, Capsule, Tube, Knot, Pyramid, plus flat Plane and Disc for floors, arenas and shockwaves. Four starter spells (Twister, Crystal burst, Force dome, Light beam) show them off.
 - **Colors:** type a `#hex` code or pick from swatches, or switch to a **🌈 Gradient** of 2 to 6 colors that spreads across the copies, drifts over time, or runs across a fill.
 - **Dice:** the shape stays the same, but the copies find new places. Add wobble, send some copies to random spots, move them to new places every few seconds (and glide there), give each copy a chance to show up, or make it **different every time**.
 - **Lenses:** 14 whole-picture filters such as glow bloom, glitch, pixelate, old TV and poster.
 - **Make any number move:** turn it into a wave, a formula, or a curve you draw yourself.
 - **One scene, three worlds:** switch between Flat, Iso and 3D and the camera glides between them.
-- **Never an empty canvas:** it opens on a playing spell, with 10 starter spells in the Spell book and a 🎲 **Surprise me** button. Everything can be undone.
+- **Never an empty canvas:** it opens on a playing spell, with 14 starter spells in the Spell book and a 🎲 **Surprise me** button. Everything can be undone.
 - **Share:** copy a **spell code** to a friend, save a **PNG with the spell hidden inside** (drop it back on the window to load it), or record a **WebM** video.
 - **AI helper:** let an AI such as Claude build with you (optional, see [AI helper](#ai-helper-mcp)).
 - **Six languages:** English, Deutsch, Français, Español, Svenska, Italiano.
@@ -40,7 +41,7 @@ Needs Node.js 22 or newer.
 ## Develop
 
 ```powershell
-npm test             # 90 tests: formula language, determinism, ops/undo, hostile input, fills, languages, MCP end-to-end
+npm test             # 103 tests: formula language, determinism, ops/undo, hostile input, fills, languages, MCP end-to-end
 npm run typecheck    # TypeScript
 npm run test:smoke   # boots the real Electron app, checks a frame is drawn, does an AI-bridge round trip
 ```
