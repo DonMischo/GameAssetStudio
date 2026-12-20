@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newDoc, sanitizeDoc, validAsset } from '../src/core/doc';
+import { imageSize, newDoc, sanitizeDoc, validAsset } from '../src/core/doc';
 import { Store } from '../src/core/ops';
 import { decodeSpell, encodeSpell } from '../src/core/spellcode';
 import { TEMPLATES } from '../src/core/templates';
@@ -104,5 +104,41 @@ describe('fills travel in spells', () => {
     const c = JSON.stringify(describeCatalog());
     expect(c).toContain('fillShape');
     expect(c).toContain('addImage');
+  });
+});
+
+describe('pixel bombs', () => {
+  const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+  const toUrl = (b: Uint8Array, mime = 'image/png') => `data:${mime};base64,` + btoa(String.fromCharCode(...b));
+  it('reads the size of a real png', () => expect(imageSize(bytesOf(PNG))).toEqual({ w: 1, h: 1 }));
+  it('rejects a tiny file that claims to be 30000x30000', () => {
+    const b = bytesOf(PNG);
+    const dv = new DataView(b.buffer);
+    dv.setUint32(16, 30000); dv.setUint32(20, 30000);
+    expect(validAsset(toUrl(b))).toBe(false);
+    dv.setUint32(16, 512); dv.setUint32(20, 512);
+    expect(validAsset(toUrl(b))).toBe(true);
+    dv.setUint32(16, 513);
+    expect(validAsset(toUrl(b))).toBe(false);
+  });
+  it('rejects a png with a zero size', () => {
+    const b = bytesOf(PNG);
+    new DataView(b.buffer).setUint32(16, 0);
+    expect(validAsset(toUrl(b))).toBe(false);
+  });
+  it('reads jpeg and webp headers too', () => {
+    // minimal JPEG: SOI, SOF0 (h=300, w=200), padding
+    const jpg = Uint8Array.from([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 1, 44, 0, 200, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1, 0, 0, 0, 0]);
+    expect(imageSize(jpg)).toEqual({ w: 200, h: 300 });
+    jpg[7] = 0x75; jpg[8] = 0x30; // 30000 high
+    expect(validAsset(toUrl(jpg, 'image/jpeg'))).toBe(false);
+    const riff = (chunk: string, body: number[]) => Uint8Array.from([...'RIFF'].map((c) => c.charCodeAt(0)).concat([0, 0, 0, 0], [...'WEBP'].map((c) => c.charCodeAt(0)), [...chunk].map((c) => c.charCodeAt(0)), [0, 0, 0, 0], body, new Array(8).fill(0)));
+    // VP8X canvas 64x32 => stores 63 and 31
+    expect(imageSize(riff('VP8X', [0, 0, 0, 0, 63, 0, 0, 31, 0, 0]))).toEqual({ w: 64, h: 32 });
+    // VP8L: 0x2f then 14-bit w-1 / h-1
+    const v = (99) | (49 << 14);
+    expect(imageSize(riff('VP8L', [0x2f, v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255]))).toEqual({ w: 100, h: 50 });
+    // lossy VP8: 10 bytes of frame tag/start code, then 14-bit w, h
+    expect(imageSize(riff('VP8 ', [0, 0, 0, 0x9d, 0x01, 0x2a, 120, 0, 80, 0]))).toEqual({ w: 120, h: 80 });
   });
 });

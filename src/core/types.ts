@@ -84,5 +84,6 @@ export const LIMITS = {
   packs: 8,
   assets: 6,
   assetBytes: 160_000,
+  assetPixels: 512,
   assetsTotal: 600_000,
 };
