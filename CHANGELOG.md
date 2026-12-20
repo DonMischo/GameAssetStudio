@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 * Tone generator for exact frequencies (CLI `tone`, MCP `make_tone`, a card in the UI): chords, glides, beating pairs, saturation and seamless loops. The pitch detector now finds tones down to 20 Hz.
 * 567 new patches (2114 in total): dubstep wobble, growl, talking and reese basses, screech leads, sub tones and sub drops, cinematic braams, industrial and servo sounds.
