@@ -28,6 +28,9 @@ export function describeCatalog() {
       'Fills: layer param fill = solid|stripes|dots|checker|gradient|shape|image (with fillColor, fillShape, fillCount, fillScroll). A shape can be filled with other shapes!',
       'Colors are "#rrggbb" ("#f80" also works). Params marked gradient may instead hold {kind:"gradient",stops:["#ff0000","#0000ff",...2-6 colors],by:"copy"|"time",speed:0,angle:0}: by copy spreads the colors across the copies, by time cycles them; speed = laps per second; angle = direction across a shape (fills).',
       'Randomizer: fixed layouts (ring, line, grid, sphere, spiral) have spawn params jitter, random, every, glide, chance, live (group dice). They keep the same overall shape but copies find new places; every>0 re-rolls every N seconds; live = different on every play.',
+      'Timing: every layer has startAt, lasts (0 = until the end) and soften (fade in/out seconds, group time). Powers such as grow by time then use the layer own clock, so layers can run as a sequence.',
+      'Trail spawn: copies show the head path a moment ago (length seconds), thinning (taper) and fading (fade); use it with orbit or spin for slashes and comets. Shockwave power grows once and fades (repeat = seconds between waves). Turbulence moves neighbours together (smoke, flames). Streams and bursts also take wind, bounce and floorY.',
+      'Fills soft (a soft glow blob) and noise (scrolling clouds) have see-through edges; they work best on circles. Doc-wide: the app has a Remix button (colors, sizes and speeds nudged together).',
       'Axes: x right, y up, z toward the viewer. "wall" plane = x/y, "floor" plane = x/z. Emitter aim 90° is straight up.',
     ],
     ops: {

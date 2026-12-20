@@ -1,7 +1,7 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('sparkwright', {
+contextBridge.exposeInMainWorld('wondervfx', {
   isElectron: true,
   platform: process.platform,
   bridge: {

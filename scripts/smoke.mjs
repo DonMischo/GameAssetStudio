@@ -1,4 +1,4 @@
-// Runs the built app in Electron with SPARKWRIGHT_SMOKE=1 and checks the exit code.
+// Runs the built app in Electron with WONDERVFX_SMOKE=1 and checks the exit code.
 // On Linux CI, run under xvfb-run. Usage: node scripts/smoke.mjs [path-to-packaged-exe]
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -8,12 +8,12 @@ import os from 'node:os';
 
 const require = createRequire(import.meta.url);
 const exe = process.argv[2] || require('electron');
-const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'sparkwright-smoke-'));
+const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'wondervfx-smoke-'));
 const args = process.argv[2] ? [] : ['.'];
 args.push(`--user-data-dir=${userData}`);
 if (process.platform === 'linux') args.push('--no-sandbox');
 
-const p = spawn(exe, args, { env: { ...process.env, SPARKWRIGHT_SMOKE: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const p = spawn(exe, args, { env: { ...process.env, WONDERVFX_SMOKE: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let out = '';
 p.stdout.on('data', (d) => { out += d; process.stdout.write(d); });
 p.stderr.on('data', (d) => { out += d; });

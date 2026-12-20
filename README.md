@@ -1,6 +1,6 @@
-# ✦ Sparkwright
+# ✦ WonderVFX
 
-**Build your own visual effects, no coding needed.** Sparkwright is a free, open-source effect maker for school kids, in **2D, isometric and 3D**. Stack shapes, give them powers, add camera lenses, and use real maths when you're ready for it.
+**Build your own visual effects, no coding needed.** WonderVFX is a free, open-source effect maker for school kids, in **2D, isometric and 3D**. Stack shapes, give them powers, add camera lenses, and use real maths when you're ready for it.
 
 Draw a curve with your mouse and it becomes the movement. Press **🔍 Show math** and see the formula behind it.
 
@@ -8,16 +8,19 @@ Draw a curve with your mouse and it becomes the movement. Press **🔍 Show math
 
 ## What you can do
 
-- **Shapes and layers:** over 25 shapes (flat shapes, 3D solids, shapes drawn from a formula), stacked as "things", each repeated by 10 spawn patterns (ring, line, grid, ball, spiral, burst, stream…).
-- **Powers:** 21 effects that make things move or change: spin, orbit, wiggle, bounce, pulse, ripple, echo, rainbow, twinkle, stop-motion, your own formula, and more.
+- **Shapes and layers:** over 25 shapes (flat shapes, 3D solids, shapes drawn from a formula), stacked as "things", each repeated by 11 spawn patterns (ring, line, grid, ball, spiral, burst, stream…).
+- **Powers:** 23 effects that make things move or change: spin, orbit, wiggle, bounce, pulse, ripple, echo, rainbow, twinkle, stop-motion, your own formula, and more.
 - **Fills:** fill a shape with stripes, dots, checks, a fade, *other shapes*, or your own picture, and slide the fill around.
 - **3D swirl kit:** Helix and Tornado layouts, a Swirl power, Lean outward and Stretch powers, and solids like Crystal, Dome, Funnel, Capsule, Tube, Knot, Pyramid, plus flat Plane and Disc for floors, arenas and shockwaves. Four starter spells (Twister, Crystal burst, Force dome, Light beam) show them off.
+- **Sequences:** every layer can start later, stop early and fade in and out, so an effect can play as a little story. Streams get wind and a bouncing floor.
+- **Game-effect parts:** a **Trail** layout (slashes and comets), a one-shot **Shockwave**, **Turbulence** for smoke and flames, and **Soft glow** and **Clouds** fills with see-through edges.
+- **Remix:** one button nudges the colors, sizes and speeds of the whole spell. Same spell, new feel (and one Undo goes back).
 - **Colors:** type a `#hex` code or pick from swatches, or switch to a **🌈 Gradient** of 2 to 6 colors that spreads across the copies, drifts over time, or runs across a fill.
 - **Dice:** the shape stays the same, but the copies find new places. Add wobble, send some copies to random spots, move them to new places every few seconds (and glide there), give each copy a chance to show up, or make it **different every time**.
 - **Lenses:** 14 whole-picture filters such as glow bloom, glitch, pixelate, old TV and poster.
 - **Make any number move:** turn it into a wave, a formula, or a curve you draw yourself.
 - **One scene, three worlds:** switch between Flat, Iso and 3D and the camera glides between them.
-- **Never an empty canvas:** it opens on a playing spell, with 14 starter spells in the Spell book and a 🎲 **Surprise me** button. Everything can be undone.
+- **Never an empty canvas:** it opens on a playing spell, with 16 starter spells in the Spell book and a 🎲 **Surprise me** button. Everything can be undone.
 - **Share:** copy a **spell code** to a friend, save a **PNG with the spell hidden inside** (drop it back on the window to load it), or record a **WebM** video.
 - **AI helper:** let an AI such as Claude build with you (optional, see [AI helper](#ai-helper-mcp)).
 - **Six languages:** English, Deutsch, Français, Español, Svenska, Italiano.
@@ -41,7 +44,7 @@ Needs Node.js 22 or newer.
 ## Develop
 
 ```powershell
-npm test             # 103 tests: formula language, determinism, ops/undo, hostile input, fills, languages, MCP end-to-end
+npm test             # 122 tests: formula language, determinism, ops/undo, hostile input, fills, languages, MCP end-to-end
 npm run typecheck    # TypeScript
 npm run test:smoke   # boots the real Electron app, checks a frame is drawn, does an AI-bridge round trip
 ```
@@ -71,13 +74,13 @@ git push origin v0.1.0
 
 ## AI helper (MCP)
 
-Sparkwright can let an AI (Claude Desktop, Claude Code, any MCP client) build effects *with* you.
+WonderVFX can let an AI (Claude Desktop, Claude Code, any MCP client) build effects *with* you.
 
 1. Open the app, click **🤖 Helper**, switch on **Let a helper connect**, and copy the settings it shows.
 2. Paste them into your MCP client's config (needs Node.js 22+):
 
 ```json
-{ "mcpServers": { "sparkwright": { "command": "node", "args": ["C:/path/to/Sparkwright/resources/mcp/server.mjs"] } } }
+{ "mcpServers": { "wondervfx": { "command": "node", "args": ["C:/path/to/WonderVFX/resources/mcp/server.mjs"] } } }
 ```
 
 From a source checkout the path is `mcp/server.mjs`. The helper gets 10 tools: `get_catalog`, `get_spell`, `apply_ops`, `set_spell`,
@@ -127,7 +130,7 @@ before opening a pull request. New text in the UI goes through `tr('…')` (see 
 
 ## Support the project
 
-Sparkwright is free for everyone, forever, and always will be. If it helps in your classroom or at home and you would like
+WonderVFX is free for everyone, forever, and always will be. If it helps in your classroom or at home and you would like
 to chip in towards its development, use the **Sponsor** button on the GitHub repository. Thank you! 💜
 
 ## License

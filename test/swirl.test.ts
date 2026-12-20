@@ -129,7 +129,7 @@ describe('new solids', () => {
   });
   it('the layouts are in the catalog', () => { expect(SPAWNS.helix && SPAWNS.tornado).toBeTruthy(); });
   it('every starter spell, new ones included, builds and animates', () => {
-    for (const id of ['twister', 'crystals', 'dome', 'beam']) {
+    for (const id of ['twister', 'crystals', 'dome', 'beam', 'blades', 'smoke']) {
       const t = TEMPLATES.find((x) => x.id === id)!;
       expect(t, id).toBeTruthy();
       const doc = t.build();
@@ -137,7 +137,7 @@ describe('new solids', () => {
         const b = makeBuf(2048);
         for (const time of [0, 1.3, 2.9]) {
           evalLayer(l, time, doc.stage, b);
-          expect(b.count, `${id}/${l.name}`).toBeGreaterThan(0);
+          if (time > 1) expect(b.count, `${id}/${l.name}`).toBeGreaterThan(0); // some layers start a little later on purpose
           for (let k = 0; k < b.count * 3; k++) { expect(Number.isFinite(b.pos[k] + b.rot[k] + b.scl[k]), `${id}/${l.name}`).toBe(true); }
         }
       }

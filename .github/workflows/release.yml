@@ -43,11 +43,11 @@ jobs:
       - name: Smoke test the packaged app (Linux)
         if: runner.os == 'Linux'
         run: |
-          EXE=$(ls release/linux-unpacked/sparkwright release/linux-unpacked/Sparkwright 2>/dev/null | head -n1)
+          EXE=$(ls release/linux-unpacked/wondervfx release/linux-unpacked/WonderVFX 2>/dev/null | head -n1)
           xvfb-run --auto-servernum node scripts/smoke.mjs "$EXE"
       - name: Smoke test the packaged app (Windows)
         if: runner.os == 'Windows'
-        run: node scripts/smoke.mjs release/win-unpacked/Sparkwright.exe
+        run: node scripts/smoke.mjs release/win-unpacked/WonderVFX.exe
       - uses: actions/upload-artifact@v4
         with:
           name: installers-${{ matrix.os }}

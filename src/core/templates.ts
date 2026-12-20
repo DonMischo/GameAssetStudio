@@ -79,7 +79,7 @@ export const TEMPLATES: Template[] = [
         powers: [{ type: 'swirl', params: { speed: 0.7, twist: 0.04, axis: 'y' } }, { type: 'twinkle', params: { amount: 0.6, speed: 5 } }],
       },
       { op: 'addLayer', shape: 'funnel', name: 'Funnel skin', params: { size: 5.4, color: '#ff8a3d', opacity: 0.16, look: 'flat' }, powers: [{ type: 'spin', params: { speed: 0.4, axis: 'y' } }] },
-      { op: 'addLayer', shape: 'torus', name: 'Shockwave', params: { size: 5.6, y: -2.7, color: '#ffb347', opacity: 0.6, intensity: 0.7 }, powers: [{ type: 'stretch', params: { y: 0.12 } }, { type: 'pulse', params: { amount: 0.18, speed: 0.5 } }] },
+      { op: 'addLayer', shape: 'torus', name: 'Shockwave', params: { size: 5.6, y: -2.7, color: '#ffb347', opacity: 0.6, intensity: 0.7 }, powers: [{ type: 'stretch', params: { y: 0.12 } }, { type: 'shockwave', params: { from: 0.35, to: 1.15, duration: 1.8, repeat: 2, fade: 0.7 } }] },
       { op: 'addLayer', shape: 'disc', name: 'Ground glow', params: { size: 6.6, y: -2.72, color: '#ff6a2a', opacity: 0.22, look: 'flat' } },
       bloom(0.7, 0.6),
       { op: 'addFilter', type: 'vignette' },
@@ -89,13 +89,14 @@ export const TEMPLATES: Template[] = [
     id: 'crystals', name: 'Crystal burst', icon: '💎', view: '3d', blurb: 'Sharp crystals burst out of the ground.',
     build: () => make('Crystal burst', { view: '3d', loop: 4, bg: '#08040c', bg2: '#241018', grid: 'floor' }, [
       { op: 'addLayer', shape: 'plane', name: 'Ground', params: { size: 9, y: -0.1, color: '#1c1424', look: 'flat', opacity: 0.95 } },
+      { op: 'addLayer', shape: 'torus', name: 'Shockwave', params: { size: 6, y: 0, color: '#ffb347', opacity: 0.8, intensity: 0.8 }, powers: [{ type: 'stretch', params: { y: 0.1 } }, { type: 'shockwave', params: { from: 0.1, to: 1.2, duration: 0.9, fade: 0.8, repeat: 4 } }] },
       {
         op: 'addLayer', shape: 'crystal', spawn: 'ring', name: 'Crystals', params: { size: 1.2, y: 1, look: 'solid', color: { kind: 'gradient', stops: ["#ffb347","#ff3d1e"], by: 'copy', speed: 0, angle: 0 } },
         spawnParams: { count: 14, radius: 1.6, plane: 'floor' },
         powers: [{ type: 'aim', params: { lean: 28, axis: 'y' } }, { type: 'stretch', params: { y: 2.4, vary: 0.5 } }, { type: 'grow', params: { from: 0, to: 1, by: 'time', duration: 0.6, ease: 'out' } }],
       },
       {
-        op: 'addLayer', shape: 'crystal', spawn: 'ring', name: 'Outer shards', params: { size: 0.8, y: 0.6, look: 'solid', color: { kind: 'gradient', stops: ["#ff9a3d","#ff3d6e"], by: 'copy', speed: 0, angle: 0 } },
+        op: 'addLayer', shape: 'crystal', spawn: 'ring', name: 'Outer shards', params: { size: 0.8, y: 0.6, startAt: 0.25, soften: 0.15, look: 'solid', color: { kind: 'gradient', stops: ["#ff9a3d","#ff3d6e"], by: 'copy', speed: 0, angle: 0 } },
         spawnParams: { count: 22, radius: 2.9, plane: 'floor', jitter: 0.25 },
         powers: [{ type: 'aim', params: { lean: 42, axis: 'y' } }, { type: 'stretch', params: { y: 2, vary: 0.6 } }, { type: 'grow', params: { from: 0, to: 1, by: 'time', duration: 0.9, ease: 'out' } }],
       },
@@ -128,6 +129,44 @@ export const TEMPLATES: Template[] = [
         powers: [{ type: 'twinkle', params: { amount: 0.8, speed: 8 } }],
       },
       bloom(0.7, 0.7),
+    ]),
+  },
+  {
+    id: 'blades', name: 'Blade spin', icon: '🌙', view: '2d', blurb: 'Crescent blades chase each other in a circle.',
+    build: () => make('Blade spin', { view: '2d', loop: 4, bg: '#06040d', bg2: '#1c0f2a' }, [
+      {
+        op: 'addLayer', shape: 'moon', spawn: 'trail', name: 'Blade', params: { size: 1.1, intensity: 0.45, color: { kind: 'gradient', stops: ['#fff2d0', '#ffb347', '#ff3d1e'], by: 'copy', speed: 0, angle: 0 } },
+        spawnParams: { count: 44, length: 0.55, taper: 0.7, fade: 0.9 },
+        powers: [{ type: 'orbit', params: { speed: 0.5, radius: 2.4, axis: 'z' } }, { type: 'spin', params: { speed: 0.5, axis: 'z' } }],
+      },
+      {
+        op: 'addLayer', shape: 'moon', spawn: 'trail', name: 'Blade 2', params: { size: 0.9, intensity: 0.45, color: { kind: 'gradient', stops: ['#e0fbff', '#7df9ff', '#9d7bff'], by: 'copy', speed: 0, angle: 0 } },
+        spawnParams: { count: 44, length: 0.55, taper: 0.7, fade: 0.9 },
+        powers: [{ type: 'orbit', params: { speed: -0.5, radius: 1.5, axis: 'z' } }, { type: 'spin', params: { speed: -0.5, axis: 'z' } }],
+      },
+      bloom(0.6, 0.6),
+    ]),
+  },
+  {
+    id: 'smoke', name: 'Smoky fire', icon: '🔥', view: '2d', blurb: 'Soft flames and smoke that drift together.',
+    build: () => make('Smoky fire', { view: '2d', loop: 4, bg: '#0a0710', bg2: '#241018' }, [
+      {
+        op: 'addLayer', shape: 'circle', spawn: 'stream', name: 'Smoke', params: { size: 1.4, color: '#7a6a66', look: 'flat', opacity: 0.55, fill: 'noise', fillColor: '#8a7a76', fillCount: 3 },
+        spawnParams: { count: 40, lifetime: 3, speed: 1.4, spread: 20, gravity: -0.6, drag: 0.5, wind: 0.8, area: 0.3 },
+        powers: [{ type: 'turbulence', params: { amount: 0.5, size: 1.6, speed: 0.4 } }, { type: 'grow', params: { from: 0.5, to: 2.4 } }, { type: 'fade', params: { in: 0.2, out: 0.6 } }],
+      },
+      {
+        op: 'addLayer', shape: 'circle', spawn: 'stream', name: 'Flames', params: { size: 1, color: '#ff7a2a', fill: 'soft', fillColor: '#ff9a3d', intensity: 0.9 },
+        spawnParams: { count: 60, lifetime: 1.3, speed: 1.6, spread: 14, gravity: -1.2, drag: 0.6, area: 0.25 },
+        powers: [{ type: 'turbulence', params: { amount: 0.45, size: 1, speed: 0.9 } }, { type: 'colorize', params: { from: '#fff2a8', to: '#ff3d1e' } }, { type: 'grow', params: { from: 1, to: 0.2, ease: 'in' } }, { type: 'fade', params: { in: 0.1, out: 0.5 } }],
+      },
+      {
+        op: 'addLayer', shape: 'spark', spawn: 'stream', name: 'Embers', params: { size: 0.16, color: '#ffd27a' },
+        spawnParams: { count: 26, lifetime: 2.4, speed: 3.2, spread: 55, gravity: 3.5, drag: 0.1, wind: 0.5, bounce: 0.55, floorY: -2.4 },
+        powers: [{ type: 'twinkle', params: { amount: 0.6, speed: 8 } }, { type: 'fade', params: { in: 0.05, out: 0.3 } }],
+      },
+      bloom(1, 0.7),
+      { op: 'addFilter', type: 'vignette' },
     ]),
   },
   {

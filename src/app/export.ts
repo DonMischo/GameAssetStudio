@@ -21,7 +21,7 @@ export async function pngBytes(app: App, t = app.t): Promise<Uint8Array> {
   const blob: Blob = await new Promise((res, rej) => app.stage.canvas.toBlob((b) => (b ? res(b) : rej(new Error('no image'))), 'image/png'));
   const raw = new Uint8Array(await blob.arrayBuffer());
   const code = await encodeSpell(app.store.doc);
-  return embedText(raw, 'Sparkwright', code);
+  return embedText(raw, 'WonderVFX', code);
 }
 
 export async function exportPng(app: App) {
@@ -33,7 +33,7 @@ export async function exportPng(app: App) {
 }
 
 export function importPng(bytes: Uint8Array): string | null {
-  return extractText(bytes, 'Sparkwright');
+  return extractText(bytes, 'WonderVFX');
 }
 
 export async function exportWebm(app: App) {

@@ -26,7 +26,7 @@ describe('surprise me', () => {
 });
 
 describe('MCP bridge end-to-end', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparkwright-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wondervfx-test-'));
   const store = new Store(newDoc());
   const host: BridgeHost = {
     store,
@@ -48,7 +48,7 @@ describe('MCP bridge end-to-end', () => {
 
   beforeAll(async () => {
     await server.enable();
-    proc = spawn(process.execPath, ['mcp/server.mjs'], { env: { ...process.env, SPARKWRIGHT_BRIDGE: path.join(dir, 'bridge.json') } });
+    proc = spawn(process.execPath, ['mcp/server.mjs'], { env: { ...process.env, WONDERVFX_BRIDGE: path.join(dir, 'bridge.json') } });
     proc.stdout.on('data', (d) => {
       buf += d.toString();
       let i;
@@ -63,20 +63,20 @@ describe('MCP bridge end-to-end', () => {
 
   it('speaks MCP and lists tools', async () => {
     const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
-    expect(init.result.serverInfo.name).toBe('sparkwright');
+    expect(init.result.serverInfo.name).toBe('wondervfx');
     const list = await rpc('tools/list');
     const names = list.result.tools.map((t: any) => t.name);
-    expect(names).toContain('sparkwright_apply_ops');
-    expect(names).toContain('sparkwright_screenshot');
+    expect(names).toContain('wondervfx_apply_ops');
+    expect(names).toContain('wondervfx_screenshot');
     for (const t of list.result.tools) expect(t.inputSchema.type).toBe('object');
   });
 
   it('catalog, edit, undo as one step', async () => {
-    const cat = await call('sparkwright_get_catalog');
+    const cat = await call('wondervfx_get_catalog');
     const catalog = JSON.parse(cat.result.content[0].text);
     expect(catalog.powers.map((p: any) => p.id)).toContain('orbit');
 
-    const r = await call('sparkwright_apply_ops', { ops: [
+    const r = await call('wondervfx_apply_ops', { ops: [
       { op: 'addLayer', shape: 'star', spawn: 'burst', powers: ['spin', { type: 'fade' }] },
       { op: 'addFilter', type: 'bloom' },
     ] });
@@ -90,18 +90,18 @@ describe('MCP bridge end-to-end', () => {
   });
 
   it('bad ops fail atomically with a helpful message', async () => {
-    const r = await call('sparkwright_apply_ops', { ops: [{ op: 'addLayer', shape: 'star' }, { op: 'addPower', layer: 'Star', type: 'orbitt' }] });
+    const r = await call('wondervfx_apply_ops', { ops: [{ op: 'addLayer', shape: 'star' }, { op: 'addPower', layer: 'Star', type: 'orbitt' }] });
     expect(r.result.isError).toBe(true);
     expect(r.result.content[0].text).toContain('orbit');
     expect(store.doc.layers).toHaveLength(0);
   });
 
   it('screenshots come back as images; formulas get checked', async () => {
-    const s = await call('sparkwright_screenshot', { t: 1 });
+    const s = await call('wondervfx_screenshot', { t: 1 });
     expect(s.result.content[0].type).toBe('image');
-    const ok = await call('sparkwright_check_formula', { src: 'sin(t)' });
+    const ok = await call('wondervfx_check_formula', { src: 'sin(t)' });
     expect(JSON.parse(ok.result.content[0].text).ok).toBe(true);
-    const bad = await call('sparkwright_check_formula', { src: 'sinn(t)' });
+    const bad = await call('wondervfx_check_formula', { src: 'sinn(t)' });
     expect(JSON.parse(bad.result.content[0].text).error).toContain('sin');
   });
 

@@ -24,7 +24,7 @@ const LOADERS: Record<Exclude<Lang, 'en'>, () => Promise<{ default: Record<strin
   it: () => import('./locales/it.json'),
 };
 
-const KEY = 'sparkwright.lang';
+const KEY = 'wondervfx.lang';
 let dict: Record<string, string> = Object.create(null);
 let current: Lang = 'en';
 

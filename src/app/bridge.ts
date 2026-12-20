@@ -64,7 +64,7 @@ interface ElectronBridge {
 }
 
 export function installBridge(app: App) {
-  const api = (window as any).sparkwright?.bridge as ElectronBridge | undefined;
+  const api = (window as any).wondervfx?.bridge as ElectronBridge | undefined;
   const host: BridgeHost = {
     store: app.store,
     setView: (v) => app.setView(v),
@@ -78,7 +78,7 @@ export function installBridge(app: App) {
     },
   };
   // Expose for debugging and for tests in the browser.
-  (window as any).__sparkwright = { app, handle: (m: string, p: unknown) => handleBridge(host, m, p) };
+  (window as any).__wondervfx = { app, handle: (m: string, p: unknown) => handleBridge(host, m, p) };
   if (!api) return;
   api.onStatus((s) => app.setAiConnected(s.enabled && s.clients > 0));
   api.onRequest(async (req) => {

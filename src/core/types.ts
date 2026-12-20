@@ -1,4 +1,4 @@
-// The Sparkwright document. Plain JSON, no classes, safe to share.
+// The WonderVFX document. Plain JSON, no classes, safe to share.
 
 export type ViewMode = '2d' | 'iso' | '3d';
 

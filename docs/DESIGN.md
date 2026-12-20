@@ -1,4 +1,4 @@
-# Sparkwright: design
+# WonderVFX: design
 
 > Weave your own visual effects in 2D, isometric and 3D. Made for curious kids (8–14), deep enough to keep going.
 
@@ -82,4 +82,4 @@ result, which is a lesson in itself.
 6. **Quests**: gentle missions checked by inspecting the doc ("make the star orbit").
 7. **Layer-as-compositing-unit** with per-layer filters and blend modes (cap ~8 layers, half-res while editing).
 8. Webcam hand-as-emitter (recorded as a track; privacy review first).
-9. Web build for Chromebooks/iPads (core is already DOM-free; Electron APIs sit behind `window.sparkwright`).
+9. Web build for Chromebooks/iPads (core is already DOM-free; Electron APIs sit behind `window.wondervfx`).

@@ -1,4 +1,4 @@
-// The heart of Sparkwright: a layer at time t -> a pile of instances.
+// The heart of WonderVFX: a layer at time t -> a pile of instances.
 // Pure function of (document, t). No state, no DOM, no WebGL — so scrubbing,
 // export, tests and the MCP server all agree on what a frame looks like.
 
@@ -100,12 +100,40 @@ interface V3 { x: number; y: number; z: number }
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth01 = (x: number) => x * x * (3 - 2 * x);
 
+/** Where a bouncing particle is: up to a few bounces on a floor, gravity only. */
+function bounceY(y0: number, v0: number, g: number, floor: number, e: number, age: number): number {
+  let pos = Math.max(y0, floor), vel = v0, left = age;
+  if (g < 1e-4) return pos + vel * left;
+  for (let k = 0; k < 6; k++) {
+    const s = (vel + Math.sqrt(Math.max(0, vel * vel + 2 * g * (pos - floor)))) / g; // time until the floor
+    if (s >= left) return pos + vel * left - 0.5 * g * left * left;
+    left -= s;
+    vel = -(vel - g * s) * e;
+    pos = floor;
+    if (Math.abs(vel) < 0.08) return floor;
+  }
+  return floor;
+}
+
 export function evalLayer(layer: Layer, t: number, stage: Stage, out: LayerBuf, opts: EvalOpts = {}): void {
   const n = layerCount(layer);
   out.count = n;
   if (!layer.visible) { out.count = 0; return; }
 
   const lrt = makeRT(layer.params, [...LAYER_PARAMS, ...shapeParams(layer.shape)]);
+
+  // timing: this layer has its own clock (starts later, may end early, may fade at both ends)
+  const startAt = lrt.n('startAt', env), lasts = lrt.n('lasts', env), soften = lrt.n('soften', env);
+  let timeFade = 1;
+  if (startAt > 0 || lasts > 0 || soften > 0) {
+    const local = t - startAt;
+    if (local < 0 || (lasts > 0 && local > lasts)) { out.count = 0; return; }
+    if (soften > 1e-3) {
+      timeFade = smooth01(clamp01(local / soften));
+      if (lasts > 0) timeFade *= smooth01(clamp01((lasts - local) / soften));
+    }
+    t = local;
+  }
   const spawnDef = SPAWNS[layer.spawn.mode] ?? SPAWNS.one;
   const srt = makeRT(layer.spawn.params, spawnDef.params);
   const emitter = !!spawnDef.emitter;
@@ -126,13 +154,14 @@ export function evalLayer(layer: Layer, t: number, stage: Stage, out: LayerBuf, 
   }
 
   const loopLen = stage.loop > 0 ? stage.loop : 0;
+  const trail = layer.spawn.mode === 'trail' ? { len: srt.n('length', env), taper: clamp01(srt.n('taper', env)), fade: clamp01(srt.n('fade', env)) } : null;
   const plane = layer.spawn.mode !== 'one' && !emitter ? srt.s('plane') : 'wall';
   const mode = layer.spawn.mode;
   const seed = stage.seed | 0;
   const cols = Math.ceil(Math.sqrt(n));
 
   // the randomizer (only for the fixed layouts, and only when something is switched on)
-  const dice = !emitter && mode !== 'one' ? {
+  const dice = !emitter && mode !== 'one' && mode !== 'trail' ? {
     jitter: Math.max(0, srt.n('jitter', env)), random: clamp01(srt.n('random', env)), every: srt.n('every', env),
     glide: clamp01(srt.n('glide', env)), chance: clamp01(srt.n('chance', env)), live: srt.b('live'),
   } : null;
@@ -214,6 +243,7 @@ export function evalLayer(layer: Layer, t: number, stage: Stage, out: LayerBuf, 
   const E = emitter ? {
     life: Math.max(0.05, srt.n('lifetime', env)), speed: srt.n('speed', env), spread: srt.n('spread', env) * D2R,
     angle: srt.n('angle', env) * D2R, gravity: srt.n('gravity', env), drag: srt.n('drag', env),
+    wind: srt.n('wind', env), bounce: srt.n('bounce', env), floor: srt.n('floorY', env),
     wild: srt.n('wild', env), area: srt.n('area', env), rest: burst ? Math.max(0, srt.n('rest', env)) : 0,
   } : null;
 
@@ -223,6 +253,10 @@ export function evalLayer(layer: Layer, t: number, stage: Stage, out: LayerBuf, 
     env.life = loopLen ? (t / loopLen) % 1 : 0;
     env.r1 = hash01(i, seed, 11); env.r2 = hash01(i, seed, 23); env.r3 = hash01(i, seed, 37);
     for (const w of warps) w.w(w.rt, env);
+    if (trail) { // each copy of a trail lives a little earlier on the same path
+      env.t -= env.u * trail.len; env.age -= env.u * trail.len;
+      if (loopLen) env.t = ((env.t % loopLen) + loopLen) % loopLen;
+    }
 
     st.x = st.y = st.z = 0; st.rx = st.ry = st.rz = 0; st.sx = st.sy = st.sz = 1;
     st.r = base[0]; st.g = base[1]; st.b = base[2]; st.a = 1; st.glow = 1;
@@ -263,7 +297,8 @@ export function evalLayer(layer: Layer, t: number, stage: Stage, out: LayerBuf, 
         const a1 = hash01(i, cycle, seed + 601) * TAU, a2 = Math.acos(2 * hash01(i, cycle, seed + 701) - 1);
         ox = r * Math.sin(a2) * Math.cos(a1); oy = r * Math.cos(a2); oz = r * Math.sin(a2) * Math.sin(a1);
       }
-      st.x = ox + vx * sp * D; st.y = oy + vy * sp * D - 0.5 * E.gravity * age * age; st.z = oz + vz * sp * D;
+      st.x = ox + vx * sp * D + 0.5 * E.wind * age * age; st.y = oy + vy * sp * D - 0.5 * E.gravity * age * age; st.z = oz + vz * sp * D;
+      if (E.bounce > 0.001) st.y = bounceY(oy, vy * sp, E.gravity, E.floor, E.bounce, age);
     } else if (rolling) {
       dvis = roll(i, keyOf(round), PA);
       if (glideW > 0) {
@@ -308,10 +343,15 @@ export function evalLayer(layer: Layer, t: number, stage: Stage, out: LayerBuf, 
     }
 
     for (const m of motion) m.a(st, m.rt, env);
+    if (trail) {
+      const k = Math.max(0.02, 1 - trail.taper * env.u);
+      st.sx *= k; st.sy *= k; st.sz *= k;
+      st.a *= 1 - trail.fade * env.u;
+    }
 
     const k3 = i * 3;
     const size = lrt.n('size', env);
-    const alpha = alive ? Math.min(1, Math.max(0, lrt.n('opacity', env) * st.a)) : 0;
+    const alpha = alive ? Math.min(1, Math.max(0, lrt.n('opacity', env) * st.a * timeFade)) : 0;
     const live = alive ? dvis : 0;
     out.pos[k3] = st.x + lrt.n('x', env); out.pos[k3 + 1] = st.y + lrt.n('y', env); out.pos[k3 + 2] = st.z + lrt.n('z', env);
     out.rot[k3] = st.rx; out.rot[k3 + 1] = st.ry; out.rot[k3 + 2] = st.rz + lrt.n('turn', env) * D2R;

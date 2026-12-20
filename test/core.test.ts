@@ -236,15 +236,15 @@ describe('png with a spell inside', () => {
   it('embeds and extracts text without breaking the image, using the real icon', async () => {
     const icon = new Uint8Array(fs.readFileSync('build/icon.png'));
     const code = await encodeSpell(TEMPLATES[1].build());
-    const out = embedText(icon, 'Sparkwright', code);
+    const out = embedText(icon, 'WonderVFX', code);
     expect(out.length).toBeGreaterThan(icon.length);
     // still a valid PNG: signature intact, IHDR first, IEND last, and the pixel data is untouched
     expect([...out.slice(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
     expect(new TextDecoder().decode(out.slice(12, 16))).toBe('IHDR');
     expect(new TextDecoder().decode(out.slice(out.length - 8, out.length - 4))).toBe('IEND');
-    expect(extractText(out, 'Sparkwright')).toBe(code);
-    expect(extractText(icon, 'Sparkwright')).toBeNull();
-    const back = await decodeSpell(extractText(out, 'Sparkwright')!);
+    expect(extractText(out, 'WonderVFX')).toBe(code);
+    expect(extractText(icon, 'WonderVFX')).toBeNull();
+    const back = await decodeSpell(extractText(out, 'WonderVFX')!);
     expect(back.layers.length).toBe(TEMPLATES[1].build().layers.length);
   });
   it('rejects non-PNG input', () => {

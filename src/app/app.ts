@@ -7,6 +7,7 @@ import type { Op } from '../core/ops';
 import { POWERS } from '../core/powers';
 import { sanitizeDoc } from '../core/doc';
 import { decodeSpell, encodeSpell } from '../core/spellcode';
+import { remixOps } from '../core/remix';
 import { surpriseOps } from '../core/surprise';
 import { getTemplate } from '../core/templates';
 import { LIMITS } from '../core/types';
@@ -20,7 +21,7 @@ import { installBridge } from './bridge';
 import { fileToAsset } from './images';
 import { LANGS, getLang, isLang, setLang, tr } from '../i18n';
 
-const AUTOSAVE = 'sparkwright.autosave.v1';
+const AUTOSAVE = 'wondervfx.autosave.v1';
 
 /** Templates are written in English; show their names in the chosen language. */
 function localizeDoc(d: Doc): Doc {
@@ -70,8 +71,8 @@ export class App {
     this.bindDrop();
     installBridge(this);
     requestAnimationFrame((n) => this.frame(n));
-    if (!localStorage.getItem('sparkwright.seen')) {
-      localStorage.setItem('sparkwright.seen', '1');
+    if (!localStorage.getItem('wondervfx.seen')) {
+      localStorage.setItem('wondervfx.seen', '1');
       setTimeout(() => toast(tr('👋 Welcome! Drag a slider, or press 🎲 Surprise me. Everything can be undone.'), 7000), 600);
     }
   }
@@ -127,17 +128,18 @@ export class App {
     this.aiPill = h('div.aipill.hidden', { title: tr('An AI helper is connected. Everything it does can be undone.') }, tr('🤖 Helper connected'));
 
     const header = h('header.top', null,
-      h('div.logo', null, h('span.logo-spark', null, '✦'), h('b', null, 'Spark'), h('i', null, 'wright')),
+      h('div.logo', null, h('span.logo-spark', null, '✦'), h('b', null, 'Wonder'), h('i', null, 'VFX')),
       this.nameEl,
       seg([['2d', '▭', 'Flat'], ['iso', '◆', 'Iso'], ['3d', '🧊', '3D']], (id) => this.setView(id as ViewMode), this.viewBtns),
       h('div.spacer'),
       this.undoBtn, this.redoBtn,
       h('button.btn.fun', { title: tr('Add a random surprise!'), onclick: () => this.surprise() }, h('span', null, '🎲'), h('span.lbl', null, ' ' + tr('Surprise me'))),
+      h('button.btn.fun.remix', { title: tr('Change colors, sizes and speeds a little. Same spell, new feel.'), onclick: () => this.remix() }, h('span', null, '🎛'), h('span.lbl', null, ' ' + tr('Remix'))),
       h('button.btn', { title: tr('Spell book: starter spells to remix'), onclick: () => spellBook((id) => this.loadTemplate(id)) }, h('span', null, '📚'), h('span.lbl', null, ' ' + tr('Spell book'))),
       h('button.btn' + '.toggle', { id: 'mathbtn', title: tr('Show the math behind everything'), onclick: (e: Event) => { this.showMath = !this.showMath; (e.currentTarget as HTMLElement).classList.toggle('on', this.showMath); this.refreshAll(); } }, h('span', null, '🔍'), h('span.lbl', null, ' ' + tr('Show math'))),
       h('button.btn', { title: tr('Share a spell code'), onclick: () => this.shareDialog() }, h('span', null, '🔗'), h('span.lbl', null, ' ' + tr('Share'))),
       h('button.btn.primary', { title: tr('Save as picture, video or file'), onclick: () => this.saveDialog() }, h('span', null, '📸'), h('span.lbl', null, ' ' + tr('Save'))),
-      (window as any).sparkwright?.bridge ? h('button.btn', { title: tr('AI helper: let an AI build with you'), onclick: () => void this.helperDialog() }, h('span', null, '🤖'), h('span.lbl', null, ' ' + tr('Helper'))) : false,
+      (window as any).wondervfx?.bridge ? h('button.btn', { title: tr('AI helper: let an AI build with you'), onclick: () => void this.helperDialog() }, h('span', null, '🤖'), h('span.lbl', null, ' ' + tr('Helper'))) : false,
       this.aiPill,
       this.langPicker(),
     );
@@ -216,6 +218,15 @@ export class App {
     toast(tr('🎲 Surprise! Press Undo if you don’t like it.'));
   }
 
+  /** Same spell, a little different: colors turn, sizes and speeds wobble, the dice roll again. */
+  remix() {
+    if (!this.store.doc.layers.length) { toast(tr('Add something first, then remix it!')); return; }
+    const res = this.store.batch(remixOps(this.store.doc));
+    if (res.some((r) => !r.ok)) { toast(tr('That remix did not work. Try again!')); return; }
+    this.refreshAll();
+    toast(tr('🎛 Remixed! Press Undo to go back.'));
+  }
+
   loadTemplate(id: string) {
     const t = getTemplate(id);
     if (!t) return;
@@ -251,7 +262,7 @@ export class App {
     const paste = h('textarea.code-area', { rows: 3, placeholder: tr('Paste a spell code here (starts with SPARK1.)'), 'aria-label': tr('Paste a spell code') });
     let close = () => {};
     const body = h('div.share', null,
-      h('p', null, tr('Send this magic code to a friend. They can paste it into their Sparkwright to get your spell!')),
+      h('p', null, tr('Send this magic code to a friend. They can paste it into their WonderVFX to get your spell!')),
       area,
       h('button.btn.primary', { onclick: async () => { try { await navigator.clipboard.writeText(code); toast(tr('📋 Copied!')); } catch { area.select(); document.execCommand('copy'); toast(tr('📋 Copied!')); } } }, tr('📋 Copy code')),
       h('hr'),
@@ -268,15 +279,15 @@ export class App {
     close = modal(tr('📸 Save your spell'), h('div.grid.big', null,
       row('🖼', tr('Picture (PNG)'), tr('with the spell hidden inside'), () => void exportPng(this)),
       row('🎬', tr('Video (WebM)'), tr('records one loop'), () => void exportWebm(this)),
-      row('📄', tr('Spell file'), tr('a .sparkwright file'), () => this.downloadFile()),
+      row('📄', tr('Spell file'), tr('a .wondervfx file'), () => this.downloadFile()),
     ));
   }
 
   private async helperDialog() {
-    const api = (window as any).sparkwright.bridge;
+    const api = (window as any).wondervfx.bridge;
     const info = await api.info();
     let st = await api.status();
-    const cfg = JSON.stringify({ mcpServers: { sparkwright: { command: 'node', args: [info.script] } } }, null, 2);
+    const cfg = JSON.stringify({ mcpServers: { wondervfx: { command: 'node', args: [info.script] } } }, null, 2);
     const state = h('p.small');
     const box = h('input.switch', { type: 'checkbox', checked: st.enabled, id: 'helpersw', onchange: async (e: Event) => { st = await api.setEnabled((e.target as HTMLInputElement).checked); paint(); } });
     const paint = () => { state.textContent = st.enabled ? (st.clients ? tr('🟢 A helper is connected.') : tr('🟡 On. Waiting for a helper to connect…')) : tr('⚪ Off. Nothing outside this window can see or change your spell.'); };
@@ -293,7 +304,7 @@ export class App {
 
   private downloadFile() {
     const blob = new Blob([JSON.stringify(this.store.doc, null, 1)], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: (this.store.doc.name || 'spell').replace(/[^\w -]/g, '') + '.sparkwright.json' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: (this.store.doc.name || 'spell').replace(/[^\w -]/g, '') + '.wondervfx.json' });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
@@ -472,12 +483,16 @@ export class App {
       this.diceBox(l, sp.params.filter((p) => p.group === 'dice'), spawnCtx)));
 
     // look
-    const lookSpecs = LAYER_PARAMS.filter((p) => !['x', 'y', 'z', 'turn', 'fillImage'].includes(p.key) && !(p.key === 'thickness' && sh?.group === 'solid'));
+    const lookSpecs = LAYER_PARAMS.filter((p) => !['x', 'y', 'z', 'turn', 'fillImage'].includes(p.key) && p.group !== 'time' && !(p.key === 'thickness' && sh?.group === 'solid'));
     const posSpecs = LAYER_PARAMS.filter((p) => ['x', 'y', 'z', 'turn'].includes(p.key));
     const fillAt = lookSpecs.findIndex((p) => p.key === 'fillScroll') + 1;
     const lookRows = [...this.rows(lookSpecs.slice(0, fillAt), l.params, layerCtx), ...(l.params.fill === 'image' ? [this.pictureBox(l)] : []), ...this.rows(lookSpecs.slice(fillAt), l.params, layerCtx)];
     el.append(h('section.sec', null, h('h3', null, tr('🎨 How it looks')), ...lookRows));
     el.append(h('details.sec', null, h('summary', null, h('h3', null, tr('🧭 Move the whole thing'))), ...this.rows(posSpecs, l.params, layerCtx)));
+
+    const timeSpecs = LAYER_PARAMS.filter((p) => p.group === 'time');
+    const timed = timeSpecs.some((p) => (l.params[p.key] ?? p.default) !== p.default);
+    el.append(h('details.sec', { open: timed }, h('summary', null, h('h3', null, tr('⏱ Timing'))), h('p.small', null, tr('Start later, stop early, or fade. Build a sequence out of layers!')), ...this.rows(timeSpecs, l.params, layerCtx)));
 
     // powers
     const psec = h('section.sec', null, h('h3', null, tr('⚡ Powers')), h('p.small', null, tr('Powers run from top to bottom. Try reordering!')));

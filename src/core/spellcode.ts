@@ -35,7 +35,7 @@ export async function encodeSpell(doc: Doc): Promise<string> {
 
 export async function decodeSpell(code: string): Promise<Doc> {
   const c = code.trim();
-  if (!c.startsWith(PREFIX)) throw new Error('That does not look like a Sparkwright spell code. It should start with SPARK1.');
+  if (!c.startsWith(PREFIX)) throw new Error('That does not look like a WonderVFX spell code. It should start with SPARK1.');
   if (c.length > MAX_CODE) throw new Error('That spell code is too big.');
   let raw: Uint8Array;
   try { raw = fromB64(c.slice(PREFIX.length)); } catch { throw new Error('That spell code has broken letters in it. Did part of it get cut off?'); }

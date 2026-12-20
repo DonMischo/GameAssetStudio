@@ -3,7 +3,7 @@ const { app, BrowserWindow, ipcMain, Menu, shell, session } = require('electron'
 const path = require('node:path');
 const { BridgeServer } = require('./bridge-server.cjs');
 
-const DEV_URL = process.env.SPARKWRIGHT_DEV_URL || '';
+const DEV_URL = process.env.WONDERVFX_DEV_URL || '';
 let win = null;
 let nextId = 1;
 const pending = new Map();
@@ -16,7 +16,7 @@ const bridge = new BridgeServer({
   onStatus: (s) => { if (win && !win.isDestroyed()) win.webContents.send('bridge:status', s); },
   // relay a request from the MCP script to the renderer, wait for its reply
   dispatch: (method, params) => new Promise((resolve, reject) => {
-    if (!win || win.isDestroyed()) return reject(new Error('The Sparkwright window is closed.'));
+    if (!win || win.isDestroyed()) return reject(new Error('The WonderVFX window is closed.'));
     const id = nextId++;
     pending.set(id, { resolve, reject });
     win.webContents.send('bridge:request', { id, method, params });
@@ -39,7 +39,7 @@ ipcMain.handle('bridge:info', () => {
 function createWindow() {
   win = new BrowserWindow({
     width: 1360, height: 860, minWidth: 900, minHeight: 600,
-    backgroundColor: '#0f0b24', title: 'Sparkwright', autoHideMenuBar: true,
+    backgroundColor: '#0f0b24', title: 'WonderVFX', autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true,
@@ -50,7 +50,7 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://') && !(DEV_URL && url.startsWith(DEV_URL))) e.preventDefault(); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.on('closed', () => { win = null; void bridge.disable(); });
-  if (process.env.SPARKWRIGHT_SMOKE) win.webContents.once('did-finish-load', () => void smoke());
+  if (process.env.WONDERVFX_SMOKE) win.webContents.once('did-finish-load', () => void smoke());
 }
 
 // Headless self-test used by CI and by me: boots the real window, checks that
@@ -62,31 +62,31 @@ async function smoke() {
   try {
     await new Promise((r) => setTimeout(r, 2500));
     const probe = await win.webContents.executeJavaScript(`(async () => {
-      const sw = window.__sparkwright; if (!sw) return { err: 'no app' };
+      const sw = window.__wondervfx; if (!sw) return { err: 'no app' };
       const c = document.querySelector('canvas.stage-canvas');
       sw.app.playing = false; sw.app.t = 0.9; sw.app.renderAt(0.9);
       const d = c.toDataURL('image/png');
-      return { layers: sw.app.store.doc.layers.length, canvas: [c.width, c.height], pngLen: d.length, electron: !!window.sparkwright?.isElectron };
+      return { layers: sw.app.store.doc.layers.length, canvas: [c.width, c.height], pngLen: d.length, electron: !!window.wondervfx?.isElectron };
     })()`);
     if (probe.err) return fail(probe.err);
     if (!probe.electron || probe.layers < 1 || probe.pngLen < 4000) return fail('unexpected state ' + JSON.stringify(probe));
     // language chunks must load from file:// under the CSP (setLang silently falls back to English otherwise)
-    await win.webContents.executeJavaScript("localStorage.setItem('sparkwright.lang','fr')");
+    await win.webContents.executeJavaScript("localStorage.setItem('wondervfx.lang','fr')");
     const reloaded = new Promise((r) => win.webContents.once('did-finish-load', r));
     win.webContents.reload();
     await reloaded;
     await new Promise((r) => setTimeout(r, 2500));
     const lang = await win.webContents.executeJavaScript(`({ lang: document.documentElement.lang, tip: document.querySelector('button.fun')?.title, sel: document.querySelector('select.langsel')?.value })`);
     if (lang.lang !== 'fr' || lang.sel !== 'fr' || !lang.tip || lang.tip === 'Add a random surprise!') return fail('French did not load: ' + JSON.stringify(lang));
-    await win.webContents.executeJavaScript("localStorage.removeItem('sparkwright.lang')");
+    await win.webContents.executeJavaScript("localStorage.removeItem('wondervfx.lang')");
     probe.lang = lang;
     // bridge round trip
     const pre = await win.webContents.executeJavaScript(`(async () => {
-      const b = window.sparkwright.bridge;
+      const b = window.wondervfx.bridge;
       const info = await b.info();
       const st = await b.setEnabled(true);
       let clip = 'n/a';
-      try { await navigator.clipboard.writeText('sparkwright'); clip = 'ok'; } catch (e) { clip = String(e); }
+      try { await navigator.clipboard.writeText('wondervfx'); clip = 'ok'; } catch (e) { clip = String(e); }
       return { info, st, clip };
     })()`, true);
     if (!require('node:fs').existsSync(pre.info.script)) return fail('MCP script missing at ' + pre.info.script);
@@ -112,11 +112,11 @@ async function smoke() {
       ws.on('message', (raw) => { const m = JSON.parse(raw.toString()); if (m.id === 2) { clearTimeout(t); resolve(m); } });
     });
     if (!shot.ok || !shot.result.png_base64 || shot.result.png_base64.length < 2000) return fail('screenshot bad');
-    const after = await win.webContents.executeJavaScript('window.__sparkwright.app.store.doc.layers.some(l => l.name === "Smoke heart")');
+    const after = await win.webContents.executeJavaScript('window.__wondervfx.app.store.doc.layers.some(l => l.name === "Smoke heart")');
     if (!after) return fail('AI edit did not land in the document');
     if (errors.length) return fail('console errors: ' + errors.join(' | '));
     ws.close();
-    const off = await win.webContents.executeJavaScript('window.sparkwright.bridge.setEnabled(false)');
+    const off = await win.webContents.executeJavaScript('window.wondervfx.bridge.setEnabled(false)');
     if (off.enabled || require('node:fs').existsSync(path.join(app.getPath('userData'), 'bridge.json'))) return fail('bridge did not switch off cleanly');
     console.log('SMOKE OK ' + JSON.stringify({ ...probe, aiLayerAdded: true, shotBytes: shot.result.png_base64.length, mcpScript: pre.info.script, clipboard: pre.clip }));
     app.exit(0);
@@ -128,7 +128,7 @@ app.whenReady().then(() => {
   const allowed = (perm) => perm === 'clipboard-sanitized-write';
   session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(allowed(perm)));
   session.defaultSession.setPermissionCheckHandler((_wc, perm) => allowed(perm));
-  if (process.env.SPARKWRIGHT_PRINT_USERDATA) { console.log('USERDATA ' + app.getPath('userData')); app.exit(0); return; }
+  if (process.env.WONDERVFX_PRINT_USERDATA) { console.log('USERDATA ' + app.getPath('userData')); app.exit(0); return; }
   Menu.setApplicationMenu(null);
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

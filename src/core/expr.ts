@@ -1,4 +1,4 @@
-// Sparkwright's safe expression language.
+// WonderVFX's safe expression language.
 // Kids (and shared spell codes!) can write formulas like  sin(t*3) * 2 + u
 // We parse them with a real Pratt parser and compile to JS closures — no eval,
 // no new Function, no strings, no loops. Floats only, so it could be compiled

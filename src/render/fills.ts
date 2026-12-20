@@ -37,6 +37,22 @@ function hex(c: string): [number, number, number] {
   const v = parseInt(c.replace('#', ''), 16);
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
 }
+/** Repeating value noise (so a scrolling fill never shows a seam). */
+function tileNoise(x: number, y: number, period: number, seed: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const h = (a: number, b: number) => {
+    let k = (((a % period) + period) % period) * 374761393 + (((b % period) + period) % period) * 668265263 + seed * 1442695041;
+    k = (k ^ (k >>> 13)) * 1274126177; k ^= k >>> 16;
+    return (k >>> 0) / 4294967295;
+  };
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v;
+}
+const clouds = (u: number, v: number, cells: number) => {
+  let s = 0, amp = 0.5, tot = 0, c = cells;
+  for (let o = 0; o < 4; o++) { s += amp * tileNoise(u * c, v * c, c, 7 + o); tot += amp; amp *= 0.5; c *= 2; }
+  return s / tot;
+};
 const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Position 0..1 across the square texture in the gradient's direction. */
@@ -67,11 +83,14 @@ function bakePixels(fill: string, value: ParamValue | undefined, n: number): HTM
         }
         case 'checker': { m = (Math.floor(u * n * 2) + Math.floor(v * n * 2)) % 2 === 0 ? 0 : 1; break; }
         case 'gradient': m = grad ? 1 : v; break;
+        case 'soft': { const dd = Math.min(1, Math.hypot(u - 0.5, v - 0.5) * 2); m = Math.pow(1 - sm(0, 1, dd), 1.4); break; }
+        case 'noise': m = sm(0.3, 0.72, clouds(u, v, Math.max(2, n * 2))); break;
       }
       let r = col[0], g = col[1], b = col[2];
       if (grad) { grad.at(along(u, v, grad.angle), gc); r = gc[0] * 255; g = gc[1] * 255; b = gc[2] * 255; }
       const k = (j * SIZE + i) * 4;
-      d[k] = 255 + (r - 255) * m; d[k + 1] = 255 + (g - 255) * m; d[k + 2] = 255 + (b - 255) * m; d[k + 3] = 255;
+      if (fill === 'soft' || fill === 'noise') { d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = Math.round(m * 255); } // see-through edges
+      else { d[k] = 255 + (r - 255) * m; d[k + 1] = 255 + (g - 255) * m; d[k + 2] = 255 + (b - 255) * m; d[k + 3] = 255; }
     }
   }
   g.putImageData(img, 0, 0);

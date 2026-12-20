@@ -1,9 +1,9 @@
 {
-  "name": "sparkwright",
-  "productName": "Sparkwright",
+  "name": "wondervfx",
+  "productName": "WonderVFX",
   "version": "0.1.0",
   "description": "Weave your own visual effects in 2D, isometric and 3D. Made for curious kids.",
-  "author": "Sparkwright contributors",
+  "author": "WonderVFX contributors",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -26,8 +26,8 @@
     "i18n:extract": "node scripts/i18n-extract.mjs"
   },
   "build": {
-    "appId": "dev.sparkwright.app",
-    "productName": "Sparkwright",
+    "appId": "dev.wondervfx.app",
+    "productName": "WonderVFX",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -75,7 +75,7 @@
       ],
       "category": "Graphics",
       "icon": "build/icon.png",
-      "maintainer": "Sparkwright contributors",
+      "maintainer": "WonderVFX contributors",
       "artifactName": "${productName}-${version}-linux-${arch}.${ext}"
     },
     "publish": null,

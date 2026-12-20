@@ -22,7 +22,7 @@ export interface ParamSpec {
   /** only show when another param has one of these values */
   showIf?: { key: string; in: string[] };
   /** UI group; 'dice' params are tucked into a collapsible 🎲 section */
-  group?: 'dice';
+  group?: 'dice' | 'time';
   /** color params only: may also hold a gradient. 'layer' = spread over copies / time, 'fill' = across the shape */
   gradient?: 'layer' | 'fill';
 }
@@ -107,11 +107,12 @@ export const LAYER_PARAMS: ParamSpec[] = [
   select('fill', 'Fill', 'solid', [
     ['solid', '🟨 Plain'], ['stripes', '🍬 Stripes'], ['dots', '⚫ Dots'], ['checker', '🏁 Checks'],
     ['gradient', '🌈 Fade'], ['shape', '🔷 Shapes'], ['image', '🖼 Picture'],
+    ['soft', '🫧 Soft glow'], ['noise', '☁ Clouds'],
   ], { hint: 'Fill the shape with a pattern, other shapes, or your own picture', showIf: { key: 'look', in: ['glow', 'flat', 'solid', 'toon'] } }),
-  color('fillColor', 'Fill color', '#ff3d6e', { gradient: 'fill', showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'gradient', 'shape'] } }),
+  color('fillColor', 'Fill color', '#ff3d6e', { gradient: 'fill', showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'gradient', 'shape', 'soft', 'noise'] } }),
   select('fillShape', 'Fill with', 'star', FILL_SHAPES.map((s) => [s, s] as [string, string]), { showIf: { key: 'fill', in: ['shape'] } }),
-  int('fillCount', 'How many tiles', 4, 1, 16, { showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'shape'] } }),
-  num('fillScroll', 'Slide the fill', 0, -2, 2, 0.01, { hint: 'laps per second', showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'shape', 'image', 'gradient'] } }),
+  int('fillCount', 'How many tiles', 4, 1, 16, { showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'shape', 'noise'] } }),
+  num('fillScroll', 'Slide the fill', 0, -2, 2, 0.01, { hint: 'laps per second', showIf: { key: 'fill', in: ['stripes', 'dots', 'checker', 'shape', 'image', 'gradient', 'noise'] } }),
   text('fillImage', 'Picture', '', { showIf: { key: 'fill', in: ['image'] } }),
   num('thickness', 'Thickness', 0.0, 0, 1, 0.01, { anim: false, hint: '0 is flat like paper' }),
   bool('face', 'Always face the camera', true),
@@ -119,6 +120,9 @@ export const LAYER_PARAMS: ParamSpec[] = [
   num('y', 'Move up / down', 0, -10, 10, 0.01),
   num('z', 'Move near / far', 0, -10, 10, 0.01),
   num('turn', 'Turn', 0, -360, 360, 1, { unit: '°' }),
+  num('startAt', 'Starts at', 0, 0, 30, 0.05, { anim: false, unit: 's', group: 'time', hint: 'Seconds after the spell begins' }),
+  num('lasts', 'Lasts', 0, 0, 30, 0.05, { anim: false, unit: 's', group: 'time', hint: '0 = until the end' }),
+  num('soften', 'Fade in & out', 0, 0, 3, 0.05, { anim: false, unit: 's', group: 'time', hint: 'Seconds to appear and to disappear' }),
 ];
 
 export function shapeParams(shape: string): ParamSpec[] {
@@ -159,6 +163,12 @@ addSpawn({ id: 'sphere', name: 'Ball', icon: '🌐', desc: 'Copies spread over a
 const STRANDS = int('strands', 'Strands', 2, 1, 6, { hint: 'How many ribbons twist together' });
 addSpawn({ id: 'helix', name: 'Helix', icon: '🧬', desc: 'A spring in 3D. Try 2 strands for DNA!', params: [int('count', 'How many', 120, 4, 1500), num('radius', 'Radius', 1.5, 0.05, 10), num('height', 'Height', 5, 0.1, 16), num('turns', 'Turns', 3, 0.25, 16), STRANDS, ...DICE] });
 addSpawn({ id: 'tornado', name: 'Tornado', icon: '🌪', desc: 'A funnel: narrow at the bottom, wide on top.', params: [int('count', 'How many', 400, 4, 1500), num('radius', 'Radius at the top', 2.6, 0.1, 10), num('height', 'Height', 5, 0.1, 16), num('turns', 'Turns', 5, 0.25, 16), num('tip', 'Narrow at the bottom', 0.1, 0, 1, 0.01, { anim: false }), int('strands', 'Strands', 4, 1, 6, { hint: 'How many ribbons twist together' }), ...DICE] });
+addSpawn({ id: 'trail', name: 'Trail', icon: '☄️', desc: 'A tail that follows the head through time. Great for slashes and comets.', params: [
+  int('count', 'How many', 40, 4, 400),
+  num('length', 'Tail length', 0.6, 0.05, 4, 0.01, { unit: 's', anim: false, hint: 'How many seconds of the path the tail shows' }),
+  num('taper', 'Thin out', 0.8, 0, 1, 0.01, { anim: false, hint: 'The tail gets smaller toward the end' }),
+  num('fade', 'Fade out', 0.8, 0, 1, 0.01, { anim: false, hint: 'The tail gets fainter toward the end' }),
+] });
 addSpawn({ id: 'spiral', name: 'Spiral', icon: '🌀', desc: 'A growing spiral.', params: [int('count', 'How many', 80, 4, 800), num('radius', 'Radius', 3, 0.1, 12), num('turns', 'Turns', 3, 0.25, 12), PLANE, ...DICE] });
 addSpawn({ id: 'burst', name: 'Burst', icon: '💥', desc: 'Everything shoots out at once.', emitter: true, params: emitterParams(1, 40) });
 addSpawn({ id: 'stream', name: 'Stream', icon: '🌊', desc: 'A steady flow of particles.', emitter: true, params: emitterParams(0, 60) });
@@ -172,6 +182,9 @@ function emitterParams(burst: number, count: number): ParamSpec[] {
     num('angle', 'Aim', 90, -180, 180, 1, { unit: '°', anim: false, hint: '90 is straight up' }),
     num('gravity', 'Gravity', 2, -10, 20, 0.05, { anim: false }),
     num('drag', 'Air drag', 0.4, 0, 8, 0.05, { anim: false }),
+    num('wind', 'Wind', 0, -10, 10, 0.05, { anim: false, hint: 'Pushes sideways. Negative is left' }),
+    num('bounce', 'Floor bounce', 0, 0, 0.95, 0.01, { anim: false, hint: '0 = no floor. Higher bounces higher' }),
+    num('floorY', 'Floor height', -2, -8, 8, 0.05, { anim: false, hint: 'Where the floor is (when bounce is on)' }),
     num('wild', 'Wildness', 0.5, 0, 1, 0.01, { anim: false, hint: 'How different each particle is' }),
     num('area', 'Start area', 0, 0, 5, 0.05, { anim: false }),
   ];

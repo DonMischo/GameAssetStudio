@@ -1,5 +1,5 @@
 // Put a spell inside a PNG (tEXt chunk) so the picture IS the file:
-// share the thumbnail, anyone can drop it on Sparkwright and get the spell back.
+// share the thumbnail, anyone can drop it on WonderVFX and get the spell back.
 
 const SIG = [137, 80, 78, 71, 13, 10, 26, 10];
 let table: Uint32Array | null = null;

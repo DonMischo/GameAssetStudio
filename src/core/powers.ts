@@ -11,6 +11,7 @@ import type { Pack } from './types';
 const TAU = Math.PI * 2;
 const D2R = Math.PI / 180;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const smooth = (x: number) => x * x * (3 - 2 * x);
 const fract = (x: number) => x - Math.floor(x);
 
 export interface St {
@@ -181,6 +182,24 @@ add({
   },
 });
 add({
+  id: 'turbulence', name: 'Turbulence', icon: '💨', group: 'move',
+  desc: 'Neighbours move together in drifting eddies, like smoke and flames. Different from Wiggle, where every copy is on its own.',
+  params: [
+    num('amount', 'How much', 0.6, 0, 4, 0.01),
+    num('size', 'Size of the eddies', 1.5, 0.2, 8, 0.05, { hint: 'Big numbers make big, slow swirls' }),
+    num('speed', 'Speed', 0.6, 0, 4, 0.01),
+    select('axes', 'Pushes', 'xyz', [['xyz', 'Every way'], ['xy', 'Left/right and up/down'], ['xz', 'Along the floor'], ['y', 'Up and down only']]),
+  ],
+  apply(st, rt, env) {
+    const a = rt.n('amount', env), f = 1 / Math.max(0.05, rt.n('size', env)), tt = env.t * rt.n('speed', env), ax = rt.s('axes');
+    const x = st.x * f, y = st.y * f, z = st.z * f;
+    const field = (o: number) => noise3(x + o, y + o * 0.7, z + tt) + 0.5 * noise3(x * 2 + o + 9.1, y * 2 + o, z * 2 + tt * 1.7);
+    if (ax !== 'y') st.x += a * field(11.3);
+    if (ax !== 'xz') st.y += a * field(47.7);
+    if (ax === 'xyz' || ax === 'xz') st.z += a * field(83.1);
+  },
+});
+add({
   id: 'aim', name: 'Lean outward', icon: '🧭', group: 'move',
   desc: 'Point every copy away from the middle, like crystals bursting out of the ground. Put it first in the list.',
   params: [
@@ -321,6 +340,28 @@ add({
   apply(st, rt, env) {
     st.sx *= rt.n('x', env); st.sz *= rt.n('z', env);
     st.sy *= rt.n('y', env) * Math.max(0.05, 1 + rt.n('vary', env) * (env.r1 * 2 - 1));
+  },
+});
+add({
+  id: 'shockwave', name: 'Shockwave', icon: '💥', group: 'look',
+  desc: 'Grow big and fade away once, like a ring of force. Try it on a Ring, Disc or Dome.',
+  params: [
+    num('from', 'Start size', 0.1, 0, 10, 0.01), num('to', 'End size', 3, 0, 20, 0.01),
+    num('duration', 'Takes', 1.2, 0.1, 10, 0.05, { anim: false, unit: 's' }),
+    select('ease', 'Feel', 'out', EASE),
+    num('fade', 'Fade away', 0.8, 0, 1, 0.01, { hint: 'How much of the end is spent fading' }),
+    num('repeat', 'Again every', 0, 0, 20, 0.05, { anim: false, unit: 's', hint: '0 = only once' }),
+  ],
+  apply(st, rt, env) {
+    const rep = rt.n('repeat', env), dur = Math.max(0.05, rt.n('duration', env));
+    let tt = env.t;
+    if (rep > 0.05) tt = ((tt % rep) + rep) % rep;
+    const p = clamp01(tt / dur);
+    const k = rt.n('from', env) + (rt.n('to', env) - rt.n('from', env)) * ease(rt.s('ease'), p);
+    st.sx *= k; st.sy *= k; st.sz *= k;
+    const f = rt.n('fade', env);
+    if (f > 0.001) st.a *= 1 - smooth(clamp01((p - (1 - f)) / f));
+    if (rep <= 0.05 && tt > dur) st.a = 0;
   },
 });
 add({
