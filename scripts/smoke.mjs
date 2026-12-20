@@ -11,7 +11,8 @@ const exe = process.argv[2] || require('electron');
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'wondervfx-smoke-'));
 const args = process.argv[2] ? [] : ['.'];
 args.push(`--user-data-dir=${userData}`);
-if (process.platform === 'linux') args.push('--no-sandbox');
+// CI machines have no GPU: use software WebGL there (this only affects the test run)
+if (process.platform === 'linux') args.push('--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist');
 
 const p = spawn(exe, args, { env: { ...process.env, WONDERVFX_SMOKE: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let out = '';

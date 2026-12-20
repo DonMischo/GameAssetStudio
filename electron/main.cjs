@@ -50,15 +50,18 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://') && !(DEV_URL && url.startsWith(DEV_URL))) e.preventDefault(); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.on('closed', () => { win = null; void bridge.disable(); });
-  if (process.env.WONDERVFX_SMOKE) win.webContents.once('did-finish-load', () => void smoke());
+  if (process.env.WONDERVFX_SMOKE) {
+    win.webContents.on('console-message', (_e, level, msg) => { if (level >= 2) smokeLog.push(msg); if (level >= 3) smokeErrors.push(msg); });
+    win.webContents.once('did-finish-load', () => void smoke());
+  }
 }
 
 // Headless self-test used by CI and by me: boots the real window, checks that
 // something is drawn, and does a full AI-bridge round trip through preload + IPC.
+const smokeLog = [], smokeErrors = [];
 async function smoke() {
-  const fail = (m) => { console.error('SMOKE FAIL: ' + m); app.exit(1); };
-  const errors = [];
-  win.webContents.on('console-message', (_e, level, msg) => { if (level >= 3) errors.push(msg); });
+  const fail = (m) => { console.error('SMOKE FAIL: ' + m + (smokeLog.length ? ' | renderer said: ' + smokeLog.slice(0, 5).join(' // ').slice(0, 900) : '')); app.exit(1); };
+  const errors = smokeErrors;
   try {
     await new Promise((r) => setTimeout(r, 2500));
     const probe = await win.webContents.executeJavaScript(`(async () => {
