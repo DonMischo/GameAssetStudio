@@ -185,7 +185,7 @@ export default function ImportDialog({ datei, projektPalette, passend, schliesse
                 <input type="checkbox" checked={o.lochFolge} onChange={e => setze({ lochFolge: e.target.checked })} /> {" "}{tr("eingeschlossene Flächen über die Folge")}</label>}
               {regler(tr("Löcher ab"), o.lochGroesse, v => setze({ lochGroesse: v }), 0, 400, tr("eingeschlossene Flächen in Hintergrundfarbe ab so vielen Pixeln (im Original) entfernen; 0 = aus. Klein lassen schützt Augen und Lichter."))}
             </>}
-            {regler("Deckkraft-Schwelle", o.alphaSchwelle, v => setze({ alphaSchwelle: v }), 1, 255, tr("halbdurchsichtige Pixel darunter werden durchsichtig, darüber deckend"))}
+            {regler(tr("Deckkraft-Schwelle"), o.alphaSchwelle, v => setze({ alphaSchwelle: v }), 1, 255, tr("halbdurchsichtige Pixel darunter werden durchsichtig, darüber deckend"))}
           </fieldset>
 
           <fieldset className="flex flex-col gap-2 border-t border-line pt-2">

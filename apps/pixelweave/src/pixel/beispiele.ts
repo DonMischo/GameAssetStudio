@@ -163,5 +163,5 @@ export const BEISPIELE: { id: string; name: string; text: string; bauen: () => P
   { id: "wolpertinger", name: tr("Wolpertinger"), text: tr("Aus einem 4×4-Tilesheet aufbereitet: Tags »huepfen«, »sitzen«, »fliegen«, »ruhen« mit eigener Dauer je Bild und Sprungbogen. Bild 1 steht auf allen vieren: 🦴 Gelenke hat dafür schon den Vierbeiner (Vorlage Hase) eingestellt — Hoppeln, Grasen und Schwanz wedeln erzeugen neue Bilder. Läuft auch in der Ruhe-Safari (Fantasie, Pixel-Stil)."), bauen: wolpertinger },
   { id: "schleim", name: tr("Schleim"), text: tr("Zwei Ebenen (Figur und halbdurchsichtiger Schatten), Tags »stehen« und »hüpfen«, Umriss als Modifier."), bauen: schleim },
   { id: "feuer", name: tr("Lagerfeuer"), text: tr("Farbzyklus: Rot, Orange und Gelb wandern im Kreis — die Flamme flackert, ohne dass ein Pixel sich bewegt."), bauen: feuer },
-  { id: "wasser", name: "Wasser-Kachel", text: tr("Nahtlose 16×16-Kachel (Kachel 3×3 in der Vorschau), die per Verschieben mit Umlauf strömt."), bauen: wasser },
+  { id: "wasser", name: tr("Wasser-Kachel"), text: tr("Nahtlose 16×16-Kachel (Kachel 3×3 in der Vorschau), die per Verschieben mit Umlauf strömt."), bauen: wasser },
 ];

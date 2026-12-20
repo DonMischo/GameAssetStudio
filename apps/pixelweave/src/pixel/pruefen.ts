@@ -20,7 +20,7 @@ export function pruefen(z: Uint8Array, w: number, h: number, palette: string[]):
   dazu("waisen", tr("Einzelne Pixel"), tr("Pixel ohne Nachbarn in derselben Farbe wirken wie Rauschen. Gewollte Glanzlichter dürfen bleiben, sonst entfernen oder an eine Fläche anschließen."), waisen(z, w, h));
   dazu("treppen", tr("Unruhige Treppen (Jaggies)"), tr("Die Stufen einer Linie wechseln ihre Länge sprunghaft (z. B. 1-2-1-3). Gerade Linien haben gleich lange Stufen (2-2-2 oder 2-1-2-1), Kurven werden gleichmäßig länger oder kürzer (3-2-1)."), treppen(z, w, h));
   dazu("banding", tr("Farbbänder (Banding)"), tr("Eine Farbe liegt als 1 Pixel breites Band genau zwischen zwei anderen und folgt deren Kante. Das betont die Pixelstufen; die Übergänge versetzen oder das Band unterbrechen."), banding(z, w, h));
-  dazu("kissen", "Kissen-Schattierung", tr("Die Schattierung folgt dem Umriss: hell in der Mitte, zu allen Rändern dunkler. So wirkt die Figur aufgeblasen. Besser eine Lichtquelle wählen (z. B. oben links) und nur die abgewandte Seite abdunkeln."), kissen(z, w, h, palette));
+  dazu("kissen", tr("Kissen-Schattierung"), tr("Die Schattierung folgt dem Umriss: hell in der Mitte, zu allen Rändern dunkler. So wirkt die Figur aufgeblasen. Besser eine Lichtquelle wählen (z. B. oben links) und nur die abgewandte Seite abdunkeln."), kissen(z, w, h, palette));
   const ae = aehnlich(z, palette);
   if (ae.paare.length) dazu("aehnlich", tr("Sehr ähnliche Farben"), tr("Kaum zu unterscheiden: {0}. Eine davon reicht meist — weniger Farben wirken klarer.", ae.paare.map(([a, b]) => `${palette[a - 1]} und ${palette[b - 1]}`).join(", ")), ae.pixel);
   return aus;

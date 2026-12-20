@@ -9,6 +9,7 @@
  *   return <>{…}{dlg.element}</>;
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { tr } from "@/i18n";
 
 export function Fenster({ titel, children, schliessen, breite = "max-w-md" }: {
   titel: ReactNode; children: ReactNode; schliessen: () => void; breite?: string;
@@ -55,7 +56,7 @@ function Frage({ a }: { a: Anfrage }) {
         </form>
       ) : null}
       <div className="flex justify-end gap-2">
-        {a.abbrechen !== false && <button className="btn-secondary" onClick={() => a.fertig(null)}>{a.abbrechen ?? "Abbrechen"}</button>}
+        {a.abbrechen !== false && <button className="btn-secondary" onClick={() => a.fertig(null)}>{a.abbrechen ?? tr("Abbrechen")}</button>}
         <button data-ok className={a.gefahr ? "btn-danger" : "btn-primary"} onClick={ok}>{a.ok ?? "OK"}</button>
       </div>
     </Fenster>
@@ -74,7 +75,7 @@ export function useDialog() {
   const eingabe = useCallback((titel: string, label: string, wert = "", text?: ReactNode) =>
     frage({ titel, text, felder: [{ id: "v", label, wert }] }).then(r => (r ? r.v.trim() || null : null)), [frage]);
   const groesse = useCallback((titel: string, w: number, h: number, text?: ReactNode, max = 256) =>
-    frage({ titel, text, felder: [{ id: "w", label: "Breite", wert: w, zahl: true, min: 1, max }, { id: "h", label: "Höhe", wert: h, zahl: true, min: 1, max }] })
+    frage({ titel, text, felder: [{ id: "w", label: tr("Breite"), wert: w, zahl: true, min: 1, max }, { id: "h", label: tr("Höhe"), wert: h, zahl: true, min: 1, max }] })
       .then(r => (r ? [ganz(r.w, 1, max, w), ganz(r.h, 1, max, h)] as [number, number] : null)), [frage]);
   const hinweis = useCallback((titel: string, text?: ReactNode) => frage({ titel, text, abbrechen: false }).then(() => undefined), [frage]);
   return { element: a ? <Frage key={a.titel} a={a} /> : null, frage, bestaetigen, eingabe, groesse, hinweis };

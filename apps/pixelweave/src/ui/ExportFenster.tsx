@@ -38,7 +38,7 @@ export function ExportFenster({ p, name, bild, melde, schliessen }: { p: Projekt
       herunterladen(`${n}-sheet${x}.png`, s.png);
       herunterladen(`${n}-sheet${x}.json`, new Blob([s.json], { type: "application/json" }));
     } else herunterladen(`${n}.ttpixel.json`, new Blob([JSON.stringify(zuDaten(p))], { type: "application/json" }));
-    melde?.(`»${name}« exportiert: ${{ png: "PNG", gif: "GIF", sheet: "Sprite-Sheet", scratch: "Scratch-Figur", json: tr("Projektdatei") }[art]}${art !== "json" && z > 1 ? ` ×${z}` : ""}`);
+    melde?.(`»${name}« exportiert: ${{ png: "PNG", gif: "GIF", sheet: tr("Sprite-Sheet"), scratch: tr("Scratch-Figur"), json: tr("Projektdatei") }[art]}${art !== "json" && z > 1 ? ` ×${z}` : ""}`);
     schliessen();
   };
   const knopf = (a: Art, text: string, titel: string) => <button className={`chip ${art === a ? "chip-on" : ""}`} title={titel} onClick={() => { setArt(a); if (a === "scratch") setZoom(Math.max(1, Math.round(64 / Math.max(p.breite, p.hoehe)))); }}>{text}</button>;

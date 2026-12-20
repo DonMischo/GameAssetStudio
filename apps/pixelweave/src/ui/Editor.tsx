@@ -2160,7 +2160,7 @@ function exportEintraege(p: Projekt, name: string, bild: number, melde?: (text: 
       herunterladen(`${n}-sheet.png`, s.png);
       herunterladen(`${n}-sheet.json`, new Blob([s.json], { type: "application/json" }));
     }),
-    e("Projektdatei (.json)", () => herunterladen(`${n}.ttpixel.json`, new Blob([JSON.stringify(zuDaten(p))], { type: "application/json" }))),
+    e(tr("Projektdatei (.json)"), () => herunterladen(`${n}.ttpixel.json`, new Blob([JSON.stringify(zuDaten(p))], { type: "application/json" }))),
   ];
 }
 

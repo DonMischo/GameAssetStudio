@@ -4,6 +4,7 @@
  * für die Seitenleiste. Ein offenes Menü wechselt beim Überfahren zum Nachbarn, Esc oder ein Klick daneben schließt.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { tr } from "@/i18n";
 
 export type Eintrag =
   | { text: string; tun: () => void; taste?: string; aus?: boolean; an?: boolean; titel?: string }
@@ -39,7 +40,7 @@ export function Menueleiste({ menues }: { menues: Menue[] }) {
                     onClick={() => { setOffen(null); e.tun(); }}>
                     <span className="w-4 text-center text-xs">{e.an ? "✓" : ""}</span>
                     <span className="flex-1 whitespace-nowrap">{e.text}</span>
-                    {e.taste && <span className="text-xs text-muted pl-4">{e.taste}</span>}
+                    {e.taste && <span className="text-xs text-muted pl-4">{e.taste.replace(/^Strg/, tr("Strg"))}</span>}
                   </button>
                 ))}
             </div>
