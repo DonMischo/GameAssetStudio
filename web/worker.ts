@@ -2,7 +2,7 @@
 // so what you hear in the browser is byte-for-byte what they write to disk.
 
 import {
-  autoBalance, composeSong, getPatch, makeSfx, mixReport, renderPatch, renderSfx, renderSong,
+  autoBalance, composeSong, detectPitch, getPatch, makeSfx, mixReport, renderPatch, renderSfx, renderSong, renderTone,
   type ComposeOpts, type Patch, type SfxDef, type SfxKind, type Song, type Stereo,
 } from '../src/core';
 
@@ -26,6 +26,12 @@ ctx.onmessage = (e) => {
       case 'sfx': {
         const def: SfxDef = p.def ?? makeSfx(p.kind as SfxKind, p.seed, { pitch: p.pitch, length: p.length });
         reply(id, { def }, renderSfx(def, { seed: p.seed, sr: p.sr }));
+        break;
+      }
+      case 'tone': {
+        const st = renderTone(p.def, { sr: p.sr });
+        const one = p.def.tones.length === 1 && !p.def.tones[0].hz2 && !p.def.tones[0].beat;
+        reply(id, { measured: one ? detectPitch(st.l.subarray(0, 16384), st.sr, 10, 4000) : 0 }, st);
         break;
       }
       case 'compose': {

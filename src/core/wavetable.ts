@@ -64,6 +64,11 @@ const DEFS: Record<string, HarmFn> = {
   noisy_digital: rndHarm(99, 0.6, 0.7),
   metallic: (h) => (h % 5 === 0 || h % 7 === 0 ? 1 / Math.sqrt(h) : 0.12 / h),
   sub: (h) => (h === 1 ? 1 : h === 2 ? 0.15 : 0),
+  // dubstep and sound-design tables
+  growl: vowel(55, [350, 800, 1700, 3100]),
+  scream: (h) => (h % 2 ? 1 : 0.35) / Math.pow(h, 0.3) * (h > 40 ? 0.3 : 1),
+  hoover: (h) => ((h % 2 === 0 ? -1 : 1) / h) * (1 + 0.9 * Math.cos(h * 0.5)),
+  wub: (h) => (h <= 6 ? 1 / Math.pow(h, 0.6) : 0.5 / h),
 };
 
 export const WAVE_NAMES = Object.keys(DEFS);

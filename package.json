@@ -43,7 +43,8 @@
     "electron": "npm run build && electron .",
     "electron:smoke": "npm run build && node tools/electron-smoke.mjs",
     "dist:dir": "npm run build && electron-builder --dir",
-    "dist": "npm run build && electron-builder"
+    "dist": "npm run build && electron-builder",
+    "derelict": "node --import tsx tools/derelict.ts"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",

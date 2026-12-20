@@ -124,6 +124,7 @@ function renderFm(p: Patch, c: Ctx): Float32Array {
   let pc = 0, pm1 = 0, pm2 = 0, prev = 0;
   const sus = f.sustain ?? 0;
   const fb = f.feedback ?? 0;
+  const idxLfo = lfoArray(p, 'fm', c.n, c.sr);
   for (let i = 0; i < c.n; i++) {
     const t = i / c.sr;
     const fr = c.freq * (c.pm ? c.pm[i] : 1);
@@ -133,7 +134,7 @@ function renderFm(p: Patch, c: Ctx): Float32Array {
     if (pc >= 1) pc -= 1;
     if (pm1 >= 1) pm1 -= 1;
     if (pm2 >= 1) pm2 -= 1;
-    const idx = f.indexDecay ? f.index * (sus + (1 - sus) * Math.exp(-t / f.indexDecay)) : f.index;
+    const idx = (f.indexDecay ? f.index * (sus + (1 - sus) * Math.exp(-t / f.indexDecay)) : f.index) * (idxLfo ? Math.max(0, 1 + idxLfo[i]) : 1);
     const m2 = f.index2 ? f.index2 * Math.sin(TAU * pm2) : 0;
     const mod = Math.sin(TAU * pm1 + m2 + fb * prev);
     prev = mod;

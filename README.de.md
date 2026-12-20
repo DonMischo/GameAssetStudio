@@ -9,10 +9,11 @@ Klänge aus dem Nichts. Instrumente, Spieleffekte und ganze Stücke werden aus M
 
 | | |
 |---|---|
-| **Klangbank** | 1547 benannte Patches: Leads, Bässe, Pads, Arpeggios, FM-Keys und Glocken, gezupfte Saiten (Karplus-Strong), Orgeln, Schlagstäbe und Glocken, Vokale und Chöre, Streicher-/Blech-/Holzbläsersätze, über 240 Drumsounds, Rauschtexturen |
-| **Wavetables** | 30 Single-Cycle-Tabellen mit **je 1024 Samples**, pro Oktave eine bandbegrenzte Tabelle (kein Aliasing); eigene Tabellen wie `h:1,0.5,0.25` und `mix:saw,square,0.3` |
-| **Komponist** | Stile Synthwave, Cyberpunk, Techno, Ambient, Orchester und Endgegner; Akkorde, Bass, Drums, Arpeggios, Melodien; automatisch ausbalancierter Mix; nahtlose Loops |
-| **Spieleffekte** | 33 Effektarten (Laser, Explosion, Pickup, Schild, Glitch, Regen …), aus einem Seed erzeugt; dazu ein vollständiges Beispielpaket für ein Spiel |
+| **Klangbank** | 2114 benannte Patches: Leads, Bässe, Pads, Arpeggios, FM-Keys und Glocken, gezupfte Saiten (Karplus-Strong), Orgeln, Schlagstäbe und Glocken, Vokale und Chöre, Streicher-/Blech-/Holzbläsersätze, über 240 Drumsounds, Rauschtexturen, Dubstep-Wobbles, Growls und Reese-Bässe, Sub-Töne, filmische Braams, Industrie- und Servo-Sounds |
+| **Wavetables** | 34 Single-Cycle-Tabellen mit **je 1024 Samples**, pro Oktave eine bandbegrenzte Tabelle (kein Aliasing); eigene Tabellen wie `h:1,0.5,0.25` und `mix:saw,square,0.3` |
+| **Komponist** | Stile Synthwave, Cyberpunk, Techno, Ambient, Orchester, Endgegner und Dubstep (tempogekoppelter Wobble-Bass, Half-Time-Drums); Akkorde, Bass, Drums, Arpeggios, Melodien; automatisch ausbalancierter Mix; nahtlose Loops |
+| **Spieleffekte** | 54 Effektarten (Laser, Explosion, Schild, Glitch, Regen, Roboter-Verwandlungen, Kaiju-Gebrüll, Braams, Reaktorbrummen, Schleuse, Sonar-Pings …), aus einem Seed erzeugt; dazu ein vollständiges Beispielpaket für ein Spiel |
+| **Tongenerator** | exakte Frequenzen: `tone 40`, Akkorde, Gleiten, Schwebungen, Sättigung, damit ein 40-Hz-Sub auch auf kleinen Lautsprechern hörbar wird, nahtlose Loops |
 | **MCP-Server** | lässt einen Assistenten Klänge entwerfen, komponieren, rendern und das Ergebnis *messen* |
 | **Web-Oberfläche** | Klangbrowser mit Klaviatur, Wavetable-Ansicht, Effekt-Generator, Komponist mit Piano-Roll und Mixer; Sprachwahl für Englisch, Deutsch, Französisch, Spanisch, Italienisch und Schwedisch |
 
@@ -28,12 +29,12 @@ Alles ist deterministisch: Dasselbe JSON ergibt im CLI, im MCP-Server und im Bro
 npm install
 npm run dev          # Web-Oberfläche unter http://127.0.0.1:5273
 npm run electron     # UI bauen und in der Desktop-Hülle öffnen
-npm test             # 21 Tests, darunter ein echter MCP-Durchlauf
+npm test             # 25 Tests, darunter ein echter MCP-Durchlauf
 npx tsx src/cli.ts compose synthwave --bars 16 --seed 7 --json synth.json
 npm run dist         # Installer für dein Betriebssystem nach release/
 ```
 
-CLI (`npm run cli -- <Befehl>`): `note`, `sfx`, `compose`, `song`, `analyze`, `list`, `game`. Die Ausgabe landet in `out/`.
+CLI (`npm run cli -- <Befehl>`): `note`, `sfx`, `tone`, `compose`, `song`, `analyze`, `list`, `game`. Die Ausgabe landet in `out/`.
 
 ## MCP-Server
 
@@ -48,7 +49,7 @@ CLI (`npm run cli -- <Befehl>`): `note`, `sfx`, `compose`, `song`, `analyze`, `l
 Mit Claude Code: `claude mcp add synthforge --scope user --env SYNTHFORGE_OUT=/path/to/synthforge/out -- npx tsx /path/to/synthforge/src/mcp/server.ts`.
 Unter Windows als Befehl `cmd /c npx tsx C:/Pfad/zu/synthforge/src/mcp/server.ts` verwenden (Git Bash schreibt ein nacktes `/c` um; dort `MSYS_NO_PATHCONV=1` setzen).
 
-Werkzeuge: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `render_sfx`, `compose_song`,
+Werkzeuge: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `make_tone`, `render_sfx`, `compose_song`,
 `render_song`, `mix_report`, `analyze_audio`, `render_nexus_pack`.
 
 Dateien landen in `out/` (änderbar mit `SYNTHFORGE_OUT`); Pfade außerhalb werden abgelehnt, außer `SYNTHFORGE_ALLOW_ABS=1` ist gesetzt. Ein Assistent kann nicht hören, deshalb liefert jedes Rendern Messwerte: Spitze, RMS, erkannte Tonhöhe, Spektralschwerpunkt, Bandenergie und im `mix_report` die Lautheit pro Spur.

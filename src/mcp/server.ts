@@ -10,6 +10,7 @@ import { analyze } from '../core/analyze';
 import { BANK, FAMILIES, getPatch, listPatches } from '../core/bank';
 import { STYLES, SCALES, composeSong } from '../core/compose';
 import { SFX_KINDS, makeSfx, renderSfx } from '../core/sfx';
+import { TONE_WAVES, renderTone } from '../core/tone';
 import { autoBalance, mixReport, renderPatch, renderSong, songSeconds } from '../core/song';
 import type { Patch, SfxDef, Song, Stereo } from '../core/types';
 import { NEXUS_MUSIC, NEXUS_SFX, nexusSfxDef, nexusSong } from '../game/nexus';
@@ -124,6 +125,35 @@ server.registerTool(
     const st = renderSfx(def, { sr: a.sample_rate, seed: a.seed });
     const info = save(st, a.out, `sfx_${a.kind}_${a.seed ?? 1}.wav`, a.mono);
     return { ...info, definition: def };
+  }),
+);
+
+server.registerTool(
+  'make_tone',
+  {
+    title: 'Generate a tone at an exact frequency',
+    description: 'Renders one or more fixed frequencies in Hz (for example 40 Hz for a sub layer or reactor hum). Optional glide to a second frequency, beating pair (slow pulsing), saturation (adds harmonics so very low tones can be heard on small speakers) and seamless looping. The reported pitch is measured from the rendered audio.',
+    inputSchema: {
+      tones: z.array(z.object({
+        hz: z.number().min(1).max(20000),
+        wave: z.enum(TONE_WAVES).optional().describe('default sine'),
+        level: z.number().min(0).max(2).optional(),
+        hz2: z.number().min(1).max(20000).optional().describe('glide to this frequency over the whole tone'),
+        beat: z.number().min(0.05).max(40).optional().describe('add a copy this many Hz higher: the pair beats at that rate'),
+      })).min(1).max(16),
+      duration: z.number().min(0.05).max(600).optional().describe('seconds, default 5'),
+      saturation: z.number().min(0).max(1).optional(),
+      loop: z.boolean().optional(),
+      am_rate: z.number().min(0.01).max(40).optional().describe('slow amplitude swell in Hz'),
+      am_depth: z.number().min(0).max(1).optional(),
+      mono: z.boolean().optional(),
+      sample_rate: sr,
+      out: outName,
+    },
+  },
+  guard((a: { tones: { hz: number; wave?: string; level?: number; hz2?: number; beat?: number }[]; duration?: number; saturation?: number; loop?: boolean; am_rate?: number; am_depth?: number; mono?: boolean; sample_rate?: number; out?: string }) => {
+    const st = renderTone({ tones: a.tones, dur: a.duration, sat: a.saturation, loop: a.loop, am: a.am_rate ? { rate: a.am_rate, depth: a.am_depth ?? 0.5 } : undefined }, { sr: a.sample_rate });
+    return save(st, a.out, `tone_${a.tones.map((t) => t.hz).join('_')}hz.wav`, a.mono);
   }),
 );
 

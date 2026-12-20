@@ -82,10 +82,14 @@ export function detectPitch(x: ArrayLike<number>, sr: number, fmin = 40, fmax = 
     r[lag] = s / r0;
   }
   // first strong peak, not the global one, so octave errors are rare
+  // start after the autocorrelation first falls through zero; for slow waves (a 40 Hz sine) the values
+  // next to lag 0 are always the highest and would hide the real period
+  let from = lagMin;
+  while (from < lagMax && r[from] > 0) from++;
   let top = -1;
-  for (let lag = lagMin; lag <= lagMax; lag++) if (r[lag] > top) top = r[lag];
+  for (let lag = from; lag <= lagMax; lag++) if (r[lag] > top) top = r[lag];
   if (top < 0.3) return 0;
-  for (let lag = lagMin; lag <= lagMax; lag++) {
+  for (let lag = from; lag <= lagMax; lag++) {
     if (r[lag] >= top * 0.9 && r[lag] >= r[lag - 1] && r[lag] >= r[lag + 1]) {
       const a = r[lag - 1], b = r[lag], c = r[lag + 1];
       const d = a - 2 * b + c;

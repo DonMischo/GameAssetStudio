@@ -10,12 +10,13 @@ oscillators, noise, filters, physical models. **No samples, no recordings, no au
 
 | | |
 |---|---|
-| **Tone bank** | 1547 named patches: leads, basses, pads, arps, FM keys and bells, plucked strings (Karplus-Strong), organs, struck mallets and bells, vowels and choirs, strings/brass/woodwind sections, 240+ drum sounds, noise textures |
-| **Wavetables** | 30 single-cycle tables, **1024 samples each**, one band-limited table per octave (no aliasing); custom `h:1,0.5,0.25` and `mix:saw,square,0.3` tables |
-| **Composer** | synthwave, cyberpunk, techno, ambient, orchestral and boss styles; chords, bass, drums, arpeggios, melodies; auto-balanced mix; seamless loops |
-| **Game effects** | 33 effect kinds (laser, explosion, pickup, shield, glitch, rain ...) generated from a seed; a complete example pack for a game |
+| **Tone bank** | 2114 named patches: leads, basses, pads, arps, FM keys and bells, plucked strings (Karplus-Strong), organs, struck mallets and bells, vowels and choirs, strings/brass/woodwind sections, 240+ drum sounds, noise textures, dubstep wobbles, growls and reese basses, sub tones, cinematic braams, industrial and servo sounds |
+| **Wavetables** | 34 single-cycle tables, **1024 samples each**, one band-limited table per octave (no aliasing); custom `h:1,0.5,0.25` and `mix:saw,square,0.3` tables |
+| **Composer** | synthwave, cyberpunk, techno, ambient, orchestral, boss and dubstep styles (tempo-locked wobble bass, half-time drums); chords, bass, drums, arpeggios, melodies; auto-balanced mix; seamless loops |
+| **Game effects** | 54 effect kinds (laser, explosion, shield, glitch, rain, giant-robot transformations, kaiju roars, braams, reactor hum, airlock, sonar pings ...) generated from a seed; a complete example pack for a game |
+| **Tone generator** | exact frequencies: `tone 40`, chords, glides, beating pairs, saturation so that a 40 Hz sub can be heard on small speakers, seamless loops |
 | **MCP server** | lets an assistant design sounds, compose, render and *measure* the result |
-| **Web UI** | tone browser with keyboard, wavetable view, effect generator, composer with piano roll and mixer; available in English, German, French, Spanish, Italian and Swedish |
+| **Web UI** | tone browser with keyboard, wavetable view, effect generator, tone generator, composer with piano roll and mixer; available in English, German, French, Spanish, Italian and Swedish |
 
 Everything is deterministic: the same JSON renders to the same samples in the CLI, the MCP server and the browser
 (one TypeScript DSP core, `src/core`, with no Node or browser APIs).
@@ -32,12 +33,12 @@ SmartScreen and macOS Gatekeeper ask for confirmation on first start (macOS: rig
 npm install
 npm run dev          # web UI at http://127.0.0.1:5273
 npm run electron     # build the UI and open it in the desktop shell
-npm test             # 21 tests, including a real MCP round trip
+npm test             # 25 tests, including a real MCP round trip
 npx tsx src/cli.ts compose synthwave --bars 16 --seed 7 --json synth.json
 npm run dist         # installers for your OS into release/
 ```
 
-CLI (`npm run cli -- <command>`): `note`, `sfx`, `compose`, `song`, `analyze`, `list`, `game`. Output goes to `out/`.
+CLI (`npm run cli -- <command>`): `note`, `sfx`, `tone`, `compose`, `song`, `analyze`, `list`, `game`. Output goes to `out/`.
 
 ## MCP server
 
@@ -52,7 +53,7 @@ CLI (`npm run cli -- <command>`): `note`, `sfx`, `compose`, `song`, `analyze`, `
 With Claude Code: `claude mcp add synthforge --scope user --env SYNTHFORGE_OUT=/path/to/synthforge/out -- npx tsx /path/to/synthforge/src/mcp/server.ts`.
 On Windows use `cmd /c npx tsx C:/path/to/synthforge/src/mcp/server.ts` as the command (Git Bash rewrites a bare `/c`; set `MSYS_NO_PATHCONV=1` there).
 
-Tools: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `render_sfx`, `compose_song`,
+Tools: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `make_tone`, `render_sfx`, `compose_song`,
 `render_song`, `mix_report`, `analyze_audio`, `render_nexus_pack`.
 
 Files are written to `out/` (override with `SYNTHFORGE_OUT`); paths outside it are refused unless

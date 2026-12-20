@@ -1,7 +1,7 @@
 // Layered sound-effect synthesis: pitch sweeps, noise bursts, FM, metal, arpeggios.
 // An effect is just JSON (SfxDef); makeSfx() invents new ones from a kind and a seed.
 
-import { Svf } from './dsp';
+import { Svf, lfoValue } from './dsp';
 import { applyFx } from './fx';
 import type { SfxDef, SfxLayer, Stereo } from './types';
 import { getWave } from './wavetable';
@@ -48,7 +48,8 @@ function renderLayer(L: SfxLayer, sr: number, rng: () => number): Float32Array {
     if (flt && i % 8 === 0) {
       const fl = L.filter!;
       const k = Math.pow(i / n, fl.curve ?? 1);
-      flt.set(fl.f0 * Math.pow((fl.f1 ?? fl.f0) / fl.f0, k), fl.q ?? 0.8);
+      const wob = fl.lfo ? fl.lfo.depth * lfoValue(fl.lfo.shape, t * fl.lfo.rate) : 0;
+      flt.set(fl.f0 * Math.pow((fl.f1 ?? fl.f0) / fl.f0, k) * Math.pow(2, wob), fl.q ?? 0.8);
     }
     switch (L.type) {
       case 'osc': {
@@ -213,6 +214,12 @@ export const SFX_KINDS = [
   'shield', 'heal', 'glitch', 'vent', 'step', 'click', 'tick', 'death', 'fall', 'splash', 'parry',
   'sparkle', 'hack_ok', 'hack_fail', 'hack_open', 'blip', 'alarm', 'rain', 'rail', 'thump', 'execute',
   'jingle',
+  // giant machines
+  'transform', 'servo', 'braam', 'roar', 'stomp', 'cannon', 'clang', 'scrape', 'horn', 'reactor', 'drone', 'riser', 'impact', 'beam',
+  // derelict ship
+  'airlock', 'creak', 'ping', 'comm',
+  // dubstep
+  'wobble', 'sub_drop', 'siren',
 ] as const;
 export type SfxKind = (typeof SFX_KINDS)[number];
 
@@ -446,6 +453,237 @@ export function makeSfx(kind: SfxKind, seed = 1, opts: MakeSfxOpts = {}): SfxDef
       fx = [{ type: 'delay', beats: 0.75, feedback: 0.4, mix: 0.3 }, { type: 'reverb', size: 0.7, mix: 0.3 }];
       break;
     }
+    // ------------------------------------------------------------ giant machines (Transformers, Pacific Rim)
+    case 'transform': {
+      layers = [];
+      for (let i = 0; i < 8; i++) {
+        const at = R(0, 1.3);
+        layers.push(
+          { type: 'metal', at, dur: R(0.18, 0.4), f0: R(160, 520), level: R(0.35, 0.8), pan: R(-0.7, 0.7), filter: { type: 'hp', f0: 700 }, env: { a: 0.001, decay: R(0.15, 0.35) } },
+          { type: 'osc', at, dur: 0.14, f0: R(90, 160), f1: 50, curve: 0.5, level: 0.5, env: { decay: 0.12 } },
+        );
+      }
+      const servo = { type: 'bp' as const, f0: R(900, 1600), q: 7 };
+      layers.push(
+        { type: 'osc', wave: 'saw', at: 0.05, dur: 0.8, f0: R(260, 380), f1: R(900, 1500), curve: 0.8, level: 0.45, filter: servo, vibrato: { rate: R(14, 24), depth: 60 }, env: { a: 0.05, hold: 0.55, decay: 0.2 } },
+        { type: 'osc', wave: 'saw', at: 0.7, dur: 0.9, f0: R(1100, 1700), f1: R(300, 500), curve: 0.8, level: 0.4, filter: servo, vibrato: { rate: R(14, 24), depth: 60 }, env: { a: 0.05, hold: 0.65, decay: 0.2 } },
+        { type: 'noise', at: 0.2, dur: 0.7, level: 0.35, filter: { type: 'bp', f0: 3200, q: 3 }, tremolo: { rate: 34, depth: 1 }, env: { shape: 'gate', a: 0.01, r: 0.05 } },
+        { type: 'noise', color: 'brown', dur: 1.8, level: 0.7, filter: { type: 'lp', f0: 240 }, env: { a: 0.05, decay: 1.6 } },
+      );
+      fx = [{ type: 'drive', amount: 0.25, mix: 0.5 }, { type: 'reverb', size: 0.45, mix: 0.2 }];
+      break;
+    }
+    case 'servo':
+      layers = [
+        { type: 'osc', wave: 'saw', dur: 0.9, f0: R(240, 380), f1: R(800, 1400), curve: 0.8, level: 0.8, filter: { type: 'bp', f0: 1200, f1: 2400, q: 8 }, vibrato: { rate: R(12, 20), depth: 70 }, env: { a: 0.05, hold: 0.6, decay: 0.25 } },
+        { type: 'osc', wave: 'square', dur: 0.9, f0: R(480, 760), f1: R(1600, 2800), curve: 0.8, level: 0.2, filter: { type: 'lp', f0: 4000 }, env: { a: 0.05, hold: 0.6, decay: 0.25 } },
+        { type: 'noise', dur: 0.9, level: 0.1, filter: { type: 'hp', f0: 5000 }, env: { shape: 'gate', a: 0.03, r: 0.1 } },
+      ];
+      fx = [{ type: 'reverb', size: 0.3, mix: 0.1 }];
+      break;
+    case 'braam': {
+      const f = R(46, 58);
+      const lp = { type: 'lp' as const, f0: 300, f1: 3200, q: 1.2, curve: 0.35 };
+      const env = { a: 0.1, hold: 0.5, decay: 2.8 };
+      layers = [
+        { type: 'osc', wave: 'brass', dur: 3.4, f0: f, f1: f * 0.96, level: 1, filter: lp, env, vibrato: { rate: 4.5, depth: 10 } },
+        { type: 'osc', wave: 'saw', dur: 3.4, f0: f * 1.005, f1: f * 0.965, level: 0.7, filter: lp, env },
+        { type: 'osc', wave: 'saw', dur: 3.4, f0: f * 2.01, f1: f * 1.94, level: 0.35, filter: lp, env },
+        { type: 'fm', dur: 3, f0: f * 0.5, fm: { ratio: 1, index: 5, indexEnd: 1 }, level: 0.5, env: { a: 0.05, decay: 2.8 } },
+        { type: 'osc', dur: 3.4, f0: f * 0.5, level: 0.8, env },
+        { type: 'noise', dur: 1.2, level: 0.25, filter: { type: 'lp', f0: 800 }, env: { a: 0.05, decay: 1 } },
+      ];
+      fx = [{ type: 'drive', amount: 0.55, mix: 0.7 }, { type: 'reverb', size: 0.88, mix: 0.35 }];
+      break;
+    }
+    case 'roar': {
+      const d = R(1.8, 2.6);
+      const env = { a: 0.15, hold: 0.5, decay: d - 0.6 };
+      layers = [
+        { type: 'osc', wave: 'growl', dur: d, f0: R(95, 130), f1: R(38, 55), curve: 0.7, level: 1, vibrato: { rate: R(22, 30), depth: 140 }, drive: 0.5, filter: { type: 'bp', f0: 500, f1: 1500, q: 2.5, curve: 0.5, lfo: { rate: R(6, 9), depth: 0.8 } }, env },
+        { type: 'noise', color: 'pink', dur: d, level: 0.7, filter: { type: 'bp', f0: 700, f1: 2200, q: 2, curve: 0.5 }, tremolo: { rate: R(14, 22), depth: 0.6 }, env },
+        { type: 'fm', dur: d, f0: R(55, 75), f1: R(30, 40), curve: 0.7, fm: { ratio: 0.5, index: 9, indexEnd: 2 }, level: 0.6, env: { a: 0.1, decay: d - 0.2 } },
+        { type: 'noise', dur: 0.15, level: 0.5, filter: { type: 'bp', f0: 3000, q: 1 }, env: { a: 0.001 } },
+      ];
+      fx = [{ type: 'drive', amount: 0.6, mix: 0.8 }, { type: 'reverb', size: 0.6, mix: 0.25 }];
+      break;
+    }
+    case 'stomp':
+      layers = [
+        { type: 'osc', dur: 0.9, f0: R(60, 80), f1: 26, curve: 0.5, level: 1, env: { a: 0.002, decay: 0.8 } },
+        { type: 'noise', color: 'brown', dur: 1.3, level: 0.9, filter: { type: 'lp', f0: 260, f1: 70, q: 0.8 }, env: { a: 0.004, decay: 1.1 } },
+        { type: 'metal', dur: 0.6, f0: R(180, 300), level: 0.4, filter: { type: 'hp', f0: 900 }, env: { a: 0.001, decay: 0.5 }, pan: R(-0.3, 0.3) },
+        { type: 'noise', dur: 0.05, level: 0.5, filter: { type: 'bp', f0: 2500, q: 1 }, env: { a: 0.0008 } },
+      ];
+      fx = [{ type: 'drive', amount: 0.2, mix: 0.4 }, { type: 'reverb', size: 0.6, mix: 0.25 }];
+      break;
+    case 'cannon':
+      layers = [
+        { type: 'osc', wave: 'saw', dur: 0.9, f0: 70, f1: R(1200, 1800), curve: 2.2, level: 0.5, filter: { type: 'lp', f0: 400, f1: 5000, curve: 2 }, env: { a: 0.05, hold: 0.8, decay: 0.05 } },
+        { type: 'noise', dur: 0.9, level: 0.25, filter: { type: 'bp', f0: 500, f1: 6000, q: 3, curve: 2 }, env: { a: 0.1, hold: 0.7, decay: 0.1 } },
+        { type: 'osc', at: 0.9, dur: 1.4, f0: 110, f1: 24, curve: 0.5, level: 1.1, env: { decay: 1.2 } },
+        { type: 'noise', color: 'pink', at: 0.9, dur: 1.5, level: 1, filter: { type: 'lp', f0: 4500, f1: 80, q: 0.9, curve: 0.4 }, env: { a: 0.002, decay: 1.4 } },
+        { type: 'metal', at: 0.9, dur: 0.5, f0: 300, level: 0.3, filter: { type: 'hp', f0: 1500 }, env: { a: 0.001, decay: 0.4 } },
+      ];
+      fx = [{ type: 'drive', amount: 0.4, mix: 0.6 }, { type: 'reverb', size: 0.7, mix: 0.3 }];
+      break;
+    case 'clang':
+      layers = [
+        { type: 'metal', dur: 2.4, f0: R(130, 240), level: 1, filter: { type: 'hp', f0: 500 }, env: { a: 0.001, decay: 2.2 } },
+        { type: 'fm', dur: 2.4, f0: R(180, 320), fm: { ratio: 2.76, index: 4, indexEnd: 0.2 }, level: 0.6, env: { a: 0.001, decay: 2 } },
+        { type: 'fm', dur: 1.8, f0: R(420, 700), fm: { ratio: 1.41, index: 3, indexEnd: 0.1 }, level: 0.35, env: { decay: 1.5 } },
+        { type: 'noise', dur: 0.04, level: 0.7, filter: { type: 'hp', f0: 3000 }, env: { a: 0.0005 } },
+        { type: 'osc', dur: 0.3, f0: 90, f1: 45, level: 0.5, env: { decay: 0.25 } },
+      ];
+      fx = [{ type: 'reverb', size: 0.7, mix: 0.3 }];
+      break;
+    case 'scrape': {
+      const d = R(1, 1.6);
+      const env = { a: 0.05, hold: d - 0.4, decay: 0.3 };
+      layers = [
+        { type: 'noise', dur: d, level: 1, filter: { type: 'bp', f0: R(900, 1400), f1: R(2400, 3600), q: 6, curve: 0.8 }, tremolo: { rate: R(28, 40), depth: 0.7 }, env },
+        { type: 'osc', wave: 'saw', dur: d, f0: R(280, 440), f1: R(200, 520), jitter: 3, rate: 55, level: 0.3, crush: { bits: 6 }, filter: { type: 'bp', f0: 1500, q: 3 }, env },
+      ];
+      fx = [{ type: 'reverb', size: 0.4, mix: 0.15 }];
+      break;
+    }
+    case 'horn': {
+      const f = R(52, 72);
+      const env = { a: 0.35, hold: 1.9, decay: 0.8 };
+      layers = [
+        { type: 'osc', wave: 'saw', dur: 3.2, f0: f, f1: f * 0.995, level: 1, filter: { type: 'lp', f0: 600, f1: 900, q: 1.5 }, env, vibrato: { rate: 5, depth: 6 } },
+        { type: 'osc', wave: 'square', dur: 3.2, f0: f * 2.003, level: 0.4, filter: { type: 'lp', f0: 800 }, env },
+        { type: 'osc', dur: 3.2, f0: f * 0.5, level: 0.6, env },
+        { type: 'noise', color: 'pink', dur: 3.2, level: 0.08, filter: { type: 'bp', f0: 500, q: 1 }, env },
+      ];
+      fx = [{ type: 'reverb', size: 0.88, mix: 0.4 }];
+      break;
+    }
+    case 'reactor': {
+      const g = { shape: 'gate' as const, a: 0.01, r: 0.01 };
+      layers = [
+        { type: 'osc', dur: 8, f0: 40, level: 1, env: g },
+        { type: 'osc', dur: 8, f0: 40.8, level: 0.9, env: g },
+        { type: 'osc', wave: 'saw', dur: 8, f0: 80, level: 0.25, filter: { type: 'lp', f0: 170, q: 1.2 }, tremolo: { rate: 0.4, depth: 0.5 }, env: g },
+        { type: 'noise', color: 'brown', dur: 8, level: 0.5, filter: { type: 'lp', f0: 130 }, env: g },
+        { type: 'osc', dur: 8, f0: 160.5, level: 0.08, env: g },
+      ];
+      loop = true;
+      break;
+    }
+    case 'drone': {
+      const g = { shape: 'gate' as const, a: 0.01, r: 0.01 };
+      layers = [
+        { type: 'osc', wave: 'saw', dur: 10, f0: 55, level: 0.7, filter: { type: 'lp', f0: 350, q: 0.9 }, tremolo: { rate: 0.15, depth: 0.4 }, env: g },
+        { type: 'osc', wave: 'saw', dur: 10, f0: 55.35, level: 0.7, filter: { type: 'lp', f0: 350, q: 0.9 }, env: g },
+        { type: 'osc', wave: 'saw', dur: 10, f0: 82.4, level: 0.4, filter: { type: 'lp', f0: 300 }, env: g },
+        { type: 'osc', wave: 'tri', dur: 10, f0: 110.7, level: 0.3, tremolo: { rate: 0.22, depth: 0.5 }, env: g },
+        { type: 'noise', color: 'pink', dur: 10, level: 0.12, filter: { type: 'lp', f0: 500 }, env: g },
+      ];
+      fx = [{ type: 'chorus', mix: 0.3, rate: 0.15 }];
+      loop = true;
+      break;
+    }
+    case 'riser': {
+      const env = { a: 3.4, decay: 0.2 };
+      layers = [
+        { type: 'noise', dur: 3.6, level: 1, filter: { type: 'bp', f0: 200, f1: 9000, q: 2.2, curve: 1.6 }, env },
+        { type: 'osc', wave: 'saw', dur: 3.6, f0: 70, f1: R(700, 900), curve: 2.2, level: 0.5, filter: { type: 'lp', f0: 400, f1: 6000, curve: 2 }, env },
+        { type: 'osc', wave: 'square', dur: 3.6, f0: 140, f1: R(1400, 1800), curve: 2.2, level: 0.2, tremolo: { rate: 8, depth: 0.8 }, env },
+      ];
+      fx = [{ type: 'reverb', size: 0.6, mix: 0.25 }];
+      break;
+    }
+    case 'impact':
+      layers = [
+        { type: 'osc', dur: 2.2, f0: 70, f1: 22, curve: 0.5, level: 1.1, env: { decay: 2 } },
+        { type: 'noise', color: 'pink', dur: 1.8, level: 0.9, filter: { type: 'lp', f0: 3500, f1: 60, q: 0.8, curve: 0.4 }, env: { a: 0.003, decay: 1.6 } },
+        { type: 'metal', dur: 1.4, f0: R(120, 200), level: 0.35, filter: { type: 'hp', f0: 700 }, env: { decay: 1.2 } },
+        { type: 'noise', dur: 0.06, level: 0.6, filter: { type: 'bp', f0: 2500, q: 1 }, env: { a: 0.0005 } },
+      ];
+      fx = [{ type: 'drive', amount: 0.25, mix: 0.5 }, { type: 'reverb', size: 0.85, mix: 0.4 }];
+      break;
+    case 'beam': {
+      const d = R(1.6, 2.2);
+      const env = { a: 0.15, hold: d - 0.55, decay: 0.35 };
+      layers = [
+        { type: 'osc', wave: 'saw', dur: d, f0: R(160, 230), f1: R(200, 280), level: 0.7, vibrato: { rate: 7, depth: 25 }, filter: { type: 'lp', f0: 1500, f1: 5000, q: 2.5 }, env },
+        { type: 'fm', dur: d, f0: R(320, 460), fm: { ratio: 1.005, index: 4, indexEnd: 2 }, level: 0.4, env },
+        { type: 'noise', dur: d, level: 0.25, filter: { type: 'bp', f0: 4500, q: 2 }, tremolo: { rate: 40, depth: 0.5 }, env },
+        { type: 'osc', dur: d, f0: 55, level: 0.5, env },
+      ];
+      fx = [{ type: 'phaser', rate: 0.6, depth: 0.7, mix: 0.4 }, { type: 'reverb', size: 0.4, mix: 0.18 }];
+      break;
+    }
+    // ------------------------------------------------------------ derelict ship: air, hull, sensors
+    case 'airlock':
+      layers = [
+        { type: 'noise', dur: 1, level: 0.8, filter: { type: 'hp', f0: 2600, f1: 900, q: 0.7 }, env: { a: 0.02, hold: 0.3, decay: 0.6 } },
+        { type: 'noise', at: 0.1, dur: 0.8, level: 0.3, filter: { type: 'bp', f0: 5500, q: 1.5 }, env: { decay: 0.7 } },
+        { type: 'osc', at: 0.95, dur: 0.5, f0: R(58, 70), f1: 36, curve: 0.5, level: 1, env: { decay: 0.45 } },
+        { type: 'metal', at: 0.95, dur: 0.5, f0: R(140, 200), level: 0.45, filter: { type: 'hp', f0: 900 }, env: { a: 0.001, decay: 0.4 } },
+        { type: 'noise', at: 0.95, dur: 0.05, level: 0.5, filter: { type: 'bp', f0: 2000, q: 1 }, env: { a: 0.0008 } },
+      ];
+      fx = [{ type: 'reverb', size: 0.5, mix: 0.25 }];
+      break;
+    case 'creak': {
+      const d = R(1.6, 2.6);
+      const env = { a: 0.3, hold: d - 0.9, decay: 0.5 };
+      layers = [
+        { type: 'osc', wave: 'saw', dur: d, f0: R(150, 260), f1: R(95, 200), jitter: 2.5, rate: 20, level: 0.8, filter: { type: 'bp', f0: R(500, 900), f1: R(300, 600), q: 10 }, tremolo: { rate: R(7, 11), depth: 0.5 }, env },
+        { type: 'noise', color: 'brown', dur: d, level: 0.25, filter: { type: 'lp', f0: 300 }, env },
+        { type: 'osc', wave: 'square', dur: d, f0: R(60, 90), f1: R(45, 70), jitter: 1.5, rate: 14, level: 0.25, filter: { type: 'lp', f0: 400 }, env },
+      ];
+      fx = [{ type: 'reverb', size: 0.7, mix: 0.3 }];
+      break;
+    }
+    case 'ping': {
+      const f = R(900, 1300);
+      layers = [
+        { type: 'osc', dur: 2.6, f0: f, level: 1, env: { a: 0.003, decay: 2.3 } },
+        { type: 'fm', dur: 1.6, f0: f, fm: { ratio: 2.01, index: 1.2, indexEnd: 0.05 }, level: 0.35, env: { decay: 1.3 } },
+      ];
+      fx = [{ type: 'delay', time: 0.46, feedback: 0.5, mix: 0.4 }, { type: 'reverb', size: 0.85, mix: 0.4 }];
+      break;
+    }
+    case 'comm': {
+      const steps = Array.from({ length: 12 }, () => pick(PENTA));
+      layers = [
+        { type: 'osc', dur: 1.1, f0: R(500, 700), steps, rate: 11, level: 0.8, filter: { type: 'bp', f0: 1800, q: 1.5 }, tremolo: { rate: 11, depth: 1 }, env: { shape: 'gate', a: 0.004, r: 0.03 } },
+        { type: 'fm', dur: 1.1, f0: R(1000, 1400), steps, rate: 11, fm: { ratio: 3, index: 2 }, level: 0.25, tremolo: { rate: 11, depth: 1 }, env: { shape: 'gate', a: 0.004, r: 0.03 } },
+        { type: 'noise', dur: 1.1, level: 0.06, filter: { type: 'hp', f0: 4000 }, env: { shape: 'gate', a: 0.004, r: 0.03 } },
+      ];
+      fx = [{ type: 'crush', bits: 9, down: 2, mix: 0.35 }, { type: 'delay', time: 0.17, feedback: 0.3, mix: 0.25 }, { type: 'reverb', size: 0.5, mix: 0.2 }];
+      break;
+    }
+    // ------------------------------------------------------------ dubstep
+    case 'wobble': {
+      const f = R(38, 52);
+      const wob = { type: 'lp' as const, f0: 150, q: 6, lfo: { rate: R(2.2, 3.6), depth: 3 } };
+      const env = { a: 0.004, hold: 1.9, decay: 0.3 };
+      layers = [
+        { type: 'osc', wave: 'saw', dur: 2.4, f0: f, level: 1, filter: wob, env, drive: 0.5 },
+        { type: 'osc', wave: 'square', dur: 2.4, f0: f * 1.004, level: 0.7, filter: wob, env },
+        { type: 'osc', dur: 2.4, f0: f, level: 0.8, env },
+      ];
+      fx = [{ type: 'drive', amount: 0.5, mix: 0.7 }];
+      break;
+    }
+    case 'sub_drop':
+      layers = [
+        { type: 'osc', dur: 1.8, f0: R(140, 180), f1: 28, curve: 0.35, level: 1.1, env: { a: 0.002, hold: 0.3, decay: 1.4 } },
+        { type: 'osc', wave: 'saw', dur: 1.2, f0: R(120, 160), f1: 30, curve: 0.35, level: 0.3, filter: { type: 'lp', f0: 500, f1: 80 }, drive: 0.5, env: { decay: 1 } },
+        { type: 'noise', dur: 0.08, level: 0.4, filter: { type: 'lp', f0: 2000 } },
+      ];
+      fx = [{ type: 'drive', amount: 0.25, mix: 0.5 }];
+      break;
+    case 'siren':
+      layers = [
+        { type: 'osc', wave: 'saw', dur: 3.2, f0: 420, vibrato: { rate: 0.8, depth: 600 }, level: 1, filter: { type: 'lp', f0: 2400, q: 1.3 }, env: { shape: 'gate', a: 0.1, r: 0.2 } },
+        { type: 'osc', wave: 'square', dur: 3.2, f0: 841, vibrato: { rate: 0.8, depth: 600 }, level: 0.25, filter: { type: 'lp', f0: 3000 }, env: { shape: 'gate', a: 0.1, r: 0.2 } },
+      ];
+      fx = [{ type: 'drive', amount: 0.3, mix: 0.5 }, { type: 'reverb', size: 0.6, mix: 0.25 }, { type: 'delay', time: 0.22, feedback: 0.25, mix: 0.2 }];
+      break;
   }
   const pitch = opts.pitch ?? 1, len = opts.length ?? 1;
   if (pitch !== 1 || len !== 1) {

@@ -22,7 +22,7 @@ test('MCP server speaks the protocol and renders audio', async () => {
   await client.connect(transport);
   try {
     const tools = (await client.listTools()).tools.map((t) => t.name);
-    for (const t of ['describe_format', 'list_patches', 'get_patch', 'render_note', 'make_sfx', 'render_sfx', 'compose_song', 'render_song', 'mix_report', 'analyze_audio', 'render_nexus_pack']) {
+    for (const t of ['describe_format', 'list_patches', 'get_patch', 'render_note', 'make_sfx', 'make_tone', 'render_sfx', 'compose_song', 'render_song', 'mix_report', 'analyze_audio', 'render_nexus_pack']) {
       assert.ok(tools.includes(t), `tool ${t}`);
     }
 
@@ -35,6 +35,9 @@ test('MCP server speaks the protocol and renders audio', async () => {
 
     const sfx = JSON.parse(asText(await client.callTool({ name: 'make_sfx', arguments: { kind: 'laser', seed: 2, mono: true } })));
     assert.ok(existsSync(sfx.file) && sfx.definition.layers.length >= 2);
+
+    const tone = JSON.parse(asText(await client.callTool({ name: 'make_tone', arguments: { tones: [{ hz: 40 }], duration: 2, out: 'sub40.wav' } })));
+    assert.ok(existsSync(tone.file) && Math.abs(Number(/\(([\d.]+) Hz\)/.exec(tone.pitch)![1]) - 40) < 0.8, tone.pitch);
 
     const song = JSON.parse(asText(await client.callTool({ name: 'compose_song', arguments: { style: 'synthwave', bars: 4, seed: 1, intro: false, sample_rate: 22050 } })));
     assert.ok(existsSync(song.audio.file) && existsSync(song.songJson));

@@ -2,11 +2,12 @@
 // It writes chord progressions, bass lines, arpeggios, drum grooves and melodies with a seeded RNG,
 // so the same request always produces the same track, and the result is plain data you can edit.
 
-import type { Clip, FxSpec, Song, Track } from './types';
+import type { Clip, FxSpec, Patch, Song, Track } from './types';
+import { getPatch } from './bank';
 import { autoBalance } from './song';
 import { midiToName, mulberry32 } from './util';
 
-export const STYLES = ['synthwave', 'cyberpunk', 'techno', 'ambient', 'orchestral', 'boss'] as const;
+export const STYLES = ['synthwave', 'cyberpunk', 'techno', 'ambient', 'orchestral', 'boss', 'dubstep'] as const;
 export type Style = (typeof STYLES)[number];
 
 export const SCALES: Record<string, number[]> = {
@@ -34,7 +35,7 @@ export interface ComposeOpts {
   /** measure every track and set gains for an even mix (default true) */ balance?: boolean;
 }
 
-type Layer = 'kick' | 'snare' | 'hat' | 'perc' | 'bass' | 'pad' | 'arp' | 'lead' | 'stab' | 'strings' | 'brass' | 'timp' | 'harp' | 'choir' | 'bells' | 'riser';
+type Layer = 'kick' | 'snare' | 'hat' | 'perc' | 'bass' | 'pad' | 'arp' | 'lead' | 'stab' | 'strings' | 'brass' | 'timp' | 'harp' | 'choir' | 'bells' | 'riser' | 'sub';
 
 interface StyleCfg {
   bpm: [number, number];
@@ -47,7 +48,7 @@ interface StyleCfg {
   master: FxSpec[];
   bass: string[];
   arp: ('up' | 'updown' | 'random' | 'broken')[];
-  drums: 'synthwave' | 'broken' | 'techno' | 'none' | 'orch' | 'boss';
+  drums: 'synthwave' | 'broken' | 'techno' | 'none' | 'orch' | 'boss' | 'dub';
   leadRange: number;
 }
 
@@ -155,6 +156,24 @@ const CFG: Record<Style, StyleCfg> = {
     master: [{ type: 'drive', amount: 0.12, mix: 0.3 }, { type: 'comp', threshold: -12, ratio: 3, attack: 8, release: 100, makeup: 2 }],
     bass: ['gallop', 'rolling'], arp: ['broken'], drums: 'boss', leadRange: 5,
   },
+  dubstep: {
+    // half-time: kick on 1, snare on 3. The wobble bass is built in composeSong so its LFO locks to the tempo.
+    bpm: [136, 146], scales: ['minor', 'phrygian', 'harmonic_minor'],
+    progs: [[0, 0, 5, 6], [0, 5, 3, 4], [0, 1, 0, 6], [0, 0, 6, 5]], chordBars: 1,
+    arrangement: [['pad', 'hat', 'perc'], ['pad', 'hat', 'kick', 'snare', 'sub'], ['pad', 'hat', 'kick', 'snare', 'sub', 'bass', 'stab'], ['pad', 'hat', 'kick', 'snare', 'sub', 'bass', 'stab', 'lead', 'perc']],
+    tracks: {
+      kick: { patch: 'kick.hard', gain: 1 }, snare: { patch: 'snare.hard', gain: 1.1, sends: { reverb: 0.3 } }, hat: { patch: 'hat', gain: 0.7, pan: 0.2 },
+      perc: { patch: 'rim', gain: 0.8, pan: -0.3, sends: { delay: 0.3 } },
+      sub: { patch: 'sub.sine.warm.mid', gain: 0.45, duck: duckKick },
+      bass: { patch: 'wobble.saw.r2.deep.sine', gain: 0.9, duck: duckKick },
+      pad: { patch: 'pad.dark', gain: 0.45, duck: duckKick, sends: { reverb: 0.35 } },
+      stab: { patch: 'screech.r4.i5.crushed', gain: 0.9, pan: -0.2, sends: { reverb: 0.25, delay: 0.25 } },
+      lead: { patch: 'lead.saw', gain: 0.9, sends: { reverb: 0.3, delay: 0.3 } },
+    },
+    buses: { reverb: { type: 'reverb', size: 0.7, damp: 0.55 }, delay: { type: 'delay', beats: 0.75, feedback: 0.4, tone: 3500 } },
+    master: [{ type: 'eq', low: 2, high: 1 }, { type: 'drive', amount: 0.2, mix: 0.35 }, { type: 'comp', threshold: -12, ratio: 3.5, attack: 8, release: 110, makeup: 2 }],
+    bass: ['dub'], arp: ['broken'], drums: 'dub', leadRange: 5,
+  },
 };
 
 // ------------------------------------------------------------------ helpers
@@ -197,6 +216,8 @@ const BASS_PATTERNS: Record<string, string[]> = {
   gallop: ['R R . R R R . R R R . R R R . R', 'R R . R R . 8 R R R . R R . 5 R'],
   sustain: ['R - - - - - - - 5 - - - - - R -'],
   walk: ['R - - - 5 - - - 3 - - - 5 - - -', 'R - - - - - R - 5 - - - 3 - 5 -'],
+  // long wobble notes with a gap and a pickup before the next bar
+  dub: ['R - - - - - - - - - R - - - - -', 'R - - - - - - - . . R - R - 5 -', 'R - - - - - - - R - - - . . 8 8', 'R - - - - - - - 5 - - - - - R -'],
 };
 
 function bassBar(kind: string, rng: () => number, th: Theory, deg: number, trans: number): string {
@@ -307,6 +328,12 @@ function drumPatterns(kind: StyleCfg['drums'], rng: () => number, bar: number, f
       kick = '.'; snare = '.'; hat = '.';
       perc = bar % 4 === 0 ? 'X . . . . . . . . . . . . . . .' : blank().join(' ');
       break;
+    case 'dub':
+      kick = bar % 4 === 3 ? 'X . . . . . . . . . X . . . X .' : 'X . . . . . . . . . X . . . . .';
+      snare = '. . . . . . . . X . . . . . . .';
+      hat = 'x . x x x . x . x . x x x . x o';
+      perc = bar % 2 ? '. . . . . . x . . . . . . x . .' : '.';
+      break;
     case 'boss':
       kick = 'X . X . X . X X X . X . X . X X'.replace(/X \./g, (m) => m);
       snare = '. . . . X . . . . . . . X . . X';
@@ -370,6 +397,11 @@ export function composeSong(o: ComposeOpts): Song {
 
     if (layers.has('bass')) {
       addClip('bass', b, bassBar(bassKind, rng, th, deg, 0));
+    }
+    if (layers.has('sub')) {
+      const r = blank();
+      put(r, 0, 16, [fold(th.degree(deg, 1), 29, 41)], 1);
+      addClip('sub', b, r.join(' '));
     }
     if (layers.has('arp')) addClip('arp', b, arpBar(arpMode, rng, th, deg, 4));
 
@@ -460,6 +492,13 @@ export function composeSong(o: ComposeOpts): Song {
     if (layer === 'kick' || layer === 'snare' || layer === 'hat' || layer === 'perc') track.pitch = 'C4';
     if (layer === 'timp') track.pitch = undefined;
     if (layer === 'bass' && o.style === 'orchestral') track.transpose = 0;
+    if (layer === 'bass' && o.style === 'dubstep') {
+      // the wobble speed is a whole fraction or multiple of the beat, so it stays in time with the drums
+      const beatHz = bpm / 60;
+      const k = pick([0.5, 1, 1.5, 2]);
+      const base = getPatch('wobble.saw.r2.deep.sine');
+      track.patch = { ...base, id: undefined, name: 'wobble.synced', lfo: { target: 'cutoff', rate: beatHz * k, depth: pick([2.4, 3, 3.4]), shape: pick(['sine', 'sine', 'tri'] as const) } } satisfies Patch;
+    }
     tracks.push(track);
   }
   // duck references point at the kick; drop them when there is no kick track

@@ -9,10 +9,11 @@ Ljud från ingenting. Instrument, spelljud och hela låtar beräknas av matemati
 
 | | |
 |---|---|
-| **Ljudbank** | 1547 namngivna patchar: ledstämmor, basar, pads, arpeggion, FM-klaviatur och klockor, knäppta strängar (Karplus-Strong), orglar, slagna stavar och klockor, vokaler och körer, stråk-, bleck- och träblåssektioner, över 240 trumljud, brustexturer |
-| **Vågtabeller** | 30 enkelcykeltabeller med **1024 samplingar vardera**, en bandbegränsad tabell per oktav (ingen aliasing); egna tabeller som `h:1,0.5,0.25` och `mix:saw,square,0.3` |
-| **Kompositör** | stilarna synthwave, cyberpunk, techno, ambient, orkestral och bossfight; ackord, bas, trummor, arpeggion, melodier; automatiskt balanserad mix; sömlösa loopar |
-| **Spelljud** | 33 effekttyper (laser, explosion, plock, sköld, glitch, regn …) skapade utifrån ett frö; plus ett komplett exempelpaket för ett spel |
+| **Ljudbank** | 2114 namngivna patchar: ledstämmor, basar, pads, arpeggion, FM-klaviatur och klockor, knäppta strängar (Karplus-Strong), orglar, slagna stavar och klockor, vokaler och körer, stråk-, bleck- och träblåssektioner, över 240 trumljud, brustexturer, dubstep-wobbles, growls och reese-basar, subtoner, filmiska braams, industri- och servoljud |
+| **Vågtabeller** | 34 enkelcykeltabeller med **1024 samplingar vardera**, en bandbegränsad tabell per oktav (ingen aliasing); egna tabeller som `h:1,0.5,0.25` och `mix:saw,square,0.3` |
+| **Kompositör** | stilarna synthwave, cyberpunk, techno, ambient, orkestral, bossfight och dubstep (tempolåst wobble-bas, halvtidstrummor); ackord, bas, trummor, arpeggion, melodier; automatiskt balanserad mix; sömlösa loopar |
+| **Spelljud** | 54 effekttyper (laser, explosion, sköld, glitch, regn, jätterobotars förvandlingar, kaijiskrän, braams, reaktorbrus, sluss, ekolodspingar …) skapade utifrån ett frö; plus ett komplett exempelpaket för ett spel |
+| **Tongenerator** | exakta frekvenser: `tone 40`, ackord, glissandon, svävningar, distorsion så att en 40 Hz-sub hörs i små högtalare, sömlösa loopar |
 | **MCP-server** | låter en assistent designa ljud, komponera, rendera och *mäta* resultatet |
 | **Webbgränssnitt** | ljudbläddrare med klaviatur, vågtabellvy, effektgenerator, kompositör med pianorulle och mixer; språk: engelska, tyska, franska, spanska, italienska och svenska |
 
@@ -28,12 +29,12 @@ Allt är deterministiskt: samma JSON ger samma samplingar i CLI:t, MCP-servern o
 npm install
 npm run dev          # webbgränssnitt på http://127.0.0.1:5273
 npm run electron     # bygger gränssnittet och öppnar det i skrivbordsskalet
-npm test             # 21 tester, bland annat ett riktigt MCP-utbyte
+npm test             # 25 tester, bland annat ett riktigt MCP-utbyte
 npx tsx src/cli.ts compose synthwave --bars 16 --seed 7 --json synth.json
 npm run dist         # installationsprogram för ditt system i release/
 ```
 
-CLI (`npm run cli -- <kommando>`): `note`, `sfx`, `compose`, `song`, `analyze`, `list`, `game`. Utdata hamnar i `out/`.
+CLI (`npm run cli -- <kommando>`): `note`, `sfx`, `tone`, `compose`, `song`, `analyze`, `list`, `game`. Utdata hamnar i `out/`.
 
 ## MCP-server
 
@@ -48,7 +49,7 @@ CLI (`npm run cli -- <kommando>`): `note`, `sfx`, `compose`, `song`, `analyze`, 
 Med Claude Code: `claude mcp add synthforge --scope user --env SYNTHFORGE_OUT=/path/to/synthforge/out -- npx tsx /path/to/synthforge/src/mcp/server.ts`.
 På Windows används `cmd /c npx tsx C:/sökväg/till/synthforge/src/mcp/server.ts` som kommando (Git Bash skriver om ett fristående `/c`; sätt `MSYS_NO_PATHCONV=1` där).
 
-Verktyg: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `render_sfx`, `compose_song`,
+Verktyg: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `make_tone`, `render_sfx`, `compose_song`,
 `render_song`, `mix_report`, `analyze_audio`, `render_nexus_pack`.
 
 Filer skrivs till `out/` (ändras med `SYNTHFORGE_OUT`); sökvägar utanför nekas om inte `SYNTHFORGE_ALLOW_ABS=1` är satt. En assistent kan inte lyssna, så varje rendering returnerar mätvärden: topp, RMS, uppmätt tonhöjd, spektral tyngdpunkt, bandenergi och, i `mix_report`, ljudstyrka per spår.

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import {
   ALIASES, BANK, FAMILIES, SFX_KINDS, STYLES, TABLE_SIZE, WAVE_NAMES, analyze, applyFx, composeSong, decodeWav, detectPitch,
   encodeWav, fingerprint, getPatch, getWave, makeSfx, mixReport, mtof, parseSteps, peakOf, renderNote, renderPatch, renderSfx,
-  renderSong, singleCycle,
+  renderSong, renderTone, singleCycle,
 } from '../src/core';
 import type { Patch } from '../src/core';
 import { NEXUS_MUSIC, NEXUS_SFX, nexusSfxDef } from '../src/game/nexus';
@@ -14,7 +14,7 @@ const finite = (a: Float32Array) => a.every((x) => Number.isFinite(x));
 
 test('every wavetable is 1024 samples and band-limited per octave', () => {
   assert.equal(TABLE_SIZE, 1024);
-  assert.ok(WAVE_NAMES.length >= 30);
+  assert.ok(WAVE_NAMES.length >= 34);
   for (const name of WAVE_NAMES) {
     const ws = getWave(name, 44100);
     assert.ok(ws.levels.length >= 9, `${name} has mip levels`);
@@ -223,4 +223,74 @@ test('no recorded audio ships with the source', () => {
   };
   for (const d of ['src', 'web', 'test']) walk(join(import.meta.dirname, '..', d));
   assert.deepEqual(bad, []);
+});
+
+test('the tone generator plays exactly the frequency asked for, down to 25 Hz', () => {
+  for (const hz of [25, 40, 55, 110, 440, 3000]) {
+    const st = renderTone({ tones: [{ hz }], dur: 3 }, { sr: 44100 });
+    const f = detectPitch(st.l, st.sr, 20, 4000);
+    assert.ok(Math.abs(f - hz) / hz < 0.012, `${hz} Hz came out as ${f}`);
+    const a = analyze(st.l, st.r, st.sr);
+    assert.equal(a.hasNaN, false);
+    assert.ok(a.peak > 0.8 && a.peak <= 0.86);
+  }
+});
+
+test('tone options: saturation adds harmonics, beating pulses, loops are seamless, bad input is refused', () => {
+  const pure = analyze(...(() => { const s = renderTone({ tones: [{ hz: 40 }], dur: 2 }); return [s.l, s.r, s.sr] as const; })());
+  const sat = analyze(...(() => { const s = renderTone({ tones: [{ hz: 40 }], dur: 2, sat: 0.7 }); return [s.l, s.r, s.sr] as const; })());
+  assert.ok(pure.bands.low < 0.001 && sat.bands.low > 0.02, `harmonics above 120 Hz: ${pure.bands.low} -> ${sat.bands.low}`);
+
+  const beat = renderTone({ tones: [{ hz: 40, beat: 2 }], dur: 2 }, { sr: 8000 });
+  // two tones 2 Hz apart swell and fade twice a second: the loudest and quietest 100 ms windows differ a lot
+  let hi = 0, lo = 1;
+  const w = 800;
+  for (let i = 0; i + w <= beat.l.length; i += w) {
+    let e = 0;
+    for (let k = 0; k < w; k++) e += beat.l[i + k] ** 2;
+    e = Math.sqrt(e / w);
+    hi = Math.max(hi, e); lo = Math.min(lo, e);
+  }
+  assert.ok(hi > lo * 4, `beating depth ${hi}/${lo}`);
+
+  const loop = renderTone({ tones: [{ hz: 40 }], dur: 2.01, loop: true }, { sr: 44100 });
+  const step = Math.abs(loop.l[1] - loop.l[0]);
+  assert.ok(Math.abs(loop.l[0] - loop.l[loop.l.length - 1]) <= step * 1.5 + 1e-3, 'loop seam');
+  assert.throws(() => renderTone({ tones: [{ hz: 0 }] }), /outside/);
+  assert.throws(() => renderTone({ tones: [] }), /at least one/);
+});
+
+test('the reactor effect hums at 40 Hz and loops, the wobble bass follows its LFO', () => {
+  const r = renderSfx(makeSfx('reactor', 1), { sr: 44100 });
+  const f = detectPitch(r.l.subarray(0, 32768), r.sr, 20, 600);
+  assert.ok(Math.abs(f - 40) < 2, `reactor hum ${f} Hz`);
+  const a = analyze(r.l, r.r, r.sr);
+  assert.ok(a.bands.sub > 0.9, 'almost all energy below 120 Hz');
+  assert.ok(Math.abs(r.l[0] - r.l[r.l.length - 1]) < 0.1, 'reactor loop seam');
+
+  // measure how fast the filter opens and closes: the brightness (energy of the sample-to-sample difference) rises and falls once per LFO cycle
+  const wobbleHz = (id: string): number => {
+    const st = renderPatch(getPatch(id), { note: 'A2', dur: 3, sr: 11025 });
+    const x = st.l, win = 275, env: number[] = [];
+    for (let i = 1; i + win <= x.length; i += win) { let e = 0; for (let k = 0; k < win; k++) { const d = x[i + k] - x[i + k - 1]; e += d * d; } env.push(Math.sqrt(e / win)); }
+    const sm = env.map((_, i) => { let t = 0, n = 0; for (let k = -1; k <= 1; k++) if (env[i + k] !== undefined) { t += env[i + k]; n++; } return t / n; });
+    const mean = sm.reduce((p, q) => p + q, 0) / sm.length;
+    let c = 0; for (let i = 1; i < sm.length; i++) if ((sm[i - 1] - mean) * (sm[i] - mean) < 0) c++;
+    return c / 2 / 3;
+  };
+  for (const [id, hz] of [['wobble.saw.r1.deep.sine', 1], ['wobble.saw.r2.deep.sine', 2], ['wobble.saw.r4.deep.sine', 4]] as const) {
+    const m = wobbleHz(id);
+    assert.ok(Math.abs(m - hz) < 0.35 * hz + 0.1, `${id} wobbles at ${m} Hz, expected ${hz}`);
+  }
+});
+
+test('dubstep is half-time with a tempo-synced wobble', () => {
+  const song = composeSong({ style: 'dubstep', key: 'F', bars: 16, seed: 4 });
+  assert.ok(song.bpm >= 136 && song.bpm <= 146);
+  const bass = song.tracks.find((t) => t.name === 'bass')!;
+  const lfo = (bass.patch as Patch).lfo as { rate: number };
+  const k = lfo.rate / (song.bpm / 60);
+  assert.ok([0.5, 1, 1.5, 2].some((x) => Math.abs(x - k) < 1e-9), `LFO rate ${lfo.rate} is not a clean multiple of the beat`);
+  const snare = song.tracks.find((t) => t.name === 'snare')!;
+  assert.ok(snare.clips.every((c) => /^\. \. \. \. \. \. \. \. X/.test(c.steps ?? '') || /^x \./.test(c.steps ?? '')), 'snare only on beat 3 (plus fills)');
 });

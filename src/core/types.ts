@@ -30,10 +30,11 @@ export interface FilterSpec {
 }
 
 export interface LfoSpec {
-  target: 'pitch' | 'cutoff' | 'amp' | 'pwm';
+  target: 'pitch' | 'cutoff' | 'amp' | 'pwm' | 'fm';
   /** Hz */ rate: number;
-  /** pitch: cents, cutoff: octaves, amp: 0..1, pwm: 0..0.4 */ depth: number;
-  shape?: 'sine' | 'tri' | 'saw' | 'square';
+  /** pitch: cents, cutoff: octaves, amp: 0..1, pwm: 0..0.4, fm: fraction of the FM index (0..1) */ depth: number;
+  /** sh = a new random value every cycle (sample and hold), rsaw = falling saw */
+  shape?: 'sine' | 'tri' | 'saw' | 'rsaw' | 'square' | 'sh';
   /** seconds before the LFO fades in */ delay?: number;
 }
 
@@ -174,7 +175,7 @@ export interface SfxLayer {
   rate?: number;
   /** random pitch jumps in semitones at rate steps per second (zaps, glitches) */ jitter?: number;
   color?: 'white' | 'pink' | 'brown';
-  filter?: { type: FilterType; f0: number; f1?: number; q?: number; curve?: number };
+  filter?: { type: FilterType; f0: number; f1?: number; q?: number; curve?: number; /** wobble: cutoff swings by `depth` octaves at `rate` Hz */ lfo?: { rate: number; depth: number; shape?: 'sine' | 'tri' | 'saw' | 'rsaw' | 'square' | 'sh' } };
   crush?: { bits: number; down?: number };
   drive?: number;
 }

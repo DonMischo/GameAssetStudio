@@ -1,5 +1,5 @@
 import {
-  BANK, FAMILIES, SCALES, SFX_KINDS, STYLES, WAVE_NAMES, encodeWav, listPatches, midiToName, noteToMidi, singleCycle, trackNotes,
+  BANK, FAMILIES, SCALES, SFX_KINDS, STYLES, TONE_WAVES, WAVE_NAMES, encodeWav, listPatches, midiToName, noteToMidi, parseToneList, singleCycle, trackNotes,
   type ComposeOpts, type Patch, type Song, type Stereo,
 } from '../src/core';
 import { NEXUS_MUSIC, NEXUS_SFX, nexusSfxDef } from '../src/game/nexus';
@@ -337,6 +337,31 @@ function updatePackCount(): void {
   $('packCount').textContent = t('pack.count', { sfx: Object.keys(NEXUS_SFX).length, loops: Object.keys(NEXUS_MUSIC).length });
 }
 
+let lastTone: Stereo | null = null;
+let toneMeta: { hz: string; secs: string; measured: string } | null = null;
+function updateToneInfo(): void {
+  if (toneMeta) $('toneInfo').textContent = t('tone.info', toneMeta);
+}
+function buildTone(): void {
+  const w = $<HTMLSelectElement>('toneWave');
+  for (const name of TONE_WAVES) w.add(new Option(name, name));
+  $<HTMLInputElement>('toneSat').addEventListener('input', (e) => ($('toneSatOut').textContent = Number((e.target as HTMLInputElement).value).toFixed(2)));
+  $('toneGo').addEventListener('click', guard(async () => {
+    const wave = $<HTMLSelectElement>('toneWave').value;
+    const text = $<HTMLInputElement>('toneHz').value;
+    const tones = parseToneList(text).map((x) => ({ ...x, wave: x.wave === 'sine' ? wave : x.wave }));
+    const def = { tones, dur: Number($<HTMLInputElement>('toneDur').value) || 6, sat: Number($<HTMLInputElement>('toneSat').value), loop: $<HTMLInputElement>('toneLoop').checked };
+    const r = await call<Rendered<{ measured: number }>>('tone', { def, sr: SR });
+    lastTone = asStereo(r);
+    toneMeta = { hz: text.trim(), secs: (r.l.length / r.sr).toFixed(2), measured: r.measured ? r.measured.toFixed(1) : '-' };
+    updateToneInfo();
+    setScope(lastTone);
+    drawScope();
+    player.shot(lastTone);
+  }));
+  $('toneWav').addEventListener('click', () => { if (lastTone) downloadBlob(`tone_${$<HTMLInputElement>('toneHz').value.replace(/[^\w.]+/g, '_')}hz.wav`, wavBytes(lastTone), 'audio/wav'); else toast(t('toast.generateFirst'), true); });
+}
+
 let sfxMeta: { secs: string; sr: number; layers: number } | null = null;
 function updateSfxInfo(): void {
   if (sfxMeta) $('sfxInfo').textContent = t('fx.info', sfxMeta);
@@ -622,6 +647,7 @@ buildNoteSelect();
 buildPiano();
 buildWaveSelect();
 buildEffects();
+buildTone();
 buildComposer();
 applyFilter();
 applyStatic();
@@ -636,6 +662,7 @@ onLangChange(() => {
   updatePatchMeta();
   updatePackCount();
   updateSfxInfo();
+  updateToneInfo();
   relabelComposer();
   if (song) buildTrackRows();
   if (lastReport) renderReport(lastReport);

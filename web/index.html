@@ -95,6 +95,19 @@
         </div>
       </div>
       <div class="card">
+        <div class="card-head"><h2 data-i18n="tone.title">Tone generator</h2><span class="pill" data-i18n="tone.pill">exact Hz</span></div>
+        <div class="controls">
+          <label><span data-i18n="tone.hz">Frequency in Hz (40, or 40+80 for a chord)</span> <input id="toneHz" class="input" type="text" value="40" spellcheck="false" /></label>
+          <label><span data-i18n="tone.wave">Wave</span> <select id="toneWave"></select></label>
+          <label><span data-i18n="tone.dur">Seconds</span> <input id="toneDur" class="input small" type="number" value="6" min="0.1" max="120" step="0.5" /></label>
+          <label><span data-i18n="tone.sat">Saturation</span> <input id="toneSat" type="range" min="0" max="1" step="0.05" value="0.4" /><output id="toneSatOut">0.40</output></label>
+          <label class="check"><input id="toneLoop" type="checkbox" /> <span data-i18n="tone.loop">Seamless loop</span></label>
+        </div>
+        <div class="row wrap"><button id="toneGo" class="btn primary" data-i18n="tone.go">▶ Play tone</button><button id="toneWav" class="btn" data-i18n="btn.wav">WAV</button></div>
+        <p id="toneInfo" class="muted mono"></p>
+        <p class="muted" data-i18n="tone.hint">Plays exactly the frequency you type. Laptop speakers cannot reproduce 40 Hz: raise the saturation and you hear its harmonics instead.</p>
+      </div>
+      <div class="card">
         <div class="card-head"><h2 data-i18n="pack.title">NexusCrawler pack</h2><span class="pill" id="packCount"></span></div>
         <p class="muted" data-i18n-html="pack.desc.html">The exact sounds the game loads from <code>assets/sfx</code>, synthesized from a kind and a seed.</p>
         <div id="pack" class="pack"></div>

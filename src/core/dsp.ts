@@ -97,7 +97,14 @@ export function lfoValue(shape: LfoSpec['shape'], phase: number): number {
   switch (shape) {
     case 'tri': return 1 - 4 * Math.abs(p - 0.5);
     case 'saw': return 2 * p - 1;
+    case 'rsaw': return 1 - 2 * p;
     case 'square': return p < 0.5 ? 1 : -1;
+    case 'sh': {
+      // deterministic random value per cycle
+      let h = (Math.floor(phase) | 0) * 374761393 + 668265263;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return (((h ^ (h >>> 16)) >>> 0) / 4294967295) * 2 - 1;
+    }
     default: return Math.sin(TAU * p);
   }
 }

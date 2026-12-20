@@ -4,6 +4,7 @@ export * from './wavetable';
 export * from './voice';
 export * from './fx';
 export * from './sfx';
+export * from './tone';
 export * from './bank';
 export * from './song';
 export * from './compose';

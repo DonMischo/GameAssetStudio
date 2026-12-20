@@ -9,10 +9,10 @@ Sonidos desde la nada. Instrumentos, efectos de juego y temas completos se calcu
 
 | | |
 |---|---|
-| **Banco de sonidos** | 1547 patches con nombre: leads, bajos, pads, arpegios, teclas y campanas FM, cuerdas pulsadas (Karplus-Strong), órganos, láminas y campanas percutidas, vocales y coros, secciones de cuerda, metal y madera, más de 240 sonidos de batería, texturas de ruido |
-| **Tablas de ondas** | 30 tablas de ciclo único de **1024 muestras cada una**, una tabla de banda limitada por octava (sin aliasing); tablas propias como `h:1,0.5,0.25` y `mix:saw,square,0.3` |
-| **Compositor** | estilos synthwave, cyberpunk, techno, ambient, orquestal y jefe final; acordes, bajo, batería, arpegios, melodías; mezcla equilibrada automáticamente; bucles continuos |
-| **Efectos de juego** | 33 tipos de efectos (láser, explosión, recogida, escudo, glitch, lluvia …) generados a partir de una semilla; además un pack de ejemplo completo para un juego |
+| **Banco de sonidos** | 2114 patches con nombre: leads, bajos, pads, arpegios, teclas y campanas FM, cuerdas pulsadas (Karplus-Strong), órganos, láminas y campanas percutidas, vocales y coros, secciones de cuerda, metal y madera, más de 240 sonidos de batería, texturas de ruido, wobbles de dubstep, growls y bajos reese, tonos sub, braams cinematográficos, sonidos industriales y de servos |
+| **Tablas de ondas** | 34 tablas de ciclo único de **1024 muestras cada una**, una tabla de banda limitada por octava (sin aliasing); tablas propias como `h:1,0.5,0.25` y `mix:saw,square,0.3` |
+| **Compositor** | estilos synthwave, cyberpunk, techno, ambient, orquestal, jefe final y dubstep (bajo wobble sincronizado con el tempo, batería a medio tiempo); acordes, bajo, batería, arpegios, melodías; mezcla equilibrada automáticamente; bucles continuos |
+| **Efectos de juego** | 54 tipos de efectos (láser, explosión, escudo, glitch, lluvia, transformaciones de robots gigantes, rugidos de kaiju, braams, zumbido de reactor, esclusa, pings de sónar …) generados a partir de una semilla; además un pack de ejemplo completo para un juego |
 | **Servidor MCP** | permite a un asistente diseñar sonidos, componer, renderizar y *medir* el resultado |
 | **Interfaz web** | navegador de sonidos con teclado, vista de tablas de ondas, generador de efectos, compositor con piano roll y mezclador; idiomas: inglés, alemán, francés, español, italiano y sueco |
 
@@ -28,12 +28,12 @@ Todo es determinista: el mismo JSON produce las mismas muestras en la CLI, el se
 npm install
 npm run dev          # interfaz web en http://127.0.0.1:5273
 npm run electron     # compila la interfaz y la abre en el contenedor de escritorio
-npm test             # 21 pruebas, incluido un intercambio MCP real
+npm test             # 25 pruebas, incluido un intercambio MCP real
 npx tsx src/cli.ts compose synthwave --bars 16 --seed 7 --json synth.json
 npm run dist         # instaladores para tu sistema en release/
 ```
 
-CLI (`npm run cli -- <comando>`): `note`, `sfx`, `compose`, `song`, `analyze`, `list`, `game`. La salida va a `out/`.
+CLI (`npm run cli -- <comando>`): `note`, `sfx`, `tone`, `compose`, `song`, `analyze`, `list`, `game`. La salida va a `out/`.
 
 ## Servidor MCP
 
@@ -48,7 +48,7 @@ CLI (`npm run cli -- <comando>`): `note`, `sfx`, `compose`, `song`, `analyze`, `
 Con Claude Code: `claude mcp add synthforge --scope user --env SYNTHFORGE_OUT=/path/to/synthforge/out -- npx tsx /path/to/synthforge/src/mcp/server.ts`.
 En Windows usa `cmd /c npx tsx C:/ruta/a/synthforge/src/mcp/server.ts` como comando (Git Bash reescribe un `/c` suelto; allí define `MSYS_NO_PATHCONV=1`).
 
-Herramientas: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `render_sfx`, `compose_song`,
+Herramientas: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `make_tone`, `render_sfx`, `compose_song`,
 `render_song`, `mix_report`, `analyze_audio`, `render_nexus_pack`.
 
 Los archivos se escriben en `out/` (se cambia con `SYNTHFORGE_OUT`); las rutas fuera de esa carpeta se rechazan salvo con `SYNTHFORGE_ALLOW_ABS=1`. Un asistente no puede escuchar, por eso cada renderizado devuelve mediciones: pico, RMS, tono detectado, centroide espectral, energía por banda y, en `mix_report`, el volumen por pista.
@@ -78,3 +78,4 @@ electron/     contenedor de escritorio (sirve dist/ con un esquema privado app:/
 ## Contribuir, licencia, apoyo
 
 Las issues y los pull requests son bienvenidos, consulta [CONTRIBUTING.md](CONTRIBUTING.md) y [SECURITY.md](SECURITY.md). SynthForge se publica bajo la [licencia MIT](LICENSE). Todo lo que genera es tuyo, también para uso comercial; no contiene muestras ni audio de terceros. Si te ahorra tiempo, puedes patrocinarlo con el botón Sponsor del repositorio en cuanto el mantenedor lo active. El nombre «SynthForge» también lo usa un sintetizador de Linux inactivo de 2009 en SourceForge, sin relación con este; no comparten código.
+| **Generador de tonos** | frecuencias exactas: `tone 40`, acordes, glissandos, pulsaciones, saturación para oír un sub de 40 Hz en altavoces pequeños, bucles continuos |

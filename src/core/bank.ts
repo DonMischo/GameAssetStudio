@@ -286,6 +286,202 @@ const A = (a: number, d: number, s: number, r: number): Adsr => ({ a, d, s, r })
   }
 }
 
+// ------------------------------------------------------------------ dubstep: wobble basses
+// The LFO rate is in Hz. The composer writes the same patches with the rate locked to the tempo.
+{
+  type Osc = NonNullable<Patch['osc']>;
+  const waves: Opt<Osc>[] = [
+    ['saw', [{ wave: 'saw' }, { wave: 'sine', octave: -1, level: 0.6 }]],
+    ['square', [{ wave: 'square' }, { wave: 'sine', octave: -1, level: 0.6 }]],
+    ['super', [{ wave: 'saw', unison: 5, spread: 30 }, { wave: 'sine', octave: -1, level: 0.6 }]],
+    ['growl', [{ wave: 'growl' }, { wave: 'sine', octave: -1, level: 0.6 }]],
+    ['wub', [{ wave: 'wub' }, { wave: 'sine', octave: -1, level: 0.5 }]],
+    ['fold', [{ wave: 'fold' }, { wave: 'square', octave: -1, level: 0.4 }]],
+  ];
+  const rate: Opt<number>[] = [['r0_5', 0.5], ['r1', 1], ['r1_5', 1.5], ['r2', 2], ['r3', 3], ['r4', 4], ['r6', 6], ['r8', 8]];
+  const depth: Opt<number>[] = [['mild', 1.6], ['deep', 3.2]];
+  // a square LFO below 2 Hz would not have flipped yet within the first moments of a note, so it only gets the faster rates
+  const combos = [
+    ...cart([waves, rate, depth, [['sine', 'sine'] as Opt<'sine' | 'square'>]]),
+    ...cart([waves, rate.filter((r) => r[1] >= 2), depth, [['square', 'square'] as Opt<'sine' | 'square'>]]),
+  ];
+  for (const c of combos) {
+    add(`wobble.${c.labels.join('.')}`, 'dub', ['dubstep', 'wobble', 'bass'], {
+      engine: 'sub', osc: c.vals[0], filter: { cutoff: 140, q: 5, keytrack: 0.45 },
+      lfo: { target: 'cutoff', rate: c.vals[1], depth: c.vals[2], shape: c.vals[3] },
+      amp: A(0.004, 0.1, 1, 0.1), fx: [{ type: 'drive', amount: 0.55, mix: 0.7 }],
+    });
+  }
+}
+
+// ------------------------------------------------------------------ dubstep: growls and talking basses
+{
+  // FM growl: a deep FM tone whose index is swept by an LFO
+  const ratio: Opt<number>[] = [['r0_5', 0.5], ['r1', 1], ['r2', 2], ['r3', 3]];
+  const idx: Opt<number>[] = [['i3', 3], ['i6', 6], ['i10', 10]];
+  const rate: Opt<number>[] = [['r2', 2], ['r4', 4], ['r8', 8]];
+  for (const c of cart([ratio, idx, rate])) {
+    add(`growl.fm.${c.labels.join('.')}`, 'dub', ['dubstep', 'growl', 'fm', 'bass'], {
+      engine: 'fm', fm: { ratio: c.vals[0], index: c.vals[1], feedback: 0.35 },
+      lfo: { target: 'fm', rate: c.vals[2], depth: 0.7, shape: 'tri' },
+      filter: { cutoff: 3500, q: 1.2 }, amp: A(0.004, 0.1, 1, 0.12), fx: [{ type: 'drive', amount: 0.7, mix: 0.8 }],
+    });
+  }
+  // vowel growl: a resonant band-pass swept like a mouth saying "yoi-yoi"
+  const wave: Opt<string>[] = [['saw', 'saw'], ['growl', 'growl'], ['square', 'square']];
+  const q: Opt<number>[] = [['q4', 4], ['q9', 9]];
+  const r: Opt<number>[] = [['r2', 2], ['r3', 3], ['r4', 4], ['r6', 6]];
+  const sh: Opt<'sine' | 'tri'>[] = [['sine', 'sine'], ['tri', 'tri']];
+  for (const c of cart([wave, q, r, sh])) {
+    add(`growl.vowel.${c.labels.join('.')}`, 'dub', ['dubstep', 'growl', 'talking', 'bass'], {
+      engine: 'sub', osc: [{ wave: c.vals[0], unison: 3, spread: 14 }],
+      filter: { type: 'bp', cutoff: 700, q: c.vals[1], keytrack: 0.2 },
+      lfo: { target: 'cutoff', rate: c.vals[2], depth: 1.3, shape: c.vals[3] },
+      amp: A(0.004, 0.1, 1, 0.1), fx: [{ type: 'drive', amount: 0.75, mix: 0.85 }],
+    });
+  }
+  // random stepped growl (sample and hold), the "robot talking" sound
+  const rw: Opt<string>[] = [['saw', 'saw'], ['square', 'square'], ['growl', 'growl']];
+  const rr: Opt<number>[] = [['r4', 4], ['r8', 8], ['r12', 12]];
+  const rt: Opt<'bp' | 'lp'>[] = [['bp', 'bp'], ['lp', 'lp']];
+  for (const c of cart([rw, rr, rt])) {
+    add(`growl.robot.${c.labels.join('.')}`, 'dub', ['dubstep', 'growl', 'stepped', 'bass'], {
+      engine: 'sub', osc: [{ wave: c.vals[0], unison: 2, spread: 10 }],
+      filter: { type: c.vals[2], cutoff: 600, q: 7, keytrack: 0.2 },
+      lfo: { target: 'cutoff', rate: c.vals[1], depth: 1.6, shape: 'sh' },
+      amp: A(0.004, 0.1, 1, 0.1), fx: [{ type: 'crush', bits: 9, mix: 0.5 }, { type: 'drive', amount: 0.6, mix: 0.7 }],
+    });
+  }
+}
+
+// ------------------------------------------------------------------ reese basses
+{
+  type Lfo = Exclude<Patch['lfo'], undefined | unknown[]>;
+  const waves: Opt<'saw' | 'square' | 'hoover'>[] = [['saw', 'saw'], ['square', 'square'], ['hoover', 'hoover']];
+  const det: Opt<number>[] = [['d10', 10], ['d25', 25], ['d45', 45]];
+  const cut: Opt<number>[] = [['dark', 500], ['mid', 1100], ['bright', 2500]];
+  const motion: Opt<Lfo | undefined>[] = [
+    ['still', undefined],
+    ['slow', { target: 'cutoff', rate: 0.25, depth: 0.7, shape: 'tri' }],
+    ['fast', { target: 'cutoff', rate: 1.5, depth: 1.1, shape: 'sine' }],
+  ];
+  for (const c of cart([waves, det, cut, motion])) {
+    add(`reese.${c.labels.join('.')}`, 'dub', ['dnb', 'reese', 'bass'], {
+      engine: 'sub', osc: [{ wave: c.vals[0], unison: 3, spread: (c.vals[1] as number) * 2 }, { wave: 'sine', octave: -1, level: 0.5 }],
+      filter: { cutoff: c.vals[2], q: 2.2, keytrack: 0.4 }, lfo: c.vals[3],
+      amp: A(0.01, 0.2, 0.9, 0.2), fx: [{ type: 'chorus', mix: 0.3, rate: 0.2 }, { type: 'drive', amount: 0.35, mix: 0.5 }],
+    });
+  }
+}
+
+// ------------------------------------------------------------------ screeches and hard leads
+{
+  const ratio: Opt<number>[] = [['r3', 3], ['r4', 4], ['r5', 5], ['r7', 7]];
+  const idx: Opt<number>[] = [['i5', 5], ['i9', 9], ['i14', 14]];
+  const fx: Opt<FxSpec[]>[] = [
+    ['hard', [{ type: 'drive', amount: 0.85, mix: 1 }, { type: 'eq', low: -6, high: 3 }, { type: 'limiter', ceiling: -1.5 }]],
+    ['crushed', [{ type: 'crush', bits: 7, down: 2, mix: 0.7 }, { type: 'drive', amount: 0.6, mix: 0.7 }]],
+  ];
+  for (const c of cart([ratio, idx, fx])) {
+    add(`screech.${c.labels.join('.')}`, 'dub', ['dubstep', 'screech', 'lead'], {
+      engine: 'fm', fm: { ratio: c.vals[0], index: c.vals[1], indexDecay: 0.6, sustain: 0.5, feedback: 0.4 },
+      filter: { type: 'hp', cutoff: 260, q: 0.9 }, amp: A(0.003, 0.2, 0.85, 0.15), vibrato: { rate: 5.5, depth: 30, delay: 0.1 }, fx: c.vals[2],
+    });
+  }
+}
+
+// ------------------------------------------------------------------ pure sub tones (play them at a note; for a fixed frequency use the tone generator)
+{
+  const waves: Opt<Patch['osc']>[] = [
+    ['sine', [{ wave: 'sine' }]],
+    ['tri', [{ wave: 'tri' }]],
+    ['third', [{ wave: 'h:1,0,0.22' }]],
+    ['subsq', [{ wave: 'sub' }, { wave: 'sine', octave: 1, level: 0.12 }]],
+  ];
+  const sat: Opt<FxSpec[]>[] = [
+    ['pure', []],
+    ['warm', [{ type: 'drive', amount: 0.3, mix: 1 }]],
+    ['hot', [{ type: 'drive', amount: 0.7, mix: 1 }, { type: 'eq', low: 2 }, { type: 'limiter', ceiling: -1.5 }]],
+  ];
+  const env: Opt<Adsr>[] = [['short', A(0.004, 0.12, 0.35, 0.1)], ['mid', A(0.006, 0.4, 0.8, 0.2)], ['long', A(0.01, 1, 1, 0.5)]];
+  for (const c of cart([waves, sat, env])) {
+    add(`sub.${c.labels.join('.')}`, 'dub', ['sub', 'bass', 'sine'], { engine: 'sub', osc: c.vals[0], amp: c.vals[2], fx: c.vals[1] });
+  }
+}
+
+// ------------------------------------------------------------------ sub drops (play a note, hear the pitch fall)
+{
+  const pitch: Opt<number>[] = [['p30', 30], ['p38', 38], ['p48', 48]];
+  const dec: Opt<number>[] = [['d0_8', 0.8], ['d1_6', 1.6], ['d3', 3]];
+  const drv: Opt<number>[] = [['clean', 0], ['hard', 0.6]];
+  const punch: Opt<number>[] = [['soft', 1.2], ['dive', 3.5]];
+  for (const c of cart([pitch, dec, drv, punch])) {
+    add(`subdrop.${c.labels.join('.')}`, 'dub', ['sub', 'drop', 'impact'], {
+      engine: 'drum', drum: { kind: 'kick', pitch: c.vals[0], decay: c.vals[1], click: 0, punch: c.vals[3], drive: c.vals[2] }, hold: c.vals[1],
+    });
+  }
+}
+
+// ------------------------------------------------------------------ braams: big cinematic horns (the Inception / Pacific Rim blare)
+{
+  const waves: Opt<Patch['osc']>[] = [
+    ['brass', [{ wave: 'brass', unison: 3, spread: 22 }, { wave: 'saw', octave: -1, level: 0.5 }]],
+    ['saw', [{ wave: 'saw', unison: 5, spread: 30 }, { wave: 'square', octave: -1, level: 0.4 }]],
+    ['strings', [{ wave: 'strings', unison: 4, spread: 24 }, { wave: 'saw', octave: -1, level: 0.5 }]],
+    ['hoover', [{ wave: 'hoover', unison: 3, spread: 26 }, { wave: 'sine', octave: -1, level: 0.7 }]],
+  ];
+  const cut: Opt<number>[] = [['dark', 900], ['mid', 2200], ['bright', 5000]];
+  const dist: Opt<number>[] = [['clean', 0.15], ['hard', 0.75]];
+  const size: Opt<{ r: number; room: number }>[] = [['short', { r: 1.2, room: 0.7 }], ['long', { r: 3, room: 0.92 }]];
+  for (const c of cart([waves, cut, dist, size])) {
+    const sz = c.vals[3] as { r: number; room: number };
+    add(`braam.${c.labels.join('.')}`, 'cinematic', ['braam', 'horn', 'cinematic'], {
+      engine: 'sub', osc: c.vals[0], filter: { cutoff: c.vals[1] * 0.35, q: 1.1, env: 2.2, keytrack: 0.3 },
+      fenv: A(0.18, 1.2, 0.6, 0.6), amp: A(0.1, 0.8, 0.85, sz.r), vibrato: { rate: 4.5, depth: 14, delay: 0.5 },
+      fx: [{ type: 'drive', amount: c.vals[2], mix: 0.8 }, { type: 'reverb', size: sz.room, mix: 0.3 }, { type: 'limiter', ceiling: -1.5 }],
+    });
+  }
+}
+
+// ------------------------------------------------------------------ industrial / mech hits (giant robots, hulls, anvils)
+{
+  type Modes = { r: number; t: number; g: number }[];
+  const kinds: Opt<Modes>[] = [
+    ['anvil', [{ r: 1, t: 1.6, g: 1 }, { r: 2.32, t: 1.2, g: 0.7 }, { r: 3.9, t: 0.8, g: 0.5 }, { r: 6.1, t: 0.4, g: 0.35 }]],
+    ['pipe', [{ r: 1, t: 2.4, g: 1 }, { r: 2.76, t: 1.6, g: 0.6 }, { r: 5.4, t: 0.9, g: 0.4 }, { r: 8.9, t: 0.5, g: 0.3 }]],
+    ['plate', [{ r: 1, t: 2, g: 0.8 }, { r: 1.59, t: 1.8, g: 0.7 }, { r: 2.14, t: 1.6, g: 0.7 }, { r: 2.65, t: 1.4, g: 0.6 }, { r: 3.5, t: 1, g: 0.5 }, { r: 5.1, t: 0.8, g: 0.4 }]],
+    ['girder', [{ r: 1, t: 3, g: 1 }, { r: 1.5, t: 2.5, g: 0.5 }, { r: 2.5, t: 1.6, g: 0.4 }, { r: 4.3, t: 1, g: 0.3 }]],
+    ['chain', [{ r: 1, t: 0.4, g: 0.8 }, { r: 2.1, t: 0.3, g: 0.7 }, { r: 3.3, t: 0.25, g: 0.6 }, { r: 5.7, t: 0.2, g: 0.6 }, { r: 8.3, t: 0.15, g: 0.5 }]],
+    ['hull', [{ r: 1, t: 4, g: 1 }, { r: 1.38, t: 3.2, g: 0.6 }, { r: 1.97, t: 2.6, g: 0.5 }, { r: 2.9, t: 1.8, g: 0.4 }, { r: 4.4, t: 1, g: 0.3 }]],
+    ['container', [{ r: 1, t: 1.1, g: 1 }, { r: 1.7, t: 0.9, g: 0.7 }, { r: 2.9, t: 0.6, g: 0.5 }, { r: 4.8, t: 0.4, g: 0.4 }, { r: 7.4, t: 0.2, g: 0.3 }]],
+    ['engine', [{ r: 1, t: 0.7, g: 1 }, { r: 2, t: 0.5, g: 0.9 }, { r: 3, t: 0.4, g: 0.7 }, { r: 4.01, t: 0.3, g: 0.6 }, { r: 5.02, t: 0.2, g: 0.4 }]],
+  ];
+  const scale: Opt<number>[] = [['short', 0.5], ['normal', 1], ['long', 2]];
+  const strike: Opt<number>[] = [['dull', 1200], ['hard', 8000]];
+  for (const c of cart([kinds, scale, strike])) {
+    const modes = c.vals[0] as Modes;
+    add(`machine.${c.labels.join('.')}`, 'cinematic', ['modal', 'industrial', 'metal', 'impact'], {
+      engine: 'modal', modal: { modes, strike: 0.5, strikeTone: c.vals[2], decayScale: c.vals[1], inharm: 0.02 },
+      hold: Math.max(0.05, Math.max(...modes.map((m) => m.t)) * c.vals[1] * 0.3), fx: [{ type: 'drive', amount: 0.2, mix: 0.4 }],
+    });
+  }
+}
+
+// ------------------------------------------------------------------ servos, motors and robot whines
+{
+  const waves: Opt<string>[] = [['saw', 'saw'], ['square', 'square']];
+  const cut: Opt<number>[] = [['lo', 600], ['mid', 1400], ['hi', 3000]];
+  const rate: Opt<number>[] = [['slow', 8], ['mid', 18], ['fast', 35]];
+  const dep: Opt<number>[] = [['calm', 30], ['wild', 90]];
+  for (const c of cart([waves, cut, rate, dep])) {
+    add(`servo.${c.labels.join('.')}`, 'cinematic', ['servo', 'robot', 'mechanical'], {
+      engine: 'sub', osc: [{ wave: c.vals[0], unison: 2, spread: 6 }], filter: { type: 'bp', cutoff: c.vals[1], q: 7, keytrack: 0.4 },
+      lfo: { target: 'pitch', rate: c.vals[2], depth: c.vals[3], shape: 'sine' }, amp: A(0.06, 0.2, 0.9, 0.15), noise: 0.04,
+      fx: [{ type: 'crush', bits: 10, mix: 0.3 }],
+    });
+  }
+}
+
 export const BANK: readonly Patch[] = out;
 
 /** Friendly short names for the patches the composer and the docs use most. */

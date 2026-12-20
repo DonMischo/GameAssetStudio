@@ -45,6 +45,8 @@ or an inline patch object.
 `limiter {ceiling, release}`, `tremolo {rate, depth}`, `autopan {rate, depth}`, `widen {width}`, `eq {low, mid, high, lowFreq, midFreq, midQ, highFreq}`,
 `ringmod {freq, mix}`, `gain {db}`.
 
+LFO targets on a patch: `pitch` (cents), `cutoff` (octaves), `amp`, `pwm` and `fm` (fraction of the FM index). LFO shapes: `sine`, `tri`, `saw`, `rsaw` (falling saw), `square`, `sh` (a new random value every cycle). The rate is in Hz; the `dubstep` composer style sets it to a multiple of the beat so a wobble stays in time.
+
 ## Sound effect (SfxDef)
 
 ```jsonc
@@ -61,9 +63,23 @@ or an inline patch object.
 
 Layer types: `osc`, `fm` (`fm: {ratio, index, indexEnd}`), `noise`, `metal`. Extras per layer: `steps` + `rate`
 (arpeggio in semitones), `jitter` (random pitch jumps), `vibrato`, `tremolo`, `crush {bits, down}`, `drive`, `pan`, `at`, `level`.
+A layer filter can wobble: `"filter": {"type": "lp", "f0": 150, "q": 6, "lfo": {"rate": 3, "depth": 3, "shape": "sine"}}` swings the cutoff by `depth` octaves at `rate` Hz.
 `make_sfx` invents effects from a kind + seed: laser, shot, explosion, hit, hurt, pickup, jump, powerup, zap, whoosh, charge,
 shield, heal, glitch, vent, step, click, tick, death, fall, splash, parry, sparkle, hack_ok, hack_fail, hack_open, blip,
-alarm, rain, rail, thump, execute, jingle.
+alarm, rain, rail, thump, execute, jingle; giant machines: transform, servo, braam, roar, stomp, cannon, clang, scrape, horn, reactor (a 40 Hz hum with a slow beat, loops), drone (loops), riser, impact, beam; derelict ship: airlock, creak, ping, comm; dubstep: wobble, sub_drop, siren.
+
+## Tone (ToneDef)
+
+A fixed frequency, no notes: `make_tone` / `npm run cli -- tone 40` / the Tone generator card in the UI.
+
+```jsonc
+{
+  "tones": [{ "hz": 40, "wave": "sine" }, { "hz": 55, "beat": 0.8 }],
+  "dur": 8, "sat": 0.4, "loop": true, "am": { "rate": 0.2, "depth": 0.4 }
+}
+```
+
+`hz` is 1 to 20000. `wave` is any wavetable name or `noise`. `hz2` glides to a second frequency over the whole tone, `beat` adds a copy that many Hz higher so the two pulse against each other, `sat` (0 to 1) adds harmonics so that a 40 Hz tone can be heard on small speakers, `loop` rounds the length to whole cycles so the file repeats without a click. A single sine is computed directly, so the frequency is exact: the tests measure 25, 40, 55, 110, 440 and 3000 Hz.
 
 ## Song
 

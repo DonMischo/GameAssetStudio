@@ -5,6 +5,7 @@ import { BANK, FAMILIES, getPatch, listPatches } from './core/bank';
 import { STYLES, composeSong, type Style } from './core/compose';
 import { SFX_KINDS, makeSfx, renderSfx, toMono, type SfxKind } from './core/sfx';
 import { renderPatch, renderSong } from './core/song';
+import { TONE_WAVES, parseToneList, renderTone } from './core/tone';
 import type { Patch, SfxDef, Song, Stereo } from './core/types';
 import { NEXUS_MUSIC, NEXUS_SFX, nexusSfxDef, nexusSong } from './game/nexus';
 import { readJsonFile, readWavFile, resolveOut, writeJsonFile, writeWavFile } from './node/io';
@@ -14,6 +15,7 @@ const HELP = `SynthForge - sounds from nothing
 
   note <patch-id|file.json> [--note A4] [--dur 1] [--vel 0.8] [--out name.wav]
   sfx <kind|file.json> [--seed 1] [--pitch 1] [--length 1] [--out name.wav]
+  tone <hz[+hz...]> [--wave sine] [--dur 5] [--sat 0.4] [--beat 0.8] [--glide 30] [--loop] [--out name.wav]   exact frequencies, e.g. tone 40 or tone 40+80+120
   compose <style> [--key A] [--scale minor] [--bpm 110] [--bars 16] [--seed 1] [--loop] [--out song.wav] [--json song.json]
   song <file.json> [--out name.wav]
   analyze <file.wav>
@@ -66,6 +68,15 @@ function main(): void {
       const out = resolveOut(flags.out, `sfx_${def.id ?? 'custom'}.wav`);
       report(writeWavFile(out, st), st);
       if (flags.json) writeJsonFile(resolveOut(flags.json, 'sfx.json'), def);
+      break;
+    }
+    case 'tone': {
+      const ref = pos[0];
+      if (!ref) throw new Error('tone: frequency in Hz required, e.g. tone 40');
+      const tones = parseToneList(ref).map((x) => ({ ...x, wave: x.wave === 'sine' && flags.wave ? flags.wave : x.wave, beat: flags.beat ? num('beat', 0) : undefined, hz2: flags.glide ? num('glide', x.hz) : undefined }));
+      const st = renderTone({ tones, dur: num('dur', 5), sat: num('sat', 0), loop: flags.loop === 'true' });
+      const out = resolveOut(flags.out, `tone_${ref.replace(/[^\w.]+/g, '_')}hz.wav`);
+      report(writeWavFile(out, st), st);
       break;
     }
     case 'compose': {
