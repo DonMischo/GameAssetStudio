@@ -1,0 +1,11 @@
+{
+  "name": "gameassetstudio",
+  "private": true,
+  "description": "PixelWeave, PaletteKit, WonderVFX and SynthForge in one repo",
+  "license": "MIT",
+  "scripts": {
+    "app": "node scripts/app.mjs",
+    "install:all": "node scripts/app.mjs all install",
+    "test:all": "node scripts/app.mjs all test"
+  }
+}

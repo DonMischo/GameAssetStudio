@@ -97,3 +97,9 @@ If this saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/Don
 ## Licence
 
 [MIT](LICENSE)
+
+## MCP server
+
+`node src/mcp.mjs` (or the `palettekit-mcp` bin) exposes `palettekit_extract`, `palettekit_apply` and `palettekit_render_png`
+to any MCP client: `{ "mcpServers": { "palettekit": { "command": "node", "args": ["<path>/src/mcp.mjs"] } } }`.
+Paths must be absolute and existing files are not overwritten unless `overwrite: true`.

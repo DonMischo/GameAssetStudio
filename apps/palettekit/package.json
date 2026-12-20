@@ -31,7 +31,8 @@
     "node": ">=20"
   },
   "bin": {
-    "palettekit": "src/cli.mjs"
+    "palettekit": "src/cli.mjs",
+    "palettekit-mcp": "src/mcp.mjs"
   },
   "files": [
     "src"
