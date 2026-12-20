@@ -1,0 +1,8 @@
+# Shows a "Sponsor" button on the repository. Uncomment a line and fill in your account once it exists;
+# GitHub rejects entries for accounts that are not enrolled yet, so nothing is active by default.
+# github: [DonMischo]
+# ko_fi: your-name
+# liberapay: your-name
+# patreon: your-name
+# buy_me_a_coffee: your-name
+# custom: ['https://example.com/donate']
