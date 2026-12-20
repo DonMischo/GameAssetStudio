@@ -6,6 +6,7 @@ import { zusammensetzen, type Projekt } from "@/pixel/dokument";
 import { spriteSheet } from "@/pixel/export";
 import { BOX_ARTEN } from "@/pixel/boxen";
 import { kostuemNamen, SCRATCH_AUFLOESUNG, sprite3, folgeSkript, type Kostuem } from "@/pixel/scratch";
+import { tr } from "@/i18n";
 
 export function rgbaCanvas(rgba: Uint8ClampedArray, w: number, h: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -68,7 +69,7 @@ async function pngBytes(c: HTMLCanvasElement): Promise<Uint8Array> {
  */
 export async function scratchFiguren(p: Projekt, name: string, schritt: number): Promise<{ datei: string; daten: Uint8Array }[]> {
   const z = schritt * SCRATCH_AUFLOESUNG, namen = kostuemNamen(p.bilder.length, p.tags);
-  const figur = name.trim().slice(0, 40) || "Figur";
+  const figur = name.trim().slice(0, 40) || tr("Figur");
   const mitte = (k: number): [number, number] => {
     const a = p.bilder[k].anker;
     return a ? [Math.round((a[0] + 0.5) * z), Math.round((a[1] + 0.5) * z)] : [Math.round(p.breite * z / 2), Math.round(p.hoehe * z / 2)];
@@ -86,7 +87,7 @@ export async function scratchFiguren(p: Projekt, name: string, schritt: number):
       if (ctx) { ctx.fillStyle = art.farbe; for (const b of p.bilder[k].boxen ?? []) if (b.art === art.id) ctx.fillRect(b.x * z, b.y * z, b.w * z, b.h * z); }
       return c;
     };
-    const hinweis = `${art.label}-Boxen von »${figur}« (${art.text}). Das Skript macht diese Figur unsichtbar und lässt sie »${figur}« folgen: Ort, Richtung, Größe, Kostümnummer. Im Spiel z. B. in der Gegner-Figur: falls <wird [${boxName}] berührt?>. Zum Ansehen den Geist-Block abziehen. Wichtig: »${figur}« darf nicht umbenannt werden.`;
+    const hinweis = tr("{0}-Boxen von »{1}« ({2}). Das Skript macht diese Figur unsichtbar und lässt sie »{3}« folgen: Ort, Richtung, Größe, Kostümnummer. Im Spiel z. B. in der Gegner-Figur: falls <wird [{4}] berührt?>. Zum Ansehen den Geist-Block abziehen. Wichtig: »{5}« darf nicht umbenannt werden.", art.label, figur, art.text, figur, boxName, figur);
     aus.push({ datei: `${boxName}.sprite3`, daten: sprite3(boxName, await kostueme(leer), folgeSkript(figur), hinweis) });
   }
   return aus;

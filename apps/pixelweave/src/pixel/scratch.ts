@@ -9,6 +9,7 @@
  */
 import { strToU8, zipSync } from "fflate";
 import { md5 } from "@/shared/md5";
+import { tr } from "@/i18n";
 
 export interface Kostuem { name: string; png: Uint8Array; mitteX: number; mitteY: number }
 
@@ -20,8 +21,8 @@ export function kostuemNamen(bilder: number, tags: { name: string; von: number; 
   const vergeben = new Set<string>();
   return Array.from({ length: bilder }, (_, k) => {
     const t = tags.find(x => k >= x.von && k <= x.bis);
-    let n = t ? `${t.name}${k - t.von + 1}` : `Bild ${k + 1}`;
-    for (let i = 2; vergeben.has(n); i++) n = `${t ? t.name : "Bild"}${k + 1}-${i}`;
+    let n = t ? `${t.name}${k - t.von + 1}` : tr("Bild {0}", k + 1);
+    for (let i = 2; vergeben.has(n); i++) n = `${t ? t.name : tr("Bild")}${k + 1}-${i}`;
     vergeben.add(n);
     return n;
   });

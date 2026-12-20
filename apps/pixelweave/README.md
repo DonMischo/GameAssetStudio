@@ -31,7 +31,7 @@ look at its work), `export` (png / gif / sheet), `delete_project`. Close a proje
 
 ## Notes
 
-* The UI text is German for now; English is planned.
+* UI language: English or German (selector in the library header; follows the browser language by default). Strings live in code as German `tr("…")` keys, English is `src/i18n/locales/en.json`; `npm test` checks that every string is translated.
 * Dropped from the Hauspokal version: accounts, teacher template sharing and classroom challenges.
 * Theme: `data-theme="weave"` (default, matches WonderVFX/SynthForge) or `"classic"` (the old neutral-dark/yellow look).
 

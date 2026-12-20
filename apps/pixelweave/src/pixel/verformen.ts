@@ -1,4 +1,5 @@
-/**
+
+import { tr } from "@/i18n";/**
  * Pixel-Studio: Auswahl drehen und verformen — auf Palettenwerten (0 = durchsichtig), ohne Mischfarben.
  *
  * Drehen »glatt« folgt RotSprite: erst dreimal Scale2x (8-fach, Kanten bleiben pixelig-rund), dann
@@ -53,11 +54,11 @@ export type VerformArt = "kippen" | "bogen" | "welle";
 export type Koerper = "flach" | "gewoelbt" | "block" | "auto" | "ansichten";
 type Huelle = Exclude<Koerper, "flach" | "ansichten">;
 export const KOERPER: { id: Koerper; label: string; text: string }[] = [
-  { id: "flach", label: "flach", text: "wie ein Blatt Papier" },
-  { id: "auto", label: "automatisch", text: "fast rechteckig → Block, sonst gewölbt" },
-  { id: "gewoelbt", label: "gewölbt", text: "nach innen dicker: ein Kreis wird eine Kugel" },
-  { id: "block", label: "Block", text: "um die kürzere Seite herausgezogen: ein Quadrat wird ein Würfel" },
-  { id: "ansichten", label: "Vorder- + Seitenbild", text: "das aktuelle Bild ist vorn, ein zweites Bild die Seite (Blick nach rechts); dazwischen entstehen die Übergänge, hinten eine Rückseite ohne Gesicht" },
+  { id: "flach", label: tr("flach"), text: tr("wie ein Blatt Papier") },
+  { id: "auto", label: tr("automatisch"), text: tr("fast rechteckig → Block, sonst gewölbt") },
+  { id: "gewoelbt", label: tr("gewölbt"), text: tr("nach innen dicker: ein Kreis wird eine Kugel") },
+  { id: "block", label: tr("Block"), text: tr("um die kürzere Seite herausgezogen: ein Quadrat wird ein Würfel") },
+  { id: "ansichten", label: tr("Vorder- + Seitenbild"), text: tr("das aktuelle Bild ist vorn, ein zweites Bild die Seite (Blick nach rechts); dazwischen entstehen die Übergänge, hinten eine Rückseite ohne Gesicht") },
 ];
 export interface VerformOptionen {
   art: VerformArt;

@@ -4,6 +4,7 @@
  * jeder Schritt zeigt das Bild, an dem gerade gearbeitet wurde.
  */
 import { hexZuRgb, klonen, naechsteFarbe, zusammensetzen, type Projekt } from "./dokument";
+import { tr } from "@/i18n";
 
 export interface Schritt {
   /** Bild, an dem dieser Schritt gearbeitet hat */
@@ -73,7 +74,7 @@ export function zeitrafferProjekt(z: { w: number; h: number; palette: string[]; 
   const id = "zeitraffer";
   return {
     v: 1, breite: z.w, hoehe: z.h, palette: z.palette, tags: [], kachel: 0,
-    ebenen: [{ id, name: "Zeitraffer", sichtbar: true, deckkraft: 1 }],
+    ebenen: [{ id, name: tr("Zeitraffer"), sichtbar: true, deckkraft: 1 }],
     bilder: z.bilder.map((_, k) => ({ dauer: k === z.bilder.length - 1 ? 2000 : dauer })),
     zellen: { [id]: z.bilder },
   };

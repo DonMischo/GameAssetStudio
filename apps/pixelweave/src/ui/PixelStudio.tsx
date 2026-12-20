@@ -12,6 +12,7 @@ import Editor from "./Editor";
 import ImportDialog from "./ImportDialog";
 import { FormatWahl } from "./FormatWahl";
 import { useDialog } from "./Dialog";
+import { tr, LANGS, getLang, setLang, isLang } from "@/i18n";
 
 type Offen = { id: number; name: string; daten: PixelDaten; fremd: boolean };
 
@@ -31,7 +32,7 @@ export default function PixelStudio({ action }: { action?: ReactNode }) {
 function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen) => void }) {
   const [eigene, setEigene] = useState<ProjektKurz[] | null>(null);
   const [fehler, setFehler] = useState("");
-  const [neu, setNeu] = useState({ name: "Mein Sprite", breite: 16, hoehe: 16, palette: PALETTEN[0].id });
+  const [neu, setNeu] = useState({ name: tr("Mein Sprite"), breite: 16, hoehe: 16, palette: PALETTEN[0].id });
   const [importDatei, setImportDatei] = useState<File | null>(null);
   const datei = useRef<HTMLInputElement>(null);
   const dlg = useDialog();
@@ -62,7 +63,7 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
 
   async function importieren(f: File) {
     try {
-      const name = f.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Import";
+      const name = f.name.replace(/\.[^.]+$/, "").slice(0, 80) || tr("Import");
       // animiertes GIF: alle Bilder samt Dauer
       if (f.type === "image/gif" || /\.gif$/i.test(f.name)) {
         const g = gifLesen(new Uint8Array(await f.arrayBuffer()));
@@ -76,40 +77,43 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-[var(--seite-breite)] mx-auto w-full">
       <header className="flex items-center gap-3">
-        <div className="flex-1"><h1 className="text-2xl font-bold">👾 PixelWeave</h1>
-          <p className="text-muted text-sm">Sprites, Figuren und Kacheln Pixel für Pixel zeichnen und animieren. Projekte liegen als Dateien auf deinem Rechner.</p></div>
+        <div className="flex-1"><h1 className="text-2xl font-bold">{tr("👾 PixelWeave")}</h1>
+          <p className="text-muted text-sm">{tr("Sprites, Figuren und Kacheln Pixel für Pixel zeichnen und animieren. Projekte liegen als Dateien auf deinem Rechner.")}</p></div>
         {action}
+        <label className="text-xs text-muted flex items-center gap-2">{tr("Sprache")}
+          <select className="input w-auto py-1" value={getLang()} onChange={e => { if (isLang(e.target.value)) setLang(e.target.value); }}>
+            {LANGS.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        </label>
       </header>
       {fehler && <p className="text-bad text-sm">{fehler}</p>}
 
       <section className="card p-4 flex flex-col gap-3">
-        <h2 className="font-bold">✨ Neues Projekt</h2>
+        <h2 className="font-bold">{tr("✨ Neues Projekt")}</h2>
         <div className="flex flex-wrap gap-3 items-end">
-          <label className="flex flex-col gap-1 text-sm">Name
-            <input className="input" value={neu.name} maxLength={80} onChange={e => setNeu({ ...neu, name: e.target.value })} />
+          <label className="flex flex-col gap-1 text-sm">{tr("Name")}<input className="input" value={neu.name} maxLength={80} onChange={e => setNeu({ ...neu, name: e.target.value })} />
           </label>
-          <label className="flex flex-col gap-1 text-sm">Palette
-            <select className="input" value={neu.palette} onChange={e => setNeu({ ...neu, palette: e.target.value })}>
+          <label className="flex flex-col gap-1 text-sm">{tr("Palette")}<select className="input" value={neu.palette} onChange={e => setNeu({ ...neu, palette: e.target.value })}>
               {PALETTEN.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
-          <button className="btn-primary" onClick={() => anlegen(zuDaten(neuesProjekt(neu.breite, neu.hoehe, PALETTEN.find(p => p.id === neu.palette)!.farben)), neu.name.trim() || "Ohne Namen")}>Anlegen</button>
+          <button className="btn-primary" onClick={() => anlegen(zuDaten(neuesProjekt(neu.breite, neu.hoehe, PALETTEN.find(p => p.id === neu.palette)!.farben)), neu.name.trim() || tr("Ohne Namen"))}>{tr("Anlegen")}</button>
         </div>
         <FormatWahl w={neu.breite} h={neu.hoehe} max={MAX_SEITE} setze={(breite, hoehe) => setNeu({ ...neu, breite, hoehe })} />
         <div className="flex flex-wrap gap-3 items-center text-sm border-t border-line pt-3">
-          <button className="btn-secondary" onClick={() => datei.current?.click()}>🖼️ Bild importieren …</button>
-          <span className="text-muted">Das Bild wird in Originalgröße gelesen. Im Dialog stellst du Raster (große quadratische Bilder: 4×4-Sprite-Sheet mit Tags je Zeile), Bildgröße, Hintergrund und Farbanzahl ein. Animierte GIFs werden direkt mit allen Bildern übernommen.</span>
+          <button className="btn-secondary" onClick={() => datei.current?.click()}>{tr("🖼️ Bild importieren …")}</button>
+          <span className="text-muted">{tr("Das Bild wird in Originalgröße gelesen. Im Dialog stellst du Raster (große quadratische Bilder: 4×4-Sprite-Sheet mit Tags je Zeile), Bildgröße, Hintergrund und Farbanzahl ein. Animierte GIFs werden direkt mit allen Bildern übernommen.")}</span>
           <input ref={datei} type="file" accept="image/png,image/gif,image/jpeg,image/webp" hidden onChange={e => { const f = e.target.files?.[0]; if (f) importieren(f); e.target.value = ""; }} />
         </div>
       </section>
 
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-2 items-center" role="tablist">
-          <button role="tab" aria-selected={reiter === "beispiele"} className={reiter === "beispiele" ? "chip chip-on" : "chip"} onClick={() => setReiter("beispiele")}>🌟 Beispiele</button>
-          <button role="tab" aria-selected={reiter === "kreaturen"} className={reiter === "kreaturen" ? "chip chip-on" : "chip"} onClick={() => setReiter("kreaturen")}>🐉 Kreaturen ({KREATUREN.length})</button>
+          <button role="tab" aria-selected={reiter === "beispiele"} className={reiter === "beispiele" ? "chip chip-on" : "chip"} onClick={() => setReiter("beispiele")}>{tr("🌟 Beispiele")}</button>
+          <button role="tab" aria-selected={reiter === "kreaturen"} className={reiter === "kreaturen" ? "chip chip-on" : "chip"} onClick={() => setReiter("kreaturen")}>{tr("🐉 Kreaturen ({0})", KREATUREN.length)}</button>
         </div>
         {reiter === "beispiele" ? <>
-          <p className="text-muted text-sm">Zum Ansehen und Abspielen; »Als Kopie bearbeiten« legt eins in deine Projekte, dann kannst du alles darin ändern.</p>
+          <p className="text-muted text-sm">{tr("Zum Ansehen und Abspielen; »Als Kopie bearbeiten« legt eins in deine Projekte, dann kannst du alles darin ändern.")}</p>
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
             {BEISPIELE.map((b, k) => (
               <button key={b.id} className="card p-2 flex gap-3 items-center text-left hover:border-line-active"
@@ -131,11 +135,11 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-bold">📁 Meine Projekte</h2>
-        {eigene === null ? <p className="text-muted text-sm">Lade …</p>
-          : eigene.length === 0 ? <p className="text-muted text-sm">Noch keine Projekte. Leg oben eins an!</p>
+        <h2 className="font-bold">{tr("📁 Meine Projekte")}</h2>
+        {eigene === null ? <p className="text-muted text-sm">{tr("Lade …")}</p>
+          : eigene.length === 0 ? <p className="text-muted text-sm">{tr("Noch keine Projekte. Leg oben eins an!")}</p>
           : <Raster liste={eigene} oeffnen={oeffnen} loeschen={async k => {
-              if (!(await dlg.bestaetigen(`»${k.name}« löschen?`, "Das Projekt ist danach weg.", { ok: "Löschen", gefahr: true }))) return;
+              if (!(await dlg.bestaetigen(tr("»{0}« löschen?", k.name), tr("Das Projekt ist danach weg."), { ok: tr("Löschen"), gefahr: true }))) return;
               await store.loeschen(k.id).catch(e => setFehler(meldung(e)));
               laden();
             }} />}
@@ -163,9 +167,9 @@ function Raster({ liste, oeffnen, loeschen }: {
           <div className="flex items-center gap-1">
             <button onClick={() => oeffnen(k)} className="flex-1 min-w-0 text-left">
               <div className="font-semibold text-sm truncate">{k.name}</div>
-              <div className="text-xs text-muted">{k.breite}×{k.hoehe}{k.bilder > 1 ? ` · ${k.bilder} Bilder` : ""}</div>
+              <div className="text-xs text-muted">{k.breite}×{k.hoehe}{k.bilder > 1 ? tr(" · {0} Bilder", k.bilder) : ""}</div>
             </button>
-            {loeschen && <button title="Löschen" className="text-muted hover:text-bad px-1" onClick={() => loeschen(k)}>🗑</button>}
+            {loeschen && <button title={tr("Löschen")} className="text-muted hover:text-bad px-1" onClick={() => loeschen(k)}>🗑</button>}
           </div>
         </div>
       ))}
@@ -178,9 +182,9 @@ function Kreaturen({ oeffnen }: { oeffnen: (k: (typeof KREATUREN)[number], i: nu
   const [gruppe, setGruppe] = useState<string>("alle");
   const liste = KREATUREN.map((k, i) => ({ k, i })).filter(({ k }) => gruppe === "alle" || (gruppe === "andere" ? !k.gruppe : k.gruppe === gruppe));
   return <>
-    <p className="text-muted text-sm">Animierte Fabelwesen, je 16 Bilder mit den Tags »ruhig«, »bewegen«, »aktion« und »ausruhen«. Sie laufen auch in der Ruhe-Safari. »Als Kopie bearbeiten« legt eins in deine Projekte.</p>
+    <p className="text-muted text-sm">{tr("Animierte Fabelwesen, je 16 Bilder mit den Tags »ruhig«, »bewegen«, »aktion« und »ausruhen«. Sie laufen auch in der Ruhe-Safari. »Als Kopie bearbeiten« legt eins in deine Projekte.")}</p>
     <div className="flex flex-wrap gap-1">
-      {[["alle", "Alle"], ...Object.entries(KREATUR_GRUPPEN), ["andere", "Weitere"]].map(([id, name]) => (
+      {[["alle", tr("Alle")], ...Object.entries(KREATUR_GRUPPEN), ["andere", tr("Weitere")]].map(([id, name]) => (
         <button key={id} className={gruppe === id ? "chip chip-on" : "chip"} onClick={() => setGruppe(id)}>{name}</button>
       ))}
     </div>
@@ -206,5 +210,5 @@ export const SCHACH = { background: "repeating-conic-gradient(#c8c8c8 0% 25%, #f
 export function meldung(e: unknown) {
   const t = e instanceof Error ? e.message : String(e);
   try { const d = JSON.parse(t).detail; if (typeof d === "string") return d; } catch { /* kein JSON */ }
-  return t || "Fehler";
+  return t || tr("Fehler");
 }

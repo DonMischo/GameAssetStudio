@@ -1,23 +1,24 @@
-/**
+
+import { tr } from "@/i18n";/**
  * Pixel-Studio: übliche Leinwandformate und Seitenverhältnisse. Pixelart ist meist klein (Figuren 16–64,
  * Szenen 160–480 breit); bis 512 je Seite geht es, darüber wird es eher gemaltes Bild als Pixelart.
  */
 export interface Format { name: string; w: number; h: number; text?: string }
 
 export const FORMAT_GRUPPEN: { titel: string; formate: Format[] }[] = [
-  { titel: "Quadrat", formate: [8, 16, 24, 32, 48, 64, 128, 256, 512].map(g => ({ name: `${g}×${g}`, w: g, h: g, text: g <= 64 ? "Figur, Icon, Kachel" : g <= 256 ? "großes Motiv, Karte" : "Hintergrund, groß" })) },
+  { titel: tr("Quadrat"), formate: [8, 16, 24, 32, 48, 64, 128, 256, 512].map(g => ({ name: `${g}×${g}`, w: g, h: g, text: g <= 64 ? tr("Figur, Icon, Kachel") : g <= 256 ? tr("großes Motiv, Karte") : tr("Hintergrund, groß") })) },
   {
-    titel: "Bildschirm / Szene", formate: [
-      { name: "320×180", w: 320, h: 180, text: "16:9 · ×6 = Full HD" },
-      { name: "384×216", w: 384, h: 216, text: "16:9 · ×5 = Full HD" },
-      { name: "480×270", w: 480, h: 270, text: "16:9 · ×4 = Full HD" },
-      { name: "320×240", w: 320, h: 240, text: "4:3 · klassische PC-Spiele" },
-      { name: "180×320", w: 180, h: 320, text: "9:16 · Handy hochkant" },
+    titel: tr("Bildschirm / Szene"), formate: [
+      { name: "320×180", w: 320, h: 180, text: tr("16:9 · ×6 = Full HD") },
+      { name: "384×216", w: 384, h: 216, text: tr("16:9 · ×5 = Full HD") },
+      { name: "480×270", w: 480, h: 270, text: tr("16:9 · ×4 = Full HD") },
+      { name: "320×240", w: 320, h: 240, text: tr("4:3 · klassische PC-Spiele") },
+      { name: "180×320", w: 180, h: 320, text: tr("9:16 · Handy hochkant") },
     ],
   },
   {
-    titel: "Konsolen", formate: [
-      { name: "Game Boy", w: 160, h: 144, text: "160×144 · 10:9" },
+    titel: tr("Konsolen"), formate: [
+      { name: tr("Game Boy"), w: 160, h: 144, text: "160×144 · 10:9" },
       { name: "GBA", w: 240, h: 160, text: "240×160 · 3:2" },
       { name: "NES", w: 256, h: 240, text: "256×240" },
       { name: "SNES", w: 256, h: 224, text: "256×224 · 8:7" },
@@ -26,13 +27,13 @@ export const FORMAT_GRUPPEN: { titel: string; formate: Format[] }[] = [
     ],
   },
   {
-    titel: "Kacheln und Figuren", formate: [
-      { name: "Figur 16×24", w: 16, h: 24, text: "2:3 · kleine Spielfigur" },
-      { name: "Figur 16×32", w: 16, h: 32, text: "1:2 · schlanke Figur" },
-      { name: "Figur 32×48", w: 32, h: 48, text: "2:3 · große Figur" },
-      { name: "Iso-Kachel 32×16", w: 32, h: 16, text: "2:1 · isometrischer Boden" },
-      { name: "Iso-Kachel 64×32", w: 64, h: 32, text: "2:1 · isometrischer Boden" },
-      { name: "Banner 128×32", w: 128, h: 32, text: "4:1 · Schriftzug, Leiste" },
+    titel: tr("Kacheln und Figuren"), formate: [
+      { name: tr("Figur 16×24"), w: 16, h: 24, text: tr("2:3 · kleine Spielfigur") },
+      { name: tr("Figur 16×32"), w: 16, h: 32, text: tr("1:2 · schlanke Figur") },
+      { name: tr("Figur 32×48"), w: 32, h: 48, text: tr("2:3 · große Figur") },
+      { name: tr("Iso-Kachel 32×16"), w: 32, h: 16, text: tr("2:1 · isometrischer Boden") },
+      { name: tr("Iso-Kachel 64×32"), w: 64, h: 32, text: tr("2:1 · isometrischer Boden") },
+      { name: tr("Banner 128×32"), w: 128, h: 32, text: tr("4:1 · Schriftzug, Leiste") },
     ],
   },
 ];

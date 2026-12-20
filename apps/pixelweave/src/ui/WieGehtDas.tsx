@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DEMO_LISTE, demoBauen } from "@/pixel/demos";
 import { Fenster } from "./Dialog";
+import { tr } from "@/i18n";
 
 const hexRgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
@@ -48,7 +49,7 @@ export function WieGehtDas({ start, schliessen }: { start: string; schliessen: (
   const springen = (s: number) => { const k = demo.bilder.findIndex(x => x.schritt === s); if (k >= 0) { setI(k); setSpielt(true); } };
 
   return (
-    <Fenster titel="🎬 Wie geht das? – kurz zum Zuschauen" breite="max-w-[min(96vw,56rem)]" schliessen={schliessen}>
+    <Fenster titel={tr("🎬 Wie geht das? – kurz zum Zuschauen")} breite="max-w-[min(96vw,56rem)]" schliessen={schliessen}>
       <div className="flex flex-wrap gap-1" role="tablist">
         {DEMO_LISTE.map(d => (
           <button key={d.id} role="tab" aria-selected={d.id === id} className={`chip py-0 ${d.id === id ? "chip-on" : ""}`} onClick={() => setId(d.id)}>{d.icon} {d.titel}</button>
@@ -57,7 +58,7 @@ export function WieGehtDas({ start, schliessen }: { start: string; schliessen: (
       <div className="flex flex-wrap gap-4 items-start">
         <div className="flex flex-col gap-2 items-center">
           <div className="relative rounded border border-line overflow-hidden" style={{ width: demo.w * S, height: demo.h * S }}>
-            <canvas ref={leinwand} width={demo.w} height={demo.h} aria-label={`Demo: ${demo.titel}`} style={{ width: demo.w * S, height: demo.h * S, imageRendering: "pixelated", display: "block" }} />
+            <canvas ref={leinwand} width={demo.w} height={demo.h} aria-label={tr("Demo: {0}", demo.titel)} style={{ width: demo.w * S, height: demo.h * S, imageRendering: "pixelated", display: "block" }} />
             <svg className="absolute inset-0 pointer-events-none" width={demo.w * S} height={demo.h * S} viewBox={`0 0 ${demo.w} ${demo.h}`} aria-hidden>
               {b.rahmen && <rect x={b.rahmen.x} y={b.rahmen.y} width={b.rahmen.w} height={b.rahmen.h} fill="none" stroke="#111827" strokeWidth={1.5} strokeDasharray="3 2" vectorEffect="non-scaling-stroke" />}
               {b.linien?.map((l, k) => <line key={k} x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} stroke="#111827" strokeWidth={2} vectorEffect="non-scaling-stroke" />)}
@@ -65,16 +66,16 @@ export function WieGehtDas({ start, schliessen }: { start: string; schliessen: (
             </svg>
           </div>
           {b.leiste && (
-            <div className="flex gap-1" aria-label="Zeitleiste">
+            <div className="flex gap-1" aria-label={tr("Zeitleiste")}>
               {Array.from({ length: b.leiste.n }, (_, k) => (
                 <span key={k} className={`w-5 h-6 rounded border text-[10px] flex items-center justify-center ${k >= b.leiste!.von && k <= b.leiste!.bis ? "bg-accent text-accent-fg border-accent" : "bg-surface border-line text-muted"}`}>{k + 1}</span>
               ))}
             </div>
           )}
           <div className="flex items-center gap-2 w-full" style={{ maxWidth: demo.w * S }}>
-            <button className="chip py-0" onClick={() => setSpielt(s => !s)} aria-label={spielt ? "Pause" : "Abspielen"} title={spielt ? "Pause" : "Abspielen"}>{spielt ? "⏸" : "▶"}</button>
-            <button className="chip py-0" onClick={() => { setI(0); setSpielt(true); }} aria-label="Von vorn" title="Von vorn">⏮</button>
-            <input type="range" className="flex-1" min={0} max={demo.bilder.length - 1} value={i} aria-label="Stelle im Film"
+            <button className="chip py-0" onClick={() => setSpielt(s => !s)} aria-label={spielt ? tr("Pause") : tr("Abspielen")} title={spielt ? tr("Pause") : tr("Abspielen")}>{spielt ? "⏸" : "▶"}</button>
+            <button className="chip py-0" onClick={() => { setI(0); setSpielt(true); }} aria-label={tr("Von vorn")} title={tr("Von vorn")}>⏮</button>
+            <input type="range" className="flex-1" min={0} max={demo.bilder.length - 1} value={i} aria-label={tr("Stelle im Film")}
               onChange={e => { setSpielt(false); setI(+e.target.value); }} />
           </div>
         </div>
@@ -95,17 +96,17 @@ export function WieGehtDas({ start, schliessen }: { start: string; schliessen: (
           {demo.tipp && <p className="text-muted">💡 {demo.tipp}</p>}
         </div>
       </div>
-      <div className="flex justify-end"><button className="btn-primary" data-ok onClick={schliessen}>Schließen</button></div>
+      <div className="flex justify-end"><button className="btn-primary" data-ok onClick={schliessen}>{tr("Schließen")}</button></div>
     </Fenster>
   );
 }
 
 /** Knopf »🎬 Zeig mir« neben einem kniffligen Werkzeug: öffnet die Demo `id` */
-export function DemoKnopf({ id, text = "🎬 Zeig mir" }: { id: string; text?: string }) {
+export function DemoKnopf({ id, text = tr("🎬 Zeig mir") }: { id: string; text?: string }) {
   const [offen, setOffen] = useState(false);
   return (
     <>
-      <button type="button" className="chip py-0" title="Kurze Animation: so geht es Schritt für Schritt" onClick={() => setOffen(true)}>{text}</button>
+      <button type="button" className="chip py-0" title={tr("Kurze Animation: so geht es Schritt für Schritt")} onClick={() => setOffen(true)}>{text}</button>
       {offen && <WieGehtDas start={id} schliessen={() => setOffen(false)} />}
     </>
   );

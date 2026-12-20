@@ -5,12 +5,13 @@
  */
 import type { Bild, Projekt } from "./dokument";
 import { formenKopie } from "./formdaten";
+import { tr } from "@/i18n";
 
 export type BoxArt = "koerper" | "treffer";
 export interface Box { art: BoxArt; x: number; y: number; w: number; h: number }
 export const BOX_ARTEN: { id: BoxArt; label: string; farbe: string; text: string }[] = [
-  { id: "koerper", label: "Körper", farbe: "#22c55e", text: "wo die Figur getroffen werden kann (Hurtbox)" },
-  { id: "treffer", label: "Treffer", farbe: "#ef4444", text: "wo ein Angriff Schaden macht (Hitbox)" },
+  { id: "koerper", label: tr("Körper"), farbe: "#22c55e", text: tr("wo die Figur getroffen werden kann (Hurtbox)") },
+  { id: "treffer", label: tr("Treffer"), farbe: "#ef4444", text: tr("wo ein Angriff Schaden macht (Hitbox)") },
 ];
 const MAX_BOXEN = 16;
 

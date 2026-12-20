@@ -8,6 +8,7 @@ import { gif, spriteSheet } from "@/pixel/export";
 import { zuDaten, type Projekt } from "@/pixel/dokument";
 import { dateiname, herunterladen, pngVon, scratchFiguren, sheetPng } from "./leinwand";
 import { Fenster } from "./Dialog";
+import { tr } from "@/i18n";
 
 type Art = "png" | "gif" | "sheet" | "scratch" | "json";
 const ZOOMS = [1, 2, 3, 4, 6, 8, 10, 12, 16];
@@ -37,41 +38,38 @@ export function ExportFenster({ p, name, bild, melde, schliessen }: { p: Projekt
       herunterladen(`${n}-sheet${x}.png`, s.png);
       herunterladen(`${n}-sheet${x}.json`, new Blob([s.json], { type: "application/json" }));
     } else herunterladen(`${n}.ttpixel.json`, new Blob([JSON.stringify(zuDaten(p))], { type: "application/json" }));
-    melde?.(`»${name}« exportiert: ${{ png: "PNG", gif: "GIF", sheet: "Sprite-Sheet", scratch: "Scratch-Figur", json: "Projektdatei" }[art]}${art !== "json" && z > 1 ? ` ×${z}` : ""}`);
+    melde?.(`»${name}« exportiert: ${{ png: "PNG", gif: "GIF", sheet: "Sprite-Sheet", scratch: "Scratch-Figur", json: tr("Projektdatei") }[art]}${art !== "json" && z > 1 ? ` ×${z}` : ""}`);
     schliessen();
   };
   const knopf = (a: Art, text: string, titel: string) => <button className={`chip ${art === a ? "chip-on" : ""}`} title={titel} onClick={() => { setArt(a); if (a === "scratch") setZoom(Math.max(1, Math.round(64 / Math.max(p.breite, p.hoehe)))); }}>{text}</button>;
   return (
-    <Fenster titel="⬇️ Exportieren" breite="max-w-lg" schliessen={schliessen}>
+    <Fenster titel={tr("⬇️ Exportieren")} breite="max-w-lg" schliessen={schliessen}>
       <div className="flex flex-wrap gap-1">
-        {knopf("png", "🖼️ PNG", "das aktuelle Bild")}
-        {knopf("gif", "🎞️ GIF", "die Animation (alle Bilder oder ein Tag)")}
-        {knopf("sheet", "🧱 Sprite-Sheet", "alle Bilder in einem Raster als PNG, dazu ein JSON mit Lage, Dauer, Tags, Hitboxen und Ankerpunkt")}
-        {knopf("scratch", "🐱 Scratch-Figur", "eine .sprite3 je Figur zum Hochladen in Scratch: alle Bilder als Kostüme, Ankerpunkt als Drehpunkt, Hitboxen als eigene unsichtbare Figuren")}
-        {knopf("json", "💾 Projektdatei", "zum Weitergeben oder Sichern; lässt sich wieder importieren")}
+        {knopf("png", tr("🖼️ PNG"), tr("das aktuelle Bild"))}
+        {knopf("gif", tr("🎞️ GIF"), tr("die Animation (alle Bilder oder ein Tag)"))}
+        {knopf("sheet", tr("🧱 Sprite-Sheet"), tr("alle Bilder in einem Raster als PNG, dazu ein JSON mit Lage, Dauer, Tags, Hitboxen und Ankerpunkt"))}
+        {knopf("scratch", tr("🐱 Scratch-Figur"), tr("eine .sprite3 je Figur zum Hochladen in Scratch: alle Bilder als Kostüme, Ankerpunkt als Drehpunkt, Hitboxen als eigene unsichtbare Figuren"))}
+        {knopf("json", tr("💾 Projektdatei"), tr("zum Weitergeben oder Sichern; lässt sich wieder importieren"))}
       </div>
-      {art === "gif" && p.tags.length > 0 && <label className="flex items-center gap-2 text-sm">Bilder
-        <select className="input py-0.5" value={tag} onChange={e => setTag(+e.target.value)}>
-          <option value={-1}>alle ({p.bilder.length})</option>
+      {art === "gif" && p.tags.length > 0 && <label className="flex items-center gap-2 text-sm">{tr("Bilder")}<select className="input py-0.5" value={tag} onChange={e => setTag(+e.target.value)}>
+          <option value={-1}>{tr("alle (")}{p.bilder.length})</option>
           {p.tags.map((x, i) => <option key={i} value={i}>🏷️ {x.name} ({x.von + 1}–{x.bis + 1})</option>)}
         </select></label>}
-      {art === "sheet" && <label className="flex items-center gap-2 text-sm">Spalten
-        <input type="number" className="input w-20 py-0.5" min={1} max={p.bilder.length} value={spalten} onChange={e => setSpalten(Math.max(1, Math.min(p.bilder.length, Math.round(+e.target.value) || 1)))} />
-        <span className="text-xs text-muted">{Math.ceil(p.bilder.length / spalten)} Zeilen</span></label>}
+      {art === "sheet" && <label className="flex items-center gap-2 text-sm">{tr("Spalten")}<input type="number" className="input w-20 py-0.5" min={1} max={p.bilder.length} value={spalten} onChange={e => setSpalten(Math.max(1, Math.min(p.bilder.length, Math.round(+e.target.value) || 1)))} />
+        <span className="text-xs text-muted">{tr("{0} Zeilen", Math.ceil(p.bilder.length / spalten))}</span></label>}
       {art === "scratch" && <div className="text-xs text-muted flex flex-col gap-1">
-        <p>In Scratch: Figur wählen → »Figur hochladen« und die Datei(en) auswählen. Jedes Bild wird ein Kostüm (Tags geben die Namen, z. B. »laufen1«), der Ankerpunkt ist der Drehpunkt.</p>
-        {boxen ? <p>Dazu kommt je Boxart eine eigene Figur (»{name.trim() || "Figur"} Körper«, »… Treffer«). Ihr Skript macht sie unsichtbar und lässt sie der Figur folgen — abfragen mit »wird [… Treffer] berührt?«. Alle Dateien zusammen hochladen und die Figur nicht umbenennen.</p>
-          : <p>Ohne Hitboxen entsteht nur die Figur. Boxen setzt das Werkzeug 🎯 (H).</p>}
+        <p>{tr("In Scratch: Figur wählen → »Figur hochladen« und die Datei(en) auswählen. Jedes Bild wird ein Kostüm (Tags geben die Namen, z. B. »laufen1«), der Ankerpunkt ist der Drehpunkt.")}</p>
+        {boxen ? <p>{tr("Dazu kommt je Boxart eine eigene Figur (»{0} Körper«, »… Treffer«). Ihr Skript macht sie unsichtbar und lässt sie der Figur folgen — abfragen mit »wird [… Treffer] berührt?«. Alle Dateien zusammen hochladen und die Figur nicht umbenennen.", name.trim() || tr("Figur"))}</p>
+          : <p>{tr("Ohne Hitboxen entsteht nur die Figur. Boxen setzt das Werkzeug 🎯 (H).")}</p>}
       </div>}
       {art !== "json" && <>
-        <div className="flex flex-wrap items-center gap-1 text-sm">Vergrößerung
-          {ZOOMS.map(k => <button key={k} disabled={!passt(k)} className={`chip ${z === k ? "chip-on" : ""}`} onClick={() => setZoom(k)}>×{k}</button>)}
+        <div className="flex flex-wrap items-center gap-1 text-sm">{tr("Vergrößerung")}{ZOOMS.map(k => <button key={k} disabled={!passt(k)} className={`chip ${z === k ? "chip-on" : ""}`} onClick={() => setZoom(k)}>×{k}</button>)}
         </div>
-        <p className="text-xs text-muted">{art === "scratch" ? `In Scratch: ${bw * z} × ${bh * z} Schritte (1 Pixel = ${z} Schritte), gespeichert doppelt so fein.` : `Ergebnis: ${bw * z} × ${bh * z} Pixel.`} Ganzzahlig und ohne Glätten vergrößert — so bleibt Pixelgrafik in Folien und Dokumenten scharf.</p>
+        <p className="text-xs text-muted">{tr("{0} Ganzzahlig und ohne Glätten vergrößert — so bleibt Pixelgrafik in Folien und Dokumenten scharf.", art === "scratch" ? tr("In Scratch: {0} × {1} Schritte (1 Pixel = {2} Schritte), gespeichert doppelt so fein.", bw * z, bh * z, z) : tr("Ergebnis: {0} × {1} Pixel.", bw * z, bh * z))}</p>
       </>}
       <div className="flex justify-end gap-2">
-        <button className="btn-secondary" onClick={schliessen}>Abbrechen</button>
-        <button className="btn-primary" onClick={speichern}>Speichern</button>
+        <button className="btn-secondary" onClick={schliessen}>{tr("Abbrechen")}</button>
+        <button className="btn-primary" onClick={speichern}>{tr("Speichern")}</button>
       </div>
     </Fenster>
   );

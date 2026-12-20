@@ -11,6 +11,7 @@
 import { karteBilder } from "./karte";
 import { hexZuRgb, MAX_BILDER, MAX_EBENEN, MAX_FARBEN, neueId, rgbZuHex, type Projekt } from "./dokument";
 import { blitzLinie, flug, schleife, schwarm, zufall } from "./teilchen";
+import { tr } from "@/i18n";
 
 export type EffektGruppe = "teleport" | "heilen" | "zauberkreis" | "elemente";
 export type Effekt = "smear" | "scan" | "glitch" | "crt" | "himmelsprung" | "rauchschritt"
@@ -32,38 +33,38 @@ export interface EffektDef {
 
 const MINZE = "#5ee6b0", GOLD = "#ffcc4d";
 export const EFFEKTE: EffektDef[] = [
-  { id: "smear", gruppe: "teleport", icon: "💨", label: "Wischsprung", farbe: MINZE, bilder: 6, dauer: 50, richtung: true, text: "Weg: verwischt blitzschnell zur Seite. An: vier minzgrüne Nachbilder schnappen ein, die Figur rutscht noch ein Stück (Smear Dash)." },
-  { id: "scan", gruppe: "teleport", icon: "📠", label: "Scanstrahl", farbe: GOLD, bilder: 8, dauer: 50, text: "Eine goldene Linie löscht die Figur von oben nach unten und druckt sie beim Erscheinen Zeile für Zeile wieder hin (Scan Beam)." },
-  { id: "glitch", gruppe: "teleport", icon: "⚡", label: "Glitch", farbe: MINZE, bilder: 8, dauer: 50, text: "Die Figur zerfällt in sechs Streifen, die immer weiter auseinanderzittern; beim Erscheinen schnappen sie zurück (Glitch Slices)." },
-  { id: "crt", gruppe: "teleport", icon: "📺", label: "Röhre aus", farbe: "#cfefff", bilder: 8, dauer: 40, text: "Zieht sich wie ein alter Röhrenfernseher zur Linie und dann zum Punkt zusammen; beim Erscheinen umgekehrt (CRT Collapse)." },
-  { id: "himmelsprung", gruppe: "teleport", icon: "🚀", label: "Himmelssprung", farbe: "#bfe3ff", bilder: 7, dauer: 50, text: "Schießt oben aus dem Bild; beim Erscheinen fällt sie von oben herein und staucht sich bei der Landung (Sky Drop)." },
-  { id: "rauchschritt", gruppe: "teleport", icon: "💭", label: "Rauchschritt", farbe: "#d6dbe2", bilder: 8, dauer: 60, richtung: true, text: "Verschwindet in sieben Rauchwolken und tritt beim Erscheinen aus einer zweiten Wolke heraus (Smoke Step)." },
-  { id: "pluszeichen", gruppe: "heilen", icon: "➕", label: "Pluszeichen", farbe: MINZE, bilder: 12, dauer: 60, text: "Acht Pluszeichen steigen um die Figur auf und verblassen (Rising Pluses)." },
-  { id: "heilzahl", gruppe: "heilen", icon: "🔢", label: "Heilzahl", farbe: MINZE, bilder: 10, dauer: 70, text: "Eine Zahl wie »+30« springt neben der Figur auf, steigt und verblasst (Heal Number)." },
-  { id: "minzglanz", gruppe: "heilen", icon: "🌿", label: "Glanz", farbe: MINZE, bilder: 9, dauer: 60, text: "Die Figur blitzt kurz weiß auf, dann klingt ein grüner Schimmer ab (Mint Glow)." },
-  { id: "bodenkreis", gruppe: "heilen", icon: "⭕", label: "Bodenkreis", farbe: MINZE, bilder: 8, dauer: 60, text: "Zwei flache Ringe wachsen von den Füßen aus nach außen (Ground Circle)." },
-  { id: "lebensbalken", gruppe: "heilen", icon: "❤️", label: "Lebensbalken", farbe: MINZE, bilder: 10, dauer: 60, text: "Über dem Kopf füllt sich der Lebensbalken hinter einem blassen Zielbalken und blitzt dann auf (Bar Fill)." },
-  { id: "lichtstrahl", gruppe: "heilen", icon: "🔆", label: "Lichtstrahl", farbe: MINZE, bilder: 8, dauer: 60, text: "Ein Lichtstrahl fällt von oben auf die Figur und wird schmaler, bis er weg ist (Light Pillar)." },
-  { id: "runenring", gruppe: "zauberkreis", icon: "🔯", label: "Runenring", farbe: GOLD, bilder: 8, dauer: 40, text: "Ein Ring zeichnet sich selbst, acht Runen springen auf, wo die Linie vorbeikommt; beim Kreisen läuft ein Licht herum (Rune Ring)." },
-  { id: "wabengitter", gruppe: "zauberkreis", icon: "⬢", label: "Wabengitter", farbe: MINZE, bilder: 8, dauer: 50, text: "19 Sechsecke leuchten von der Mitte nach außen auf, Ring für Ring; beim Kreisen läuft eine Welle nach außen (Hex Grid)." },
-  { id: "doppelring", gruppe: "zauberkreis", icon: "💫", label: "Doppelring", farbe: GOLD, bilder: 8, dauer: 60, text: "Zwei Ringe erscheinen in der Luft und drehen sich gegeneinander, mit zwölf Zeichen-Punkten (Double Ring)." },
-  { id: "lichtsaeule", gruppe: "zauberkreis", icon: "🌟", label: "Lichtsäule", farbe: GOLD, bilder: 12, dauer: 60, text: "Der Kreis lädt sich auf, dann schießt eine Säule aus Licht hoch und wird schmaler (Pillar of Light)." },
-  { id: "siegel", gruppe: "zauberkreis", icon: "🔮", label: "Siegel", farbe: "#b07cff", bilder: 10, dauer: 50, text: "Ein Siegel aus 13 × 13 Pixeln fällt von oben und stempelt sich platt auf den Boden, 1,7-fach breit gequetscht (Sigil Stamp)." },
-  { id: "funkenspirale", gruppe: "zauberkreis", icon: "✴️", label: "Funkenspirale", farbe: GOLD, bilder: 12, dauer: 50, text: "36 Funken drehen sich in drei Spiralarmen zu einem Ring auf, der weiterkreist (Particle Spiral)." },
-  { id: "feuer", gruppe: "elemente", icon: "🔥", label: "Feuer", farbe: "#ff7a2e", bilder: 12, dauer: 70, schleife: true, text: "Flammenzungen steigen um die Figur auf, werden kleiner und dunkler; nahtlose Schleife (Fackel, Lagerfeuer, brennende Figur)." },
-  { id: "wasser", gruppe: "elemente", icon: "💧", label: "Wasser", farbe: "#4fa8ff", bilder: 12, dauer: 80, schleife: true, text: "Blasen schweben wackelnd nach oben, dazwischen springen Tropfen; nahtlose Schleife (unter Wasser, Regen, Brunnen)." },
-  { id: "eis", gruppe: "elemente", icon: "❄️", label: "Eis", farbe: "#8fe3ff", bilder: 10, dauer: 60, text: "Die Figur friert mit Reif an, Eissplitter platzen nach außen und fallen, am Boden bildet sich Frost (Frost Burst)." },
-  { id: "blitz", gruppe: "elemente", icon: "⚡", label: "Blitz", farbe: "#ffe85e", bilder: 10, dauer: 50, text: "Ein zackiger Blitz schlägt von oben in die Figur, sie blitzt weiß auf, Funken sprühen (Lightning Strike). Jedes Bild zuckt anders." },
+  { id: "smear", gruppe: "teleport", icon: "💨", label: tr("Wischsprung"), farbe: MINZE, bilder: 6, dauer: 50, richtung: true, text: tr("Weg: verwischt blitzschnell zur Seite. An: vier minzgrüne Nachbilder schnappen ein, die Figur rutscht noch ein Stück (Smear Dash).") },
+  { id: "scan", gruppe: "teleport", icon: "📠", label: tr("Scanstrahl"), farbe: GOLD, bilder: 8, dauer: 50, text: tr("Eine goldene Linie löscht die Figur von oben nach unten und druckt sie beim Erscheinen Zeile für Zeile wieder hin (Scan Beam).") },
+  { id: "glitch", gruppe: "teleport", icon: "⚡", label: tr("Glitch"), farbe: MINZE, bilder: 8, dauer: 50, text: tr("Die Figur zerfällt in sechs Streifen, die immer weiter auseinanderzittern; beim Erscheinen schnappen sie zurück (Glitch Slices).") },
+  { id: "crt", gruppe: "teleport", icon: "📺", label: tr("Röhre aus"), farbe: "#cfefff", bilder: 8, dauer: 40, text: tr("Zieht sich wie ein alter Röhrenfernseher zur Linie und dann zum Punkt zusammen; beim Erscheinen umgekehrt (CRT Collapse).") },
+  { id: "himmelsprung", gruppe: "teleport", icon: "🚀", label: tr("Himmelssprung"), farbe: "#bfe3ff", bilder: 7, dauer: 50, text: tr("Schießt oben aus dem Bild; beim Erscheinen fällt sie von oben herein und staucht sich bei der Landung (Sky Drop).") },
+  { id: "rauchschritt", gruppe: "teleport", icon: "💭", label: tr("Rauchschritt"), farbe: "#d6dbe2", bilder: 8, dauer: 60, richtung: true, text: tr("Verschwindet in sieben Rauchwolken und tritt beim Erscheinen aus einer zweiten Wolke heraus (Smoke Step).") },
+  { id: "pluszeichen", gruppe: "heilen", icon: "➕", label: tr("Pluszeichen"), farbe: MINZE, bilder: 12, dauer: 60, text: tr("Acht Pluszeichen steigen um die Figur auf und verblassen (Rising Pluses).") },
+  { id: "heilzahl", gruppe: "heilen", icon: "🔢", label: tr("Heilzahl"), farbe: MINZE, bilder: 10, dauer: 70, text: tr("Eine Zahl wie »+30« springt neben der Figur auf, steigt und verblasst (Heal Number).") },
+  { id: "minzglanz", gruppe: "heilen", icon: "🌿", label: tr("Glanz"), farbe: MINZE, bilder: 9, dauer: 60, text: tr("Die Figur blitzt kurz weiß auf, dann klingt ein grüner Schimmer ab (Mint Glow).") },
+  { id: "bodenkreis", gruppe: "heilen", icon: "⭕", label: tr("Bodenkreis"), farbe: MINZE, bilder: 8, dauer: 60, text: tr("Zwei flache Ringe wachsen von den Füßen aus nach außen (Ground Circle).") },
+  { id: "lebensbalken", gruppe: "heilen", icon: "❤️", label: tr("Lebensbalken"), farbe: MINZE, bilder: 10, dauer: 60, text: tr("Über dem Kopf füllt sich der Lebensbalken hinter einem blassen Zielbalken und blitzt dann auf (Bar Fill).") },
+  { id: "lichtstrahl", gruppe: "heilen", icon: "🔆", label: tr("Lichtstrahl"), farbe: MINZE, bilder: 8, dauer: 60, text: tr("Ein Lichtstrahl fällt von oben auf die Figur und wird schmaler, bis er weg ist (Light Pillar).") },
+  { id: "runenring", gruppe: "zauberkreis", icon: "🔯", label: tr("Runenring"), farbe: GOLD, bilder: 8, dauer: 40, text: tr("Ein Ring zeichnet sich selbst, acht Runen springen auf, wo die Linie vorbeikommt; beim Kreisen läuft ein Licht herum (Rune Ring).") },
+  { id: "wabengitter", gruppe: "zauberkreis", icon: "⬢", label: tr("Wabengitter"), farbe: MINZE, bilder: 8, dauer: 50, text: tr("19 Sechsecke leuchten von der Mitte nach außen auf, Ring für Ring; beim Kreisen läuft eine Welle nach außen (Hex Grid).") },
+  { id: "doppelring", gruppe: "zauberkreis", icon: "💫", label: tr("Doppelring"), farbe: GOLD, bilder: 8, dauer: 60, text: tr("Zwei Ringe erscheinen in der Luft und drehen sich gegeneinander, mit zwölf Zeichen-Punkten (Double Ring).") },
+  { id: "lichtsaeule", gruppe: "zauberkreis", icon: "🌟", label: tr("Lichtsäule"), farbe: GOLD, bilder: 12, dauer: 60, text: tr("Der Kreis lädt sich auf, dann schießt eine Säule aus Licht hoch und wird schmaler (Pillar of Light).") },
+  { id: "siegel", gruppe: "zauberkreis", icon: "🔮", label: tr("Siegel"), farbe: "#b07cff", bilder: 10, dauer: 50, text: tr("Ein Siegel aus 13 × 13 Pixeln fällt von oben und stempelt sich platt auf den Boden, 1,7-fach breit gequetscht (Sigil Stamp).") },
+  { id: "funkenspirale", gruppe: "zauberkreis", icon: "✴️", label: tr("Funkenspirale"), farbe: GOLD, bilder: 12, dauer: 50, text: tr("36 Funken drehen sich in drei Spiralarmen zu einem Ring auf, der weiterkreist (Particle Spiral).") },
+  { id: "feuer", gruppe: "elemente", icon: "🔥", label: tr("Feuer"), farbe: "#ff7a2e", bilder: 12, dauer: 70, schleife: true, text: tr("Flammenzungen steigen um die Figur auf, werden kleiner und dunkler; nahtlose Schleife (Fackel, Lagerfeuer, brennende Figur).") },
+  { id: "wasser", gruppe: "elemente", icon: "💧", label: tr("Wasser"), farbe: "#4fa8ff", bilder: 12, dauer: 80, schleife: true, text: tr("Blasen schweben wackelnd nach oben, dazwischen springen Tropfen; nahtlose Schleife (unter Wasser, Regen, Brunnen).") },
+  { id: "eis", gruppe: "elemente", icon: "❄️", label: tr("Eis"), farbe: "#8fe3ff", bilder: 10, dauer: 60, text: tr("Die Figur friert mit Reif an, Eissplitter platzen nach außen und fallen, am Boden bildet sich Frost (Frost Burst).") },
+  { id: "blitz", gruppe: "elemente", icon: "⚡", label: tr("Blitz"), farbe: "#ffe85e", bilder: 10, dauer: 50, text: tr("Ein zackiger Blitz schlägt von oben in die Figur, sie blitzt weiß auf, Funken sprühen (Lightning Strike). Jedes Bild zuckt anders.") },
 ];
 
 /** Abschnitte je Gruppe: `tag` hängt am Namen des Tags, `name` steht in der Auswahl */
 export const PHASEN: Record<EffektGruppe, { id: string; tag: string; name: string }[]> = {
-  teleport: [{ id: "weg", tag: "weg", name: "verschwinden" }, { id: "an", tag: "an", name: "erscheinen" }],
-  heilen: [{ id: "heilen", tag: "", name: "heilen" }],
-  zauberkreis: [{ id: "auf", tag: "auf", name: "aufbauen" }, { id: "kreisen", tag: "kreisen", name: "kreisen (Schleife)" }],
-  elemente: [{ id: "spiel", tag: "", name: "abspielen" }],
+  teleport: [{ id: "weg", tag: "weg", name: tr("verschwinden") }, { id: "an", tag: "an", name: tr("erscheinen") }],
+  heilen: [{ id: "heilen", tag: "", name: tr("heilen") }],
+  zauberkreis: [{ id: "auf", tag: "auf", name: tr("aufbauen") }, { id: "kreisen", tag: "kreisen", name: tr("kreisen (Schleife)") }],
+  elemente: [{ id: "spiel", tag: "", name: tr("abspielen") }],
 };
-const SCHLEIFE = [{ id: "kreisen", tag: "", name: "Schleife" }];
+const SCHLEIFE = [{ id: "kreisen", tag: "", name: tr("Schleife") }];
 export type PhasenWahl = "beide" | "erste" | "zweite";
 
 /** Einstellungen eines Effekts (Teil der Bewegungs-Optionen) */
@@ -936,7 +937,7 @@ export function effektAufBereich(p: Projekt, von: number, bis: number, ebenen: s
   let mal: string;
   if (eigene) {
     mal = neueId();
-    p.ebenen.push({ id: mal, name: "Effekt", sichtbar: true, deckkraft: 1 });
+    p.ebenen.push({ id: mal, name: tr("Effekt"), sichtbar: true, deckkraft: 1 });
     p.zellen[mal] = p.bilder.map(() => new Uint8Array(p.breite * p.hoehe));
   } else mal = malEbene && ebenen.includes(malEbene) ? malEbene : ebenen[0];
   const sprite = p.ebenen.filter(e => e.id !== (eigene ? mal : ""));

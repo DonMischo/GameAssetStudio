@@ -10,6 +10,7 @@ import { drehen90, spiegelnH } from "@/pixel/werkzeuge";
 import { bildCanvas, dateiname, herunterladen } from "./leinwand";
 import { Fenster } from "./Dialog";
 import { SCHACH } from "./PixelStudio";
+import { tr } from "@/i18n";
 
 type Wz = "malen" | "leeren" | "fuellen";
 /** größte Seite der Karten-Leinwand in Bildschirmpixeln */
@@ -120,7 +121,7 @@ export function KartenFenster({ p, ver, bild, name, nurLesen, merke, neu, neuesP
     const { W, H } = bilder[0], q = neuesProjekt(W, H, [...p.palette]);
     q.bilder = dauern.map(dauer => ({ dauer }));
     q.zellen[q.ebenen[0].id] = bilder.map(b => b.z);
-    anlegen(`${name} (Karte)`, q);
+    anlegen(tr("{0} (Karte)", name), q);
   };
 
   const wzKnopf = (w: Wz, t: string, titel: string) => <button className={`chip ${wz === w ? "chip-on" : ""}`} title={titel} onClick={() => setWz(w)}>{t}</button>;
@@ -135,46 +136,45 @@ export function KartenFenster({ p, ver, bild, name, nurLesen, merke, neu, neuesP
   );
 
   return (
-    <Fenster titel="🗺️ Kachelkarte" breite="max-w-[min(96vw,80rem)]" schliessen={schliessen}>
+    <Fenster titel={tr("🗺️ Kachelkarte")} breite="max-w-[min(96vw,80rem)]" schliessen={schliessen}>
       {!k ? (
         <div className="flex flex-col gap-2 text-sm">
-          <p>Jedes Bild des Projekts ist eine Kachel ({tw}×{th}). Die Karte setzt sie zu einem Level zusammen. Gelände sind Tags mit genau 16 Bildern — Bild → »16 Randkacheln erzeugen« macht so einen Satz aus einer Kachel.</p>
-          <button className="btn-primary self-start" disabled={nurLesen} onClick={() => { merke(); p.karte = neueKarte(Math.min(MAX_KARTE, Math.max(4, Math.floor(320 / tw))), Math.min(MAX_KARTE, Math.max(3, Math.floor(180 / th)))); neu(); }}>Karte anlegen</button>
+          <p>{tr("Jedes Bild des Projekts ist eine Kachel ({0}×{1}). Die Karte setzt sie zu einem Level zusammen. Gelände sind Tags mit genau 16 Bildern — Bild → »16 Randkacheln erzeugen« macht so einen Satz aus einer Kachel.", tw, th)}</p>
+          <button className="btn-primary self-start" disabled={nurLesen} onClick={() => { merke(); p.karte = neueKarte(Math.min(MAX_KARTE, Math.max(4, Math.floor(320 / tw))), Math.min(MAX_KARTE, Math.max(3, Math.floor(180 / th)))); neu(); }}>{tr("Karte anlegen")}</button>
         </div>
       ) : <>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          {wzKnopf("malen", "✏️ Malen", "Kachel oder Gelände setzen (Rechtsklick leert)")}
-          {wzKnopf("leeren", "🧽 Leeren", "Felder leeren")}
-          {wzKnopf("fuellen", "🪣 Füllen", "zusammenhängende gleiche Felder füllen")}
-          <span className="flex items-center gap-0.5" role="group" aria-label="Lage der Kachel">
-            {lageKnopf("↻", quadratisch ? "nächste Kacheln um 90° gedreht setzen" : "nächste Kacheln um 180° gedreht setzen (nicht quadratisch)", d => lageDrehen(d, quadratisch))}
+          {wzKnopf("malen", tr("✏️ Malen"), tr("Kachel oder Gelände setzen (Rechtsklick leert)"))}
+          {wzKnopf("leeren", tr("🧽 Leeren"), tr("Felder leeren"))}
+          {wzKnopf("fuellen", tr("🪣 Füllen"), tr("zusammenhängende gleiche Felder füllen"))}
+          <span className="flex items-center gap-0.5" role="group" aria-label={tr("Lage der Kachel")}>
+            {lageKnopf("↻", quadratisch ? tr("nächste Kacheln um 90° gedreht setzen") : tr("nächste Kacheln um 180° gedreht setzen (nicht quadratisch)"), d => lageDrehen(d, quadratisch))}
             {lageKnopf("⇆", "links/rechts gespiegelt setzen", lageSpiegeln)}
             {lageKnopf("⇅", "oben/unten gespiegelt setzen", d => lageDrehen(lageDrehen(lageSpiegeln(d))))}
-            {lage > 0 && <button className="chip chip-on px-1.5" title="Lage zurücksetzen" onClick={() => setLage(0)}>{(lage & 3) * 90}°{lage & 4 ? " ⇆" : ""} ✕</button>}
+            {lage > 0 && <button className="chip chip-on px-1.5" title={tr("Lage zurücksetzen")} onClick={() => setLage(0)}>{(lage & 3) * 90}°{lage & 4 ? " ⇆" : ""} ✕</button>}
           </span>
           <span className="w-px self-stretch bg-line" />
-          <label className="flex items-center gap-1">Felder
-            <input type="number" className="input w-16 py-0.5" min={1} max={MAX_KARTE} value={k.w} onChange={e => groesse(+e.target.value || 1, k.h)} />×
+          <label className="flex items-center gap-1">{tr("Felder")}<input type="number" className="input w-16 py-0.5" min={1} max={MAX_KARTE} value={k.w} onChange={e => groesse(+e.target.value || 1, k.h)} />×
             <input type="number" className="input w-16 py-0.5" min={1} max={MAX_KARTE} value={k.h} onChange={e => groesse(k.w, +e.target.value || 1)} /></label>
           <span className="text-xs text-muted">{k.w * tw}×{k.h * th} px</span>
           <span className="flex items-center gap-0.5">{zooms.map(z => <button key={z} className={`chip py-0 ${zoom === z ? "chip-on" : ""}`} onClick={() => setZoom(z)}>×{z}</button>)}</span>
-          <label className="flex items-center gap-1"><input type="checkbox" checked={gitter} onChange={e => setGitter(e.target.checked)} />Gitter</label>
+          <label className="flex items-center gap-1"><input type="checkbox" checked={gitter} onChange={e => setGitter(e.target.checked)} />{tr("Gitter")}</label>
           <span className="flex-1" />
-          <button className="chip" onClick={png}>⬇️ PNG</button>
-          <button className="chip" disabled={k.w * tw > MAX_SEITE || k.h * th > MAX_SEITE} title={`die Karte als ein Bild in ein neues Projekt (höchstens ${MAX_SEITE}×${MAX_SEITE})`} onClick={alsProjekt}>🖼️ als neues Projekt</button>
+          <button className="chip" onClick={png}>{tr("⬇️ PNG")}</button>
+          <button className="chip" disabled={k.w * tw > MAX_SEITE || k.h * th > MAX_SEITE} title={tr("die Karte als ein Bild in ein neues Projekt (höchstens {0}×{1})", MAX_SEITE, MAX_SEITE)} onClick={alsProjekt}>{tr("🖼️ als neues Projekt")}</button>
         </div>
         <div className="flex gap-3 min-h-0">
           <div className="w-48 shrink-0 flex flex-col gap-2 max-h-[65vh] overflow-y-auto pr-1">
             {gelaende.length > 0 && <>
-              <span className="text-xs font-bold text-muted">Gelände (Auto-Tiling)</span>
-              <div className="flex flex-wrap gap-1">{gelaende.map(t => kachelKnopf(t.von + 15, `Gelände »${t.name}«: Randkacheln suchen sich je Feld selbst aus`, "gelaende" in pinsel && pinsel.gelaende === t.name, { gelaende: t.name }, t.name))}</div>
+              <span className="text-xs font-bold text-muted">{tr("Gelände (Auto-Tiling)")}</span>
+              <div className="flex flex-wrap gap-1">{gelaende.map(t => kachelKnopf(t.von + 15, tr("Gelände »{0}«: Randkacheln suchen sich je Feld selbst aus", t.name), "gelaende" in pinsel && pinsel.gelaende === t.name, { gelaende: t.name }, t.name))}</div>
             </>}
             {animationen.length > 0 && <>
-              <span className="text-xs font-bold text-muted">Animiert (Tags)</span>
-              <div className="flex flex-wrap gap-1">{animationen.map(t => kachelKnopf(t.von, `Animation »${t.name}«: das Feld spielt die Bilder ${t.von + 1}–${t.bis + 1} ab`, "anim" in pinsel && pinsel.anim === t.name, { anim: t.name }, `▶ ${t.name}`))}</div>
+              <span className="text-xs font-bold text-muted">{tr("Animiert (Tags)")}</span>
+              <div className="flex flex-wrap gap-1">{animationen.map(t => kachelKnopf(t.von, tr("Animation »{0}«: das Feld spielt die Bilder {1}–{2} ab", t.name, t.von + 1, t.bis + 1), "anim" in pinsel && pinsel.anim === t.name, { anim: t.name }, `▶ ${t.name}`))}</div>
             </>}
-            <span className="text-xs font-bold text-muted">Kacheln (Bilder)</span>
-            <div className="flex flex-wrap gap-1">{p.bilder.map((_, b) => kachelKnopf(b, `Bild ${b + 1}`, "bild" in pinsel && pinsel.bild === b, { bild: b }, String(b + 1)))}</div>
+            <span className="text-xs font-bold text-muted">{tr("Kacheln (Bilder)")}</span>
+            <div className="flex flex-wrap gap-1">{p.bilder.map((_, b) => kachelKnopf(b, tr("Bild {0}", b + 1), "bild" in pinsel && pinsel.bild === b, { bild: b }, String(b + 1)))}</div>
           </div>
           <div className="flex-1 min-w-0 overflow-auto max-h-[65vh] rounded border border-line" style={SCHACH}>
             <canvas ref={ref} className="touch-none" style={{ imageRendering: "pixelated", display: "block", cursor: "crosshair" }}
@@ -184,7 +184,7 @@ export function KartenFenster({ p, ver, bild, name, nurLesen, merke, neu, neuesP
               onPointerUp={() => { zug.current = false; }} onPointerLeave={() => setHover(-1)} />
           </div>
         </div>
-        <p className="text-xs text-muted">Linke Maustaste setzt, rechte leert. Gelände: Kachel 1 seines Tags hat keinen Nachbarn, Kachel 16 Nachbarn ringsum (oben 1, rechts 2, unten 4, links 8). Animierte Kacheln laufen hier mit; »als neues Projekt« macht daraus Bilder für ein GIF. Die Karte wird mit dem Projekt gespeichert.</p>
+        <p className="text-xs text-muted">{tr("Linke Maustaste setzt, rechte leert. Gelände: Kachel 1 seines Tags hat keinen Nachbarn, Kachel 16 Nachbarn ringsum (oben 1, rechts 2, unten 4, links 8). Animierte Kacheln laufen hier mit; »als neues Projekt« macht daraus Bilder für ein GIF. Die Karte wird mit dem Projekt gespeichert.")}</p>
       </>}
     </Fenster>
   );

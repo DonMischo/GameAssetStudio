@@ -10,6 +10,7 @@
 import { MAX_BILDER, type Projekt } from "./dokument";
 import { karteBilder } from "./karte";
 import { ansichtenTeile, zeilenAngleichen, type AnsichtTeil, type Teil } from "./verformen";
+import { tr } from "@/i18n";
 
 export interface RundumOptionen {
   /** Anzahl der Blickrichtungen rundum (0° = vorn, dann im Kreis) */
@@ -60,11 +61,11 @@ const vereint = (zs: Uint8Array[], n: number) => { const u = new Uint8Array(n); 
 export function rundumGrundlage(p: Projekt, ebene: string, bild: number, o: RundumOptionen): RundumGrundlage {
   const w = p.breite, h = p.hoehe, leer: RundumGrundlage = { teile: [], mitteX: w >> 1, mitteY: h >> 1, versatz: 0, gestreckt: false, fehlt: "" };
   const ids = (o.jeEbene ? p.ebenen.filter(e => e.sichtbar).map(e => e.id) : [ebene]).filter(id => p.zellen[id]?.[bild]?.some(v => v));
-  if (!ids.length) return { ...leer, fehlt: "Das aktuelle Bild ist leer — hier gehört die Ansicht von vorn hin." };
-  if (o.seitenBild < 0 || o.seitenBild >= p.bilder.length || o.seitenBild === bild) return { ...leer, fehlt: "Wähl das Bild mit der Seitenansicht." };
+  if (!ids.length) return { ...leer, fehlt: tr("Das aktuelle Bild ist leer — hier gehört die Ansicht von vorn hin.") };
+  if (o.seitenBild < 0 || o.seitenBild >= p.bilder.length || o.seitenBild === bild) return { ...leer, fehlt: tr("Wähl das Bild mit der Seitenansicht.") };
   const t = (z: Uint8Array): Teil => ({ teil: z, w, h });
   const vorn = vereint(ids.map(id => p.zellen[id][bild]), w * h), seite = vereint(ids.map(id => p.zellen[id][o.seitenBild]), w * h);
-  if (!seite.some(v => v)) return { ...leer, fehlt: `Bild ${o.seitenBild + 1} ist ${o.jeEbene ? "auf den sichtbaren Ebenen" : "auf dieser Ebene"} leer — dort gehört die Seitenansicht hin.` };
+  if (!seite.some(v => v)) return { ...leer, fehlt: tr("Bild {0} ist {1} leer — dort gehört die Seitenansicht hin.", o.seitenBild + 1, o.jeEbene ? tr("auf den sichtbaren Ebenen") : tr("auf dieser Ebene")) };
   // Höhe angleichen: eine Zeilenfolge für alle Teile, aus den vereinten Bildern
   const folge = zeilenAngleichen(t(vorn), t(seite));
   const ziehen = (z: Uint8Array) => {

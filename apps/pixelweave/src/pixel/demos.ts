@@ -13,6 +13,7 @@ import {
 } from "./gerippe";
 import { bereichUmformen, drehenUm, DREHEN_RECHTS, inhaltsRahmen, skalierenAuf, SPIEGELN_H } from "./umformen";
 import { linie } from "./werkzeuge";
+import { tr } from "@/i18n";
 
 export interface DemoBild {
   zelle: Uint8Array;
@@ -45,13 +46,13 @@ export interface Demo {
 }
 
 export const DEMO_LISTE: { id: string; icon: string; titel: string }[] = [
-  { id: "gelenke", icon: "🦴", titel: "Gelenke: eine Figur laufen lassen" },
-  { id: "glieder", icon: "👻", titel: "Glieder abwählen: nur die Arme winken" },
-  { id: "schwanz", icon: "🐎", titel: "Schwanz mit mehreren Haken" },
-  { id: "auswahl", icon: "🌳", titel: "Nur ein Teil bewegt sich" },
-  { id: "transformieren", icon: "🔄", titel: "Spiegeln, Drehen, Skalieren" },
-  { id: "vektor", icon: "◇", titel: "Vektor-Modus: Formen bleiben veränderbar" },
-  { id: "koerper", icon: "🧊", titel: "Körper-Effekte: Würfel, Kugel, Prisma" },
+  { id: "gelenke", icon: "🦴", titel: tr("Gelenke: eine Figur laufen lassen") },
+  { id: "glieder", icon: "👻", titel: tr("Glieder abwählen: nur die Arme winken") },
+  { id: "schwanz", icon: "🐎", titel: tr("Schwanz mit mehreren Haken") },
+  { id: "auswahl", icon: "🌳", titel: tr("Nur ein Teil bewegt sich") },
+  { id: "transformieren", icon: "🔄", titel: tr("Spiegeln, Drehen, Skalieren") },
+  { id: "vektor", icon: "◇", titel: tr("Vektor-Modus: Formen bleiben veränderbar") },
+  { id: "koerper", icon: "🧊", titel: tr("Körper-Effekte: Würfel, Kugel, Prisma") },
 ];
 
 // Farben der Demo-Bilder (Index + 1 in den Zellen)
@@ -185,16 +186,16 @@ function demoGelenke(): Demo {
     ...bewegungsBilder(m.z, m.w, m.h, r, "schritt", 8, 2, 120, 3),
   ];
   return {
-    id: "gelenke", titel: "Gelenke: eine Figur laufen lassen",
-    kurz: "Du zeichnest die Figur nur einmal. Mit Gelenken bewegt sie das Studio für dich und macht daraus eine Animation.",
-    wo: "Knopf »Gelenke …« in der Bilderleiste unter der Leinwand.",
+    id: "gelenke", titel: tr("Gelenke: eine Figur laufen lassen"),
+    kurz: tr("Du zeichnest die Figur nur einmal. Mit Gelenken bewegt sie das Studio für dich und macht daraus eine Animation."),
+    wo: tr("Knopf »Gelenke …« in der Bilderleiste unter der Leinwand."),
     schritte: [
-      "Zeichne die Figur einmal, von der Seite.",
-      "Ziehe die Gelenkpunkte auf Nase, Hals, Schultern, Knie und Hufe. Rot ist links, Blau rechts.",
-      "Wähle eine Bewegung, zum Beispiel Schritt, Trab oder Galopp.",
-      "»Bilder erzeugen«: Die Figur läuft, jedes Bild ist ein neues Bild deiner Animation.",
+      tr("Zeichne die Figur einmal, von der Seite."),
+      tr("Ziehe die Gelenkpunkte auf Nase, Hals, Schultern, Knie und Hufe. Rot ist links, Blau rechts."),
+      tr("Wähle eine Bewegung, zum Beispiel Schritt, Trab oder Galopp."),
+      tr("»Bilder erzeugen«: Die Figur läuft, jedes Bild ist ein neues Bild deiner Animation."),
     ],
-    tipp: "Sitzen die Beine nicht richtig, wechsle auf »Pixel zuordnen« und male, zu welchem Glied ein Pixel gehört.",
+    tipp: tr("Sitzen die Beine nicht richtig, wechsle auf »Pixel zuordnen« und male, zu welchem Glied ein Pixel gehört."),
     w: m.w, h: m.h, palette: FARBEN, bilder,
   };
 }
@@ -214,15 +215,15 @@ function demoGlieder(): Demo {
     ...bewegungsBilder(m.z, m.w, m.h, ohneBeine, "winken", 6, 3, 130, 2, "R"),
   ];
   return {
-    id: "glieder", titel: "Glieder abwählen: nur die Arme winken",
-    kurz: "Ein Geist hat keine Beine, nur ein langes Kleid. Wähle die Beine ab: Dann gibt es dort keine Gelenke mehr, und das Kleid bleibt ganz.",
-    wo: "Gelenke-Fenster, Feld »Glieder mit Gelenken«.",
+    id: "glieder", titel: tr("Glieder abwählen: nur die Arme winken"),
+    kurz: tr("Ein Geist hat keine Beine, nur ein langes Kleid. Wähle die Beine ab: Dann gibt es dort keine Gelenke mehr, und das Kleid bleibt ganz."),
+    wo: tr("Gelenke-Fenster, Feld »Glieder mit Gelenken«."),
     schritte: [
-      "So sieht die Figur aus: Die Gelenke sitzen auch an den Beinen, die gar nicht da sind.",
-      "Nimm bei »Glieder mit Gelenken« den Haken bei Bein links und Bein rechts weg. Die Gelenkpunkte der Beine verschwinden.",
-      "Wähle »Winken«: Der Arm winkt, der Rest des Geists bleibt unverändert, auch das Kleid unten.",
+      tr("So sieht die Figur aus: Die Gelenke sitzen auch an den Beinen, die gar nicht da sind."),
+      tr("Nimm bei »Glieder mit Gelenken« den Haken bei Bein links und Bein rechts weg. Die Gelenkpunkte der Beine verschwinden."),
+      tr("Wähle »Winken«: Der Arm winkt, der Rest des Geists bleibt unverändert, auch das Kleid unten."),
     ],
-    tipp: "Abgewählte Glieder verschwinden nicht aus dem Bild. Ihre Pixel gehören zum nächsten Glied und bleiben, wo sie sind.",
+    tipp: tr("Abgewählte Glieder verschwinden nicht aus dem Bild. Ihre Pixel gehören zum nächsten Glied und bleiben, wo sie sind."),
     w: m.w, h: m.h, palette: FARBEN, bilder,
   };
 }
@@ -237,15 +238,15 @@ function demoSchwanz(): Demo {
     ...bewegungsBilder(m.z, m.w, m.h, r4, "wedeln", 8, 3, 110, 2),
   ];
   return {
-    id: "schwanz", titel: "Schwanz mit mehreren Haken",
-    kurz: "Ein Haken macht den Schwanz steif wie einen Stab. Mit mehr Haken schwingt er weich, die Spitze folgt etwas später.",
-    wo: "Gelenke-Fenster, Bauplan »Vierbeiner«, Feld »Schwanz«.",
+    id: "schwanz", titel: tr("Schwanz mit mehreren Haken"),
+    kurz: tr("Ein Haken macht den Schwanz steif wie einen Stab. Mit mehr Haken schwingt er weich, die Spitze folgt etwas später."),
+    wo: tr("Gelenke-Fenster, Bauplan »Vierbeiner«, Feld »Schwanz«."),
     schritte: [
-      "Mit einem Haken schwingt der ganze Schwanz auf einmal.",
-      "Stelle bei »Schwanz« vier Haken ein. Die Spitze bleibt, wo sie war, die Haken verteilen sich.",
-      "Wähle »Schwanz wedeln«: Der Schwanz biegt sich wie eine Peitsche.",
+      tr("Mit einem Haken schwingt der ganze Schwanz auf einmal."),
+      tr("Stelle bei »Schwanz« vier Haken ein. Die Spitze bleibt, wo sie war, die Haken verteilen sich."),
+      tr("Wähle »Schwanz wedeln«: Der Schwanz biegt sich wie eine Peitsche."),
     ],
-    tipp: "Ziehe die Haken danach auf die Krümmung deines Schwanzes, dann folgt die Bewegung seiner Form.",
+    tipp: tr("Ziehe die Haken danach auf die Krümmung deines Schwanzes, dann folgt die Bewegung seiner Form."),
     w: m.w, h: m.h, palette: FARBEN, bilder,
   };
 }
@@ -263,16 +264,16 @@ function demoAuswahl(): Demo {
     ...Array.from({ length: 3 * N }, (_, i) => halten(p.zellen[id][i % N], 3, 110)),
   ];
   return {
-    id: "auswahl", titel: "Nur ein Teil bewegt sich",
-    kurz: "Der Stamm bleibt stehen, nur die Krone wiegt sich im Wind: Eine Auswahl sagt der Bewegung, wo sie wirken soll.",
-    wo: "Werkzeug »Auswahl« (M), Zeitleiste mit Shift+Klick, Knopf »Effekte …«.",
+    id: "auswahl", titel: tr("Nur ein Teil bewegt sich"),
+    kurz: tr("Der Stamm bleibt stehen, nur die Krone wiegt sich im Wind: Eine Auswahl sagt der Bewegung, wo sie wirken soll."),
+    wo: tr("Werkzeug »Auswahl« (M), Zeitleiste mit Shift+Klick, Knopf »Effekte …«."),
     schritte: [
-      "Wähle mit dem Auswahl-Werkzeug nur den Teil, der sich bewegen soll, hier die Krone.",
-      "Dupliziere das Bild und wähle mehrere Bilder mit Shift+Klick in der Zeitleiste.",
-      "Öffne »Effekte …«, wähle »Wiegen« und lass »In den gewählten Bildern anwenden« an.",
-      "Nur der gewählte Teil bewegt sich, in jedem Bild mit seinem eigenen Inhalt. Es entstehen keine neuen Bilder.",
+      tr("Wähle mit dem Auswahl-Werkzeug nur den Teil, der sich bewegen soll, hier die Krone."),
+      tr("Dupliziere das Bild und wähle mehrere Bilder mit Shift+Klick in der Zeitleiste."),
+      tr("Öffne »Effekte …«, wähle »Wiegen« und lass »In den gewählten Bildern anwenden« an."),
+      tr("Nur der gewählte Teil bewegt sich, in jedem Bild mit seinem eigenen Inhalt. Es entstehen keine neuen Bilder."),
     ],
-    tipp: "Das Fenster zeigt, wie groß die Auswahl mindestens sein muss. Ragt die Bewegung darüber hinaus, wird sie abgeschnitten.",
+    tipp: tr("Das Fenster zeigt, wie groß die Auswahl mindestens sein muss. Ragt die Bewegung darüber hinaus, wird sie abgeschnitten."),
     w: m.w, h: m.h, palette: FARBEN, bilder,
   };
 }
@@ -292,17 +293,17 @@ function demoTransformieren(): Demo {
     halten(mit(skalierenAuf(r.w * 2, r.h * 2)), 4, 1500),
   ];
   return {
-    id: "transformieren", titel: "Spiegeln, Drehen, Skalieren",
-    kurz: "Mit drei Werkzeugen kippst und drehst du eine Zeichnung, statt sie neu zu malen. Alles ohne Glätten: Es entstehen keine neuen Farben.",
-    wo: "Werkzeuge »Spiegeln« (S) und »Transformieren« (X), Gruppe »Verschieben und Umformen«.",
+    id: "transformieren", titel: tr("Spiegeln, Drehen, Skalieren"),
+    kurz: tr("Mit drei Werkzeugen kippst und drehst du eine Zeichnung, statt sie neu zu malen. Alles ohne Glätten: Es entstehen keine neuen Farben."),
+    wo: tr("Werkzeuge »Spiegeln« (S) und »Transformieren« (X), Gruppe »Verschieben und Umformen«."),
     schritte: [
-      "Ohne Auswahl wirken sie auf den Inhalt der Ebene, mit Auswahl nur auf deren Teil.",
-      "⇆ vertauscht links und rechts, ⇅ oben und unten. Beim Spiegeln-Werkzeug reicht ein Klick auf die Leinwand.",
-      "↻ 90° dreht im Uhrzeigersinn, ↺ 90° dagegen.",
-      "»Drehen um« nimmt jeden Winkel von −360° bis 360°. Plus dreht im Uhrzeigersinn, der Ausschnitt wächst mit.",
-      "Größe in Pixeln eintippen oder ×2 und ×½: Die Mitte bleibt, was über die Leinwand hinausragt, wird abgeschnitten.",
+      tr("Ohne Auswahl wirken sie auf den Inhalt der Ebene, mit Auswahl nur auf deren Teil."),
+      tr("⇆ vertauscht links und rechts, ⇅ oben und unten. Beim Spiegeln-Werkzeug reicht ein Klick auf die Leinwand."),
+      tr("↻ 90° dreht im Uhrzeigersinn, ↺ 90° dagegen."),
+      tr("»Drehen um« nimmt jeden Winkel von −360° bis 360°. Plus dreht im Uhrzeigersinn, der Ausschnitt wächst mit."),
+      tr("Größe in Pixeln eintippen oder ×2 und ×½: Die Mitte bleibt, was über die Leinwand hinausragt, wird abgeschnitten."),
     ],
-    tipp: "Haken bei »alle Bilder« und »alle Ebenen«: Dieselbe Umformung gilt dann überall, zum Beispiel für eine ganze Lauf-Animation.",
+    tipp: tr("Haken bei »alle Bilder« und »alle Ebenen«: Dieselbe Umformung gilt dann überall, zum Beispiel für eine ganze Lauf-Animation."),
     w: W, h: H, palette: FARBEN, bilder,
   };
 }
@@ -314,7 +315,7 @@ const VW = 40, VH = 34;
 /** Projekt mit einer Hintergrundebene (optional Streifen) und einer Formen-Ebene; `formen` sind die Formen auf Bild 1 */
 function formenProjekt(streifen: boolean) {
   const p = neuesProjekt(VW, VH, FARBEN), bg = p.ebenen[0].id, fid = neueId();
-  p.ebenen.push({ id: fid, name: "Formen", sichtbar: true, deckkraft: 1 });
+  p.ebenen.push({ id: fid, name: tr("Formen"), sichtbar: true, deckkraft: 1 });
   p.zellen[fid] = [new Uint8Array(VW * VH)];
   if (streifen) for (let y = 0; y < VH; y++) for (let x = 0; x < VW; x++) p.zellen[bg][0][y * VW + x] = (Math.floor(x / 4) + Math.floor(y / 4)) % 2 ? GELB : 0;
   return { p, bg, fid };
@@ -340,16 +341,16 @@ function demoVektor(): Demo {
     halten(rastern([neueForm("koerper", [8, 6], [34, 28]), ellipse], VW, VH), 3, 1800),
   ];
   return {
-    id: "vektor", titel: "Vektor-Modus: Formen bleiben veränderbar",
-    kurz: "Eine Linie, ein Rechteck oder ein Würfel bleibt eine Form, die du später noch ziehen kannst. Erst »Rastern« macht daraus Pixel.",
-    wo: "Haken »◇ Vektor« bei Linie, Rechteck, Ellipse, Formen und 3D-Körper; danach die Formen-Feder.",
+    id: "vektor", titel: tr("Vektor-Modus: Formen bleiben veränderbar"),
+    kurz: tr("Eine Linie, ein Rechteck oder ein Würfel bleibt eine Form, die du später noch ziehen kannst. Erst »Rastern« macht daraus Pixel."),
+    wo: tr("Haken »◇ Vektor« bei Linie, Rechteck, Ellipse, Formen und 3D-Körper; danach die Formen-Feder."),
     schritte: [
-      "Haken »◇ Vektor« setzen und die Form auf der Leinwand aufziehen, hier ein Würfel.",
-      "Mit der Formen-Feder die Eckpunkte ziehen: Die Form wächst mit, nichts muss neu gemalt werden.",
-      "Weitere Formen liegen auf derselben Vektor-Ebene. Gibt es keine, legt das Studio die Ebene »Formen« an und sagt es dir.",
-      "»Rastern« macht aus allen Formen dieser Ebene normale Pixel, die du mit Pinsel und Radierer weitermalen kannst.",
+      tr("Haken »◇ Vektor« setzen und die Form auf der Leinwand aufziehen, hier ein Würfel."),
+      tr("Mit der Formen-Feder die Eckpunkte ziehen: Die Form wächst mit, nichts muss neu gemalt werden."),
+      tr("Weitere Formen liegen auf derselben Vektor-Ebene. Gibt es keine, legt das Studio die Ebene »Formen« an und sagt es dir."),
+      tr("»Rastern« macht aus allen Formen dieser Ebene normale Pixel, die du mit Pinsel und Radierer weitermalen kannst."),
     ],
-    tipp: "Wähle eine Vektorform aus und öffne »Effekte …«: Dann wirken die Effekte nur auf diese Form, und ein Würfel dreht sich wirklich.",
+    tipp: tr("Wähle eine Vektorform aus und öffne »Effekte …«: Dann wirken die Effekte nur auf diese Form, und ein Würfel dreht sich wirklich."),
     w: VW, h: VH, palette: FARBEN, bilder,
   };
 }
@@ -377,17 +378,17 @@ function demoKoerper(): Demo {
     ...koerperFolge("prisma", "prisma", 4, 110, 2, { fuell: BLAU, rahmen: [[12, 9], [26, 25]] }),
   ];
   return {
-    id: "koerper", titel: "Körper-Effekte: Würfel, Kugel, Prisma",
-    kurz: "Ein 3D-Körper als Vektorform kennt seine Seiten. Darum dreht er sich wirklich, statt nur sein Bild zu drehen.",
+    id: "koerper", titel: tr("Körper-Effekte: Würfel, Kugel, Prisma"),
+    kurz: tr("Ein 3D-Körper als Vektorform kennt seine Seiten. Darum dreht er sich wirklich, statt nur sein Bild zu drehen."),
     wo: "3D-Körper mit Haken »◇ Vektor« aufziehen, mit der Formen-Feder wählen, Knopf »Effekte …«, Zeile »Körper«.",
     schritte: [
-      "Ziehe mit »◇ Vektor« einen Würfel auf und wähle ihn aus. Im Fenster »Effekte« erscheint die Zeile »Körper«.",
-      "»Drehen« dreht den Würfel um die senkrechte Achse (»Kippen« um die waagrechte): Man sieht jede Seite in echter Sicht.",
-      "»Seiten« färbt jede Seite des Würfels in einer eigenen Palettenfarbe und dreht ihn Viertel für Viertel weiter.",
-      "Die Kugel wird zur Linse: Sie vergrößert, was auf den Ebenen dahinter liegt, und ein Lichtfleck wandert über das Glas.",
-      "Das Prisma bricht einen weißen Strahl: links fällt er ein, rechts fächert er sich in Spektralfarben auf.",
+      tr("Ziehe mit »◇ Vektor« einen Würfel auf und wähle ihn aus. Im Fenster »Effekte« erscheint die Zeile »Körper«."),
+      tr("»Drehen« dreht den Würfel um die senkrechte Achse (»Kippen« um die waagrechte): Man sieht jede Seite in echter Sicht."),
+      tr("»Seiten« färbt jede Seite des Würfels in einer eigenen Palettenfarbe und dreht ihn Viertel für Viertel weiter."),
+      tr("Die Kugel wird zur Linse: Sie vergrößert, was auf den Ebenen dahinter liegt, und ein Lichtfleck wandert über das Glas."),
+      tr("Das Prisma bricht einen weißen Strahl: links fällt er ein, rechts fächert er sich in Spektralfarben auf."),
     ],
-    tipp: "Für die Linse zeichne erst etwas auf einer Ebene dahinter, zum Beispiel ein Muster oder Text: Das sieht man dann vergrößert.",
+    tipp: tr("Für die Linse zeichne erst etwas auf einer Ebene dahinter, zum Beispiel ein Muster oder Text: Das sieht man dann vergrößert."),
     w: VW, h: VH, palette: FARBEN, bilder,
   };
 }

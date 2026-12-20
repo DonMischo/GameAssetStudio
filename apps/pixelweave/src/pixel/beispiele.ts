@@ -9,6 +9,7 @@ import { bildEinfuegen } from "./werkzeuge";
 import BIBLIOTHEKARIN from "./bibliothekarin.json";
 import WOLPERTINGER from "./wolpertinger.json";
 import { neuesGerippe } from "./gerippe";
+import { tr } from "@/i18n";
 
 /** Zeichenraster → Zelle; Zeichen laut `farben` (Zeichen → Palettenwert), alles andere durchsichtig */
 function raster(zeilen: string[], w: number, h: number, farben: Record<string, number>): Uint8Array {
@@ -21,8 +22,8 @@ function schleim(): Projekt {
   // 1 dunkel · 2 Grün dunkel · 3 Grün · 4 Hellgrün · 5 Weiß
   const p = neuesProjekt(16, 16, ["#1a1c2c", "#257179", "#38b764", "#a7f070", "#f4f4f4"]);
   const figur = p.ebenen[0].id, schatten = neueId();
-  p.ebenen[0].name = "Figur";
-  p.ebenen.unshift({ id: schatten, name: "Schatten", sichtbar: true, deckkraft: 0.35 });
+  p.ebenen[0].name = tr("Figur");
+  p.ebenen.unshift({ id: schatten, name: tr("Schatten"), sichtbar: true, deckkraft: 0.35 });
   const f = { d: 2, g: 3, l: 4, w: 5, k: 1 };
   p.zellen[figur] = [raster([
     "................",
@@ -49,7 +50,7 @@ function schleim(): Projekt {
   const letztes = p.bilder.length - 1;
   p.zellen[figur][letztes] = p.zellen[figur][0].slice();
   p.zellen[schatten][letztes] = p.zellen[schatten][0].slice();
-  bewegungEinfuegen(p, letztes, [figur], { ...STANDARD_BEWEGUNG, art: "huepfen", bilder: 8, weite: 4 }, 90, "hüpfen");
+  bewegungEinfuegen(p, letztes, [figur], { ...STANDARD_BEWEGUNG, art: "huepfen", bilder: 8, weite: 4 }, 90, tr("hüpfen"));
   // Umriss als Modifier: ändert keine Pixel, wirkt in allen Bildern
   p.ebenen.find(e => e.id === figur)!.mods = [{ id: neueId(), art: "umriss", an: true, lage: "aussen", farbe: "#1a1c2c", breite: 1, deckkraft: 100 }];
   return p;
@@ -59,8 +60,8 @@ function feuer(): Projekt {
   // 1 dunkel · 2/3 Holz · 4 Rot · 5 Orange · 6 Gelb · 7 Glut-Weiß
   const p = neuesProjekt(16, 16, ["#1a1c2c", "#5a3a26", "#8d5a3b", "#b13e53", "#ef7d57", "#ffcd75", "#fff3c4"]);
   const holz = p.ebenen[0].id, flamme = neueId();
-  p.ebenen[0].name = "Holz";
-  p.ebenen.push({ id: flamme, name: "Flamme", sichtbar: true, deckkraft: 1 });
+  p.ebenen[0].name = tr("Holz");
+  p.ebenen.push({ id: flamme, name: tr("Flamme"), sichtbar: true, deckkraft: 1 });
   const f = { k: 1, b: 2, B: 3, r: 4, o: 5, y: 6, w: 7 };
   p.zellen[flamme] = [raster([
     "................",
@@ -92,7 +93,7 @@ function wasser(): Projekt {
   // 1 Tiefe · 2 Wasser · 3 Welle · 4 Gischt
   const p = neuesProjekt(16, 16, ["#1b2a4a", "#2d5f8a", "#4f97c9", "#a7d7f0"]);
   const id = p.ebenen[0].id;
-  p.ebenen[0].name = "Wasser";
+  p.ebenen[0].name = tr("Wasser");
   const z = new Uint8Array(256).fill(2);
   // Muster mit Periode 8: passt nahtlos an jede Nachbarkachel
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
@@ -107,7 +108,7 @@ function wasser(): Projekt {
   p.zellen[id] = [z];
   p.kachel = 16;
   // 2 Pixel je Bild nach rechts, mit Umlauf: nach 8 Bildern ist die Kachel einmal herum
-  bewegungEinfuegen(p, 0, [id], { ...STANDARD_BEWEGUNG, art: "verschieben", bilder: 8, dx: 16, dy: 0, umlauf: true }, 120, "strömen");
+  bewegungEinfuegen(p, 0, [id], { ...STANDARD_BEWEGUNG, art: "verschieben", bilder: 8, dx: 16, dy: 0, umlauf: true }, 120, tr("strömen"));
   return p;
 }
 
@@ -119,7 +120,7 @@ function wasser(): Projekt {
 function bibliothekarin(): Projekt {
   const p = neuesProjekt(64, 64, BIBLIOTHEKARIN.palette);
   const id = p.ebenen[0].id;
-  p.ebenen[0].name = "Lexi";
+  p.ebenen[0].name = tr("Lexi");
   const wert = Object.fromEntries([...BIBLIOTHEKARIN.alphabet].map((z, i) => [z, i + 1]));
   const zelle = (name: string) => raster((BIBLIOTHEKARIN.bilder as Record<string, string[]>)[name], 64, 64, wert);
   p.bilder = []; p.zellen[id] = []; p.tags = [];
@@ -140,7 +141,7 @@ function wolpertinger(): Projekt {
   const extra = 16;
   const p = neuesProjekt(W.breite, W.hoehe + extra, W.palette);
   const id = p.ebenen[0].id;
-  p.ebenen[0].name = "Wolpertinger";
+  p.ebenen[0].name = tr("Wolpertinger");
   const wert = Object.fromEntries([...W.alphabet].map((z, i) => [z, i + 1]));
   p.bilder = []; p.zellen[id] = []; p.tags = [];
   // »huepfen« zuerst: Bild 1 steht auf allen vieren, dazu passen die Gelenke (Vierbeiner, Vorlage Hase)
@@ -158,9 +159,9 @@ function wolpertinger(): Projekt {
 }
 
 export const BEISPIELE: { id: string; name: string; text: string; bauen: () => Projekt }[] = [
-  { id: "bibliothekarin", name: "Lexi, unsere Bibliothekarin", text: "Die Begleiterin unten rechts: 64×64, Tags von »idle« über »hallo« und »umschauen« bis »schlafen«. Als Kopie bearbeiten und ihr ein neues Outfit malen!", bauen: bibliothekarin },
-  { id: "wolpertinger", name: "Wolpertinger", text: "Aus einem 4×4-Tilesheet aufbereitet: Tags »huepfen«, »sitzen«, »fliegen«, »ruhen« mit eigener Dauer je Bild und Sprungbogen. Bild 1 steht auf allen vieren: 🦴 Gelenke hat dafür schon den Vierbeiner (Vorlage Hase) eingestellt — Hoppeln, Grasen und Schwanz wedeln erzeugen neue Bilder. Läuft auch in der Ruhe-Safari (Fantasie, Pixel-Stil).", bauen: wolpertinger },
-  { id: "schleim", name: "Schleim", text: "Zwei Ebenen (Figur und halbdurchsichtiger Schatten), Tags »stehen« und »hüpfen«, Umriss als Modifier.", bauen: schleim },
-  { id: "feuer", name: "Lagerfeuer", text: "Farbzyklus: Rot, Orange und Gelb wandern im Kreis — die Flamme flackert, ohne dass ein Pixel sich bewegt.", bauen: feuer },
-  { id: "wasser", name: "Wasser-Kachel", text: "Nahtlose 16×16-Kachel (Kachel 3×3 in der Vorschau), die per Verschieben mit Umlauf strömt.", bauen: wasser },
+  { id: "bibliothekarin", name: tr("Lexi, unsere Bibliothekarin"), text: tr("Die Begleiterin unten rechts: 64×64, Tags von »idle« über »hallo« und »umschauen« bis »schlafen«. Als Kopie bearbeiten und ihr ein neues Outfit malen!"), bauen: bibliothekarin },
+  { id: "wolpertinger", name: tr("Wolpertinger"), text: tr("Aus einem 4×4-Tilesheet aufbereitet: Tags »huepfen«, »sitzen«, »fliegen«, »ruhen« mit eigener Dauer je Bild und Sprungbogen. Bild 1 steht auf allen vieren: 🦴 Gelenke hat dafür schon den Vierbeiner (Vorlage Hase) eingestellt — Hoppeln, Grasen und Schwanz wedeln erzeugen neue Bilder. Läuft auch in der Ruhe-Safari (Fantasie, Pixel-Stil)."), bauen: wolpertinger },
+  { id: "schleim", name: tr("Schleim"), text: tr("Zwei Ebenen (Figur und halbdurchsichtiger Schatten), Tags »stehen« und »hüpfen«, Umriss als Modifier."), bauen: schleim },
+  { id: "feuer", name: tr("Lagerfeuer"), text: tr("Farbzyklus: Rot, Orange und Gelb wandern im Kreis — die Flamme flackert, ohne dass ein Pixel sich bewegt."), bauen: feuer },
+  { id: "wasser", name: "Wasser-Kachel", text: tr("Nahtlose 16×16-Kachel (Kachel 3×3 in der Vorschau), die per Verschieben mit Umlauf strömt."), bauen: wasser },
 ];

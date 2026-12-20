@@ -11,6 +11,7 @@ import { richtungsNamen, rundumBild, rundumGrundlage, STANDARD_RUNDUM, type Rund
 import { useGemerkt } from "@/shared/store";
 import { Fenster } from "./Dialog";
 import { SCHACH } from "./PixelStudio";
+import { tr } from "@/i18n";
 
 /** Palettenwerte als Canvas, ganzzahlig vergrößert */
 function Zelle({ z, p, groesse, linien, titel }: { z: Uint8Array; p: Projekt; groesse: number; linien?: [number, number] | null; titel?: string }) {
@@ -81,7 +82,7 @@ export function RundumFenster({ p, ver, ebene, bild, schliessen, los }: {
   const bilderWahl = (wert: number, setze: (v: number) => void, leer?: string) => (
     <select className="input text-xs py-0.5" value={wert} onChange={e => setze(+e.target.value)}>
       {leer && <option value={-1}>{leer}</option>}
-      {p.bilder.map((_, i) => <option key={i} value={i} disabled={i === bild}>Bild {i + 1}{i === bild ? " (vorn)" : ""}</option>)}
+      {p.bilder.map((_, i) => <option key={i} value={i} disabled={i === bild}>{tr("Bild {0}{1}", i + 1, i === bild ? " (vorn)" : "")}</option>)}
     </select>
   );
   const regler = (label: string, wert: number, setze: (v: number) => void, min: number, max: number, einheit: string, titel: string) => (
@@ -92,42 +93,38 @@ export function RundumFenster({ p, ver, ebene, bild, schliessen, los }: {
   const gross = Math.min(160, Math.max(64, Math.floor(900 / Math.max(3, n))));
 
   return (
-    <Fenster titel="🧭 Rundum-Ansichten erzeugen" breite="max-w-4xl" schliessen={schliessen}>
-      <p className="text-sm text-muted">Aus der Ansicht von vorn (dieses Bild) und einer von der Seite entsteht die Figur in jeder Blickrichtung — als neue Bilder hinter diesem, jede mit eigenem Tag. So kann eine Spielfigur in alle Richtungen laufen.</p>
+    <Fenster titel={tr("🧭 Rundum-Ansichten erzeugen")} breite="max-w-4xl" schliessen={schliessen}>
+      <p className="text-sm text-muted">{tr("Aus der Ansicht von vorn (dieses Bild) und einer von der Seite entsteht die Figur in jeder Blickrichtung — als neue Bilder hinter diesem, jede mit eigenem Tag. So kann eine Spielfigur in alle Richtungen laufen.")}</p>
       <div className="grid gap-4 md:grid-cols-2 text-sm">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1 items-center"><Zelle z={vorn} p={p} groesse={128} linien={linien} /><span className="text-xs">vorn: Bild {bild + 1}</span></div>
+            <div className="flex flex-col gap-1 items-center"><Zelle z={vorn} p={p} groesse={128} linien={linien} /><span className="text-xs">{tr("vorn: Bild {0}", bild + 1)}</span></div>
             <div className="flex flex-col gap-1 items-center"><Zelle z={seite} p={p} groesse={128} linien={linien} />{bilderWahl(o.seitenBild, v => setO({ seitenBild: v }))}</div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs" role="group" aria-label="Blickrichtung im Seitenbild">
-            Die Figur im Seitenbild schaut nach
-            <button className={`chip py-0 ${!o.seiteLinks ? "chip-on" : ""}`} aria-pressed={!o.seiteLinks} onClick={() => setO({ seiteLinks: false })}>rechts →</button>
-            <button className={`chip py-0 ${o.seiteLinks ? "chip-on" : ""}`} aria-pressed={o.seiteLinks} onClick={() => setO({ seiteLinks: true })}>← links</button>
+          <div className="flex flex-wrap items-center gap-2 text-xs" role="group" aria-label={tr("Blickrichtung im Seitenbild")}>
+            {tr("Die Figur im Seitenbild schaut nach")}<button className={`chip py-0 ${!o.seiteLinks ? "chip-on" : ""}`} aria-pressed={!o.seiteLinks} onClick={() => setO({ seiteLinks: false })}>{tr("rechts →")}</button>
+            <button className={`chip py-0 ${o.seiteLinks ? "chip-on" : ""}`} aria-pressed={o.seiteLinks} onClick={() => setO({ seiteLinks: true })}>{tr("← links")}</button>
           </div>
           {!g.fehlt && (g.versatz !== 0 || g.gestreckt) && (
             <p className="text-xs rounded border border-line px-2 py-1">
-              Das Seitenbild sitzt {g.gestreckt ? "in anderer Höhe und ist anders hoch" : `${Math.abs(g.versatz)} Pixel zu ${g.versatz > 0 ? "hoch" : "tief"}`} (die gestrichelten Linien zeigen Kopf und Füße von vorn).{" "}
-              <label className="inline-flex items-center gap-1"><input type="checkbox" checked={o.angleichen} onChange={e => setO({ angleichen: e.target.checked })} /> beim Erzeugen angleichen</label>
+              {tr("Das Seitenbild sitzt")}{" "}{g.gestreckt ? tr("in anderer Höhe und ist anders hoch") : tr("{0} Pixel zu {1}", Math.abs(g.versatz), g.versatz > 0 ? "hoch" : "tief")} {" "}{tr("(die gestrichelten Linien zeigen Kopf und Füße von vorn).")}{" "}
+              <label className="inline-flex items-center gap-1"><input type="checkbox" checked={o.angleichen} onChange={e => setO({ angleichen: e.target.checked })} /> {" "}{tr("beim Erzeugen angleichen")}</label>
             </p>
           )}
-          <label className="flex items-center gap-2 text-xs" title="so gezeichnet, wie man die Figur von hinten sieht; ohne Bild: Gesicht und Aufdrucke fallen weg, am Hinterkopf steht die Farbe von der Rückkante des Seitenbilds">Rückseite
-            {bilderWahl(o.rueckBild, v => setO({ rueckBild: v }), "automatisch ableiten")}</label>
-          <label className="flex items-center gap-1 text-xs" title="Rumpf, Arme, Waffe auf eigenen Ebenen: jedes Teil bekommt seine eigene Tiefe aus seinem Seitenbild, vorn liegende verdecken die hinteren. Das Ergebnis kommt zusammen in die aktive Ebene.">
-            <input type="checkbox" checked={o.jeEbene} onChange={e => setO({ jeEbene: e.target.checked })} /> jede sichtbare Ebene ist ein eigenes Körperteil</label>
+          <label className="flex items-center gap-2 text-xs" title={tr("so gezeichnet, wie man die Figur von hinten sieht; ohne Bild: Gesicht und Aufdrucke fallen weg, am Hinterkopf steht die Farbe von der Rückkante des Seitenbilds")}>{tr("Rückseite")}{bilderWahl(o.rueckBild, v => setO({ rueckBild: v }), "automatisch ableiten")}</label>
+          <label className="flex items-center gap-1 text-xs" title={tr("Rumpf, Arme, Waffe auf eigenen Ebenen: jedes Teil bekommt seine eigene Tiefe aus seinem Seitenbild, vorn liegende verdecken die hinteren. Das Ergebnis kommt zusammen in die aktive Ebene.")}>
+            <input type="checkbox" checked={o.jeEbene} onChange={e => setO({ jeEbene: e.target.checked })} /> {" "}{tr("jede sichtbare Ebene ist ein eigenes Körperteil")}</label>
           <div className="flex flex-col gap-1.5 border-t border-line pt-2">
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Blickrichtungen">Richtungen
-              {[4, 8, 16].map(k => <button key={k} className={`chip ${n === k ? "chip-on" : ""}`} aria-pressed={n === k} onClick={() => setO({ richtungen: k })}>{k}</button>)}
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label={tr("Blickrichtungen")}>{tr("Richtungen")}{[4, 8, 16].map(k => <button key={k} className={`chip ${n === k ? "chip-on" : ""}`} aria-pressed={n === k} onClick={() => setO({ richtungen: k })}>{k}</button>)}
             </div>
-            {regler("Rundung", o.rundung, v => setO({ rundung: v }), 0, 100, " %", "Querschnitt der Figur: 0 = kantig wie ein Karton, 100 = rund. Bei schrägem Blick wirkt eine kantige Figur zu breit.")}
-            {regler("Von oben", o.neigung, v => setO({ neigung: v }), 0, 45, "°", "Blick schräg von oben (für Spiele mit Draufsicht); 0 = genau von der Seite. Die Füße bleiben stehen.")}
-            <label className="flex items-center gap-1" title="der Umriss wird vor dem Drehen abgenommen und danach neu gezogen — sonst wandert er als dunkler Streifen ins Innere. Bei 0°, 90°, 180° und 270° bleiben die Bilder unberührt.">
-              <input type="checkbox" checked={o.umriss} onChange={e => setO({ umriss: e.target.checked })} /> Umriss neu ziehen</label>
+            {regler(tr("Rundung"), o.rundung, v => setO({ rundung: v }), 0, 100, " %", tr("Querschnitt der Figur: 0 = kantig wie ein Karton, 100 = rund. Bei schrägem Blick wirkt eine kantige Figur zu breit."))}
+            {regler(tr("Von oben"), o.neigung, v => setO({ neigung: v }), 0, 45, "°", tr("Blick schräg von oben (für Spiele mit Draufsicht); 0 = genau von der Seite. Die Füße bleiben stehen."))}
+            <label className="flex items-center gap-1" title={tr("der Umriss wird vor dem Drehen abgenommen und danach neu gezogen — sonst wandert er als dunkler Streifen ins Innere. Bei 0°, 90°, 180° und 270° bleiben die Bilder unberührt.")}>
+              <input type="checkbox" checked={o.umriss} onChange={e => setO({ umriss: e.target.checked })} /> {" "}{tr("Umriss neu ziehen")}</label>
             <div className="flex flex-wrap items-center gap-3">
-              {n <= 8 && <label className="flex items-center gap-1" title="vorn, rechts, hinten, links … — ein Spiel spielt dann genau die Richtung ab, in die die Figur läuft; sonst ein Tag »rundum« über alle Bilder">
-                <input type="checkbox" checked={o.tagJeRichtung} onChange={e => setO({ tagJeRichtung: e.target.checked })} /> Tag je Richtung</label>}
-              <label className="flex items-center gap-1">Dauer
-                <input type="number" className="input w-16 py-0.5" min={20} max={2000} step={10} value={o.dauer} onChange={e => setO({ dauer: Math.max(20, Math.min(2000, +e.target.value || 150)) })} /> ms</label>
+              {n <= 8 && <label className="flex items-center gap-1" title={tr("vorn, rechts, hinten, links … — ein Spiel spielt dann genau die Richtung ab, in die die Figur läuft; sonst ein Tag »rundum« über alle Bilder")}>
+                <input type="checkbox" checked={o.tagJeRichtung} onChange={e => setO({ tagJeRichtung: e.target.checked })} /> {" "}{tr("Tag je Richtung")}</label>}
+              <label className="flex items-center gap-1">{tr("Dauer")}<input type="number" className="input w-16 py-0.5" min={20} max={2000} step={10} value={o.dauer} onChange={e => setO({ dauer: Math.max(20, Math.min(2000, +e.target.value || 150)) })} /> ms</label>
             </div>
           </div>
         </div>
@@ -136,13 +133,13 @@ export function RundumFenster({ p, ver, ebene, bild, schliessen, los }: {
           {g.fehlt ? <p className="text-bad text-sm self-start">{g.fehlt}</p> : <>
             <Zelle z={eins.zelle} p={p} groesse={224} />
             <div className="flex items-center gap-2 w-full">
-              <button className="btn-secondary py-0.5 px-2" title="drehen lassen" onClick={() => setDreht(!dreht)}>{dreht ? "⏸" : "▶"}</button>
-              <input type="range" min={0} max={359} step={1} value={winkel} className="flex-1" aria-label="Blickwinkel" onChange={e => { setDreht(false); setWinkel(+e.target.value); }} />
+              <button className="btn-secondary py-0.5 px-2" title={tr("drehen lassen")} onClick={() => setDreht(!dreht)}>{dreht ? "⏸" : "▶"}</button>
+              <input type="range" min={0} max={359} step={1} value={winkel} className="flex-1" aria-label={tr("Blickwinkel")} onChange={e => { setDreht(false); setWinkel(+e.target.value); }} />
               <span className="w-10 text-right text-xs">{winkel}°</span>
             </div>
             <div className="flex flex-wrap justify-center gap-1">
               {alle.map((a, k) => (
-                <button key={k} className="flex flex-col items-center gap-0.5 rounded p-0.5 hover:bg-surface-hover" title={`${namen[k]} (${Math.round(k * 360 / n)}°) — anklicken zeigt sie groß`} onClick={() => { setDreht(false); setWinkel(Math.round(k * 360 / n)); }}>
+                <button key={k} className="flex flex-col items-center gap-0.5 rounded p-0.5 hover:bg-surface-hover" title={tr("{0} ({1}°) — anklicken zeigt sie groß", namen[k], Math.round(k * 360 / n))} onClick={() => { setDreht(false); setWinkel(Math.round(k * 360 / n)); }}>
                   <Zelle z={a.zelle} p={p} groesse={Math.min(72, gross)} />
                   <span className="text-[10px] text-muted">{namen[k]}</span>
                 </button>
@@ -151,11 +148,11 @@ export function RundumFenster({ p, ver, ebene, bild, schliessen, los }: {
           </>}
         </div>
       </div>
-      {abgeschnitten && <p className="text-xs text-bad">In mindestens einer Richtung ragt die Figur über die Leinwand und wird abgeschnitten — Bild → Leinwandgröße macht Platz.</p>}
-      {frei < n && <p className="text-xs text-bad">Für {n} Richtungen fehlen freie Bilder (noch {frei} von {MAX_BILDER}).</p>}
+      {abgeschnitten && <p className="text-xs text-bad">{tr("In mindestens einer Richtung ragt die Figur über die Leinwand und wird abgeschnitten — Bild → Leinwandgröße macht Platz.")}</p>}
+      {frei < n && <p className="text-xs text-bad">{tr("Für {0} Richtungen fehlen freie Bilder (noch {1} von {2}).", n, frei, MAX_BILDER)}</p>}
       <div className="flex justify-end gap-2">
-        <button className="btn-secondary" onClick={schliessen}>Abbrechen</button>
-        <button data-ok className="btn-primary" disabled={!!g.fehlt || frei < n} onClick={() => los(o)}>{n} Bilder erzeugen</button>
+        <button className="btn-secondary" onClick={schliessen}>{tr("Abbrechen")}</button>
+        <button data-ok className="btn-primary" disabled={!!g.fehlt || frei < n} onClick={() => los(o)}>{tr("{0} Bilder erzeugen", n)}</button>
       </div>
     </Fenster>
   );

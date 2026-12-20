@@ -7,29 +7,30 @@
  * Gerechnet wird mit Pixelmitten; Ecken und Kanten werden zusätzlich als Linien gesetzt, damit spitze Zacken bleiben.
  */
 import { linie } from "./werkzeuge";
+import { tr } from "@/i18n";
 
 type Punkt = [number, number];
 export type Form2D = "dreieck" | "rechtwinklig" | "raute" | "vieleck" | "stern" | "herz" | "pfeil" | "kreuz" | "abgerundet";
 export type Koerper = "quader" | "pyramide" | "kugel" | "zylinder" | "kegel" | "prisma";
 
 export const FORMEN_2D: { id: Form2D; icon: string; label: string }[] = [
-  { id: "dreieck", icon: "△", label: "Dreieck" },
-  { id: "rechtwinklig", icon: "◺", label: "Rechtwinkliges Dreieck" },
-  { id: "raute", icon: "◇", label: "Raute" },
-  { id: "vieleck", icon: "⬠", label: "Vieleck" },
-  { id: "stern", icon: "☆", label: "Stern" },
-  { id: "herz", icon: "♡", label: "Herz" },
-  { id: "pfeil", icon: "➪", label: "Pfeil" },
-  { id: "kreuz", icon: "✚", label: "Kreuz" },
-  { id: "abgerundet", icon: "▢", label: "Abgerundetes Rechteck" },
+  { id: "dreieck", icon: "△", label: tr("Dreieck") },
+  { id: "rechtwinklig", icon: "◺", label: tr("Rechtwinkliges Dreieck") },
+  { id: "raute", icon: "◇", label: tr("Raute") },
+  { id: "vieleck", icon: "⬠", label: tr("Vieleck") },
+  { id: "stern", icon: "☆", label: tr("Stern") },
+  { id: "herz", icon: "♡", label: tr("Herz") },
+  { id: "pfeil", icon: "➪", label: tr("Pfeil") },
+  { id: "kreuz", icon: "✚", label: tr("Kreuz") },
+  { id: "abgerundet", icon: "▢", label: tr("Abgerundetes Rechteck") },
 ];
 export const KOERPER: { id: Koerper; icon: string; label: string }[] = [
-  { id: "quader", icon: "🧊", label: "Würfel / Quader" },
-  { id: "pyramide", icon: "🔺", label: "Pyramide" },
-  { id: "kugel", icon: "🔵", label: "Kugel" },
-  { id: "zylinder", icon: "🥫", label: "Zylinder" },
-  { id: "kegel", icon: "🍦", label: "Kegel" },
-  { id: "prisma", icon: "📐", label: "Prisma (Dreiecksprisma)" },
+  { id: "quader", icon: "🧊", label: tr("Würfel / Quader") },
+  { id: "pyramide", icon: "🔺", label: tr("Pyramide") },
+  { id: "kugel", icon: "🔵", label: tr("Kugel") },
+  { id: "zylinder", icon: "🥫", label: tr("Zylinder") },
+  { id: "kegel", icon: "🍦", label: tr("Kegel") },
+  { id: "prisma", icon: "📐", label: tr("Prisma (Dreiecksprisma)") },
 ];
 
 export interface FormEinst { ecken: number; innen: number; drehung: number }

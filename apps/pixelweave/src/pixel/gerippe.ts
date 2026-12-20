@@ -11,6 +11,7 @@
  */
 import { scale2x, type Teil } from "./verformen";
 import { ausschnitt } from "./werkzeuge";
+import { tr } from "@/i18n";
 
 export type Seite = "L" | "R";
 export const GELENKE = [
@@ -81,16 +82,16 @@ const VIERBEINER: Bauplan = {
   art: "vierbein", gelenke: VIER_GELENKE, teile: VIER_TEILE, bau: VIER_BAU,
   beugen: ["hals", "kopf", "unterVL", "unterVR", "unterHL", "unterHR", "schwanz2", "schwanz3", "schwanz4"],
   ansatz: t => t === "hals" || t === "kopf" || t === "schwanz" || t.startsWith("ober"),
-  paare: [{ feld: "arm", label: "Vorderbein", teile: vorder }, { feld: "bein", label: "Hinterbein", teile: hinter }],
+  paare: [{ feld: "arm", label: tr("Vorderbein"), teile: vorder }, { feld: "bein", label: tr("Hinterbein"), teile: hinter }],
   glieder: [
-    { id: "kopf", label: "Kopf", teile: ["kopf"], farbe: "#f59e0b" },
-    { id: "hals", label: "Hals", teile: ["hals"], farbe: "#eab308" },
-    { id: "rumpf", label: "Rumpf", teile: ["rumpf"], farbe: "#64748b" },
-    { id: "schwanz", label: "Schwanz", teile: [...SCHWANZ_GLIEDER], farbe: "#a855f7" },
-    { id: "vL", label: "Vorderbein links", teile: vorder("L"), farbe: "#ef4444" },
-    { id: "vR", label: "Vorderbein rechts", teile: vorder("R"), farbe: "#3b82f6" },
-    { id: "hL", label: "Hinterbein links", teile: hinter("L"), farbe: "#d946ef" },
-    { id: "hR", label: "Hinterbein rechts", teile: hinter("R"), farbe: "#22c55e" },
+    { id: "kopf", label: tr("Kopf"), teile: ["kopf"], farbe: "#f59e0b" },
+    { id: "hals", label: tr("Hals"), teile: ["hals"], farbe: "#eab308" },
+    { id: "rumpf", label: tr("Rumpf"), teile: ["rumpf"], farbe: "#64748b" },
+    { id: "schwanz", label: tr("Schwanz"), teile: [...SCHWANZ_GLIEDER], farbe: "#a855f7" },
+    { id: "vL", label: tr("Vorderbein links"), teile: vorder("L"), farbe: "#ef4444" },
+    { id: "vR", label: tr("Vorderbein rechts"), teile: vorder("R"), farbe: "#3b82f6" },
+    { id: "hL", label: tr("Hinterbein links"), teile: hinter("L"), farbe: "#d946ef" },
+    { id: "hR", label: tr("Hinterbein rechts"), teile: hinter("R"), farbe: "#22c55e" },
   ],
   // Seitenansicht: die Beine der hinteren Seite zuerst, dann Schwanz, Rumpf, Hals, Kopf, vorn die Beine der vorderen Seite
   reihe: r => { const h = r.hinten, v: Seite = h === "L" ? "R" : "L"; return [...vorder(h), ...hinter(h), ...SCHWANZ_GLIEDER, "rumpf", "hals", "kopf", ...hinter(v), ...vorder(v)]; },
@@ -116,12 +117,12 @@ const arm = (s: Seite): TeilId[] => [`oberarm${s}`, `unterarm${s}`, `hand${s}`];
 const bein = (s: Seite): TeilId[] => [`oberschenkel${s}`, `unterschenkel${s}`];
 /** Gruppen zum Ausblenden und Anzeigen */
 export const GLIEDER: { id: string; label: string; teile: TeilId[]; farbe: string }[] = [
-  { id: "kopf", label: "Kopf", teile: ["kopf"], farbe: "#f59e0b" },
-  { id: "rumpf", label: "Rumpf", teile: ["rumpf"], farbe: "#64748b" },
-  { id: "armL", label: "Arm links", teile: arm("L"), farbe: "#ef4444" },
-  { id: "armR", label: "Arm rechts", teile: arm("R"), farbe: "#3b82f6" },
-  { id: "beinL", label: "Bein links", teile: bein("L"), farbe: "#d946ef" },
-  { id: "beinR", label: "Bein rechts", teile: bein("R"), farbe: "#22c55e" },
+  { id: "kopf", label: tr("Kopf"), teile: ["kopf"], farbe: "#f59e0b" },
+  { id: "rumpf", label: tr("Rumpf"), teile: ["rumpf"], farbe: "#64748b" },
+  { id: "armL", label: tr("Arm links"), teile: arm("L"), farbe: "#ef4444" },
+  { id: "armR", label: tr("Arm rechts"), teile: arm("R"), farbe: "#3b82f6" },
+  { id: "beinL", label: tr("Bein links"), teile: bein("L"), farbe: "#d946ef" },
+  { id: "beinR", label: tr("Bein rechts"), teile: bein("R"), farbe: "#22c55e" },
 ];
 
 /** `ZWEIBEINER` steht unten bei der Zeichenreihenfolge; er braucht `reihenfolge` */
@@ -163,15 +164,15 @@ export function umfang(z: Uint8Array, w: number): Kasten | null {
  * Seite; die rechten liegen um `fern` (vorn, hinten) weiter rechts.
  */
 export const VIER_VORLAGEN: { id: string; label: string; fern: [number, number]; gelenke: Record<string, [number, number]> }[] = [
-  { id: "pferd", label: "Pferd, Hund, Wolf (stehend)", fern: [0.07, 0.07], gelenke: {
+  { id: "pferd", label: tr("Pferd, Hund, Wolf (stehend)"), fern: [0.07, 0.07], gelenke: {
     nase: [0.98, 0.2], genick: [0.8, 0.06], widerrist: [0.66, 0.3], kruppe: [0.24, 0.32], schwanz: [0.02, 0.62],
     bugL: [0.6, 0.5], vknieL: [0.62, 0.76], vfussL: [0.62, 1], huefteL: [0.26, 0.5], sprungL: [0.19, 0.74], hfussL: [0.21, 1],
   } },
-  { id: "pony", label: "Pony, Einhorn (gedrungen)", fern: [0.16, 0.06], gelenke: {
+  { id: "pony", label: tr("Pony, Einhorn (gedrungen)"), fern: [0.16, 0.06], gelenke: {
     nase: [0.94, 0.22], genick: [0.72, 0.13], widerrist: [0.58, 0.47], kruppe: [0.28, 0.53], schwanz: [0.06, 0.76],
     bugL: [0.56, 0.56], vknieL: [0.56, 0.78], vfussL: [0.56, 1], huefteL: [0.34, 0.58], sprungL: [0.3, 0.82], hfussL: [0.32, 1],
   } },
-  { id: "hase", label: "Hase, Wolpertinger (geduckt)", fern: [0.06, 0.06], gelenke: {
+  { id: "hase", label: tr("Hase, Wolpertinger (geduckt)"), fern: [0.06, 0.06], gelenke: {
     nase: [0.98, 0.69], genick: [0.78, 0.5], widerrist: [0.58, 0.4], kruppe: [0.13, 0.55], schwanz: [0.02, 0.71],
     bugL: [0.6, 0.74], vknieL: [0.67, 0.9], vfussL: [0.73, 1], huefteL: [0.24, 0.79], sprungL: [0.18, 0.95], hfussL: [0.42, 1],
   } },
@@ -399,7 +400,7 @@ const BEUGEN: TeilId[] = ["unterarmL", "handL", "unterarmR", "handR", "untersche
 const ZWEIBEINER: Bauplan = {
   art: "zweibein", gelenke: GELENKE, teile: TEILE, bau: BAU, beugen: BEUGEN,
   ansatz: t => t === "kopf" || t.startsWith("ober"),
-  paare: [{ feld: "arm", label: "Arm", teile: arm }, { feld: "bein", label: "Bein", teile: bein }],
+  paare: [{ feld: "arm", label: tr("Arm"), teile: arm }, { feld: "bein", label: tr("Bein"), teile: bein }],
   glieder: GLIEDER,
   reihe: r => reihenfolge(r),
 };
@@ -542,22 +543,22 @@ export type VierbeinBewegung = "schritt" | "trab" | "galopp" | "huepfen" | "gras
 export type Bewegung = ZweibeinBewegung | VierbeinBewegung;
 interface BewegungInfo { id: Bewegung; label: string; icon: string; bilder: number; dauer: number; schleife: boolean }
 export const BEWEGUNGEN_GELENK: BewegungInfo[] = [
-  { id: "gehen", label: "Gehen", icon: "🚶", bilder: 8, dauer: 100, schleife: true },
-  { id: "winken", label: "Winken", icon: "👋", bilder: 6, dauer: 120, schleife: true },
-  { id: "nicken", label: "Nicken", icon: "🙂", bilder: 6, dauer: 110, schleife: true },
-  { id: "knien", label: "Hinknien", icon: "🧎", bilder: 5, dauer: 130, schleife: false },
-  { id: "hinlegen", label: "Hinlegen", icon: "🛌", bilder: 6, dauer: 130, schleife: false },
+  { id: "gehen", label: tr("Gehen"), icon: "🚶", bilder: 8, dauer: 100, schleife: true },
+  { id: "winken", label: tr("Winken"), icon: "👋", bilder: 6, dauer: 120, schleife: true },
+  { id: "nicken", label: tr("Nicken"), icon: "🙂", bilder: 6, dauer: 110, schleife: true },
+  { id: "knien", label: tr("Hinknien"), icon: "🧎", bilder: 5, dauer: 130, schleife: false },
+  { id: "hinlegen", label: tr("Hinlegen"), icon: "🛌", bilder: 6, dauer: 130, schleife: false },
 ];
 
 /** Bewegungen des Vierbeiners (Seitenansicht) */
 export const BEWEGUNGEN_VIERBEIN: BewegungInfo[] = [
-  { id: "schritt", label: "Schritt", icon: "🐴", bilder: 8, dauer: 110, schleife: true },
-  { id: "trab", label: "Trab", icon: "🐕", bilder: 6, dauer: 90, schleife: true },
-  { id: "galopp", label: "Galopp", icon: "🏇", bilder: 8, dauer: 70, schleife: true },
-  { id: "huepfen", label: "Hoppeln", icon: "🐇", bilder: 8, dauer: 90, schleife: true },
-  { id: "grasen", label: "Grasen", icon: "🌿", bilder: 8, dauer: 130, schleife: true },
-  { id: "wedeln", label: "Schwanz wedeln", icon: "🐕", bilder: 6, dauer: 100, schleife: true },
-  { id: "scharren", label: "Scharren", icon: "🥾", bilder: 6, dauer: 120, schleife: true },
+  { id: "schritt", label: tr("Schritt"), icon: "🐴", bilder: 8, dauer: 110, schleife: true },
+  { id: "trab", label: tr("Trab"), icon: "🐕", bilder: 6, dauer: 90, schleife: true },
+  { id: "galopp", label: tr("Galopp"), icon: "🏇", bilder: 8, dauer: 70, schleife: true },
+  { id: "huepfen", label: tr("Hoppeln"), icon: "🐇", bilder: 8, dauer: 90, schleife: true },
+  { id: "grasen", label: tr("Grasen"), icon: "🌿", bilder: 8, dauer: 130, schleife: true },
+  { id: "wedeln", label: tr("Schwanz wedeln"), icon: "🐕", bilder: 6, dauer: 100, schleife: true },
+  { id: "scharren", label: tr("Scharren"), icon: "🥾", bilder: 6, dauer: 120, schleife: true },
 ];
 /** Bewegungen, die zum Bauplan passen */
 export const bewegungenFuer = (art?: Art) => (art === "vierbein" ? BEWEGUNGEN_VIERBEIN : BEWEGUNGEN_GELENK);

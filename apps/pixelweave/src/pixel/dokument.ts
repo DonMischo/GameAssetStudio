@@ -15,6 +15,7 @@ import { ankerLesen, bildZusatz, boxenLesen, type Box } from "./boxen";
 import { modifierAnwenden, type Modifier } from "./modifier";
 import { formenLesen, type Formen } from "./formdaten";
 import { gerippeLesen, type Gerippe } from "./gerippe";
+import { tr } from "@/i18n";
 
 export interface Ebene {
   id: string; name: string; sichtbar: boolean; deckkraft: number;
@@ -65,10 +66,10 @@ export const MAX_FARBEN = 255;
 
 export const PALETTEN: { id: string; name: string; farben: string[] }[] = [
   { id: "tt16", name: "TT 16", farben: ["#1a1c2c", "#5d275d", "#b13e53", "#ef7d57", "#ffcd75", "#a7f070", "#38b764", "#257179", "#29366f", "#3b5dc9", "#41a6f6", "#73eff7", "#f4f4f4", "#94b0c2", "#566c86", "#333c57"] },
-  { id: "retro4", name: "Retro-Grün (4)", farben: ["#0f380f", "#306230", "#8bac0f", "#9bbc0f"] },
-  { id: "grau8", name: "Graustufen (8)", farben: ["#000000", "#242424", "#494949", "#6d6d6d", "#929292", "#b6b6b6", "#dbdbdb", "#ffffff"] },
-  { id: "figur", name: "Figuren (16)", farben: ["#2b1d14", "#5a3a26", "#8d5a3b", "#c58c62", "#f1c39b", "#ffe3c8", "#3a2a1e", "#6b4423", "#d9a441", "#b52e2e", "#e86a5a", "#2e5fa3", "#6fa8dc", "#3f7d3a", "#ffffff", "#141414"] },
-  { id: "natur", name: "Natur (16)", farben: ["#1b2a1f", "#2f4a2a", "#4f7a36", "#86b04a", "#c7d77a", "#6b4b2e", "#9c6d43", "#d1a26a", "#5b5f66", "#8f949b", "#c9ccd1", "#2d5f8a", "#4f97c9", "#a7d7f0", "#f2e6c9", "#fffaf0"] },
+  { id: "retro4", name: tr("Retro-Grün (4)"), farben: ["#0f380f", "#306230", "#8bac0f", "#9bbc0f"] },
+  { id: "grau8", name: tr("Graustufen (8)"), farben: ["#000000", "#242424", "#494949", "#6d6d6d", "#929292", "#b6b6b6", "#dbdbdb", "#ffffff"] },
+  { id: "figur", name: tr("Figuren (16)"), farben: ["#2b1d14", "#5a3a26", "#8d5a3b", "#c58c62", "#f1c39b", "#ffe3c8", "#3a2a1e", "#6b4423", "#d9a441", "#b52e2e", "#e86a5a", "#2e5fa3", "#6fa8dc", "#3f7d3a", "#ffffff", "#141414"] },
+  { id: "natur", name: tr("Natur (16)"), farben: ["#1b2a1f", "#2f4a2a", "#4f7a36", "#86b04a", "#c7d77a", "#6b4b2e", "#9c6d43", "#d1a26a", "#5b5f66", "#8f949b", "#c9ccd1", "#2d5f8a", "#4f97c9", "#a7d7f0", "#f2e6c9", "#fffaf0"] },
 ];
 
 let zaehler = 0;
@@ -80,7 +81,7 @@ export function neuesProjekt(breite: number, hoehe: number, palette: string[] = 
   const id = neueId();
   const p: Projekt = {
     v: 1, breite, hoehe, palette: [...palette],
-    ebenen: [{ id, name: "Ebene 1", sichtbar: true, deckkraft: 1 }],
+    ebenen: [{ id, name: tr("Ebene 1"), sichtbar: true, deckkraft: 1 }],
     bilder: [{ dauer: 120 }], zellen: {}, tags: [], kachel: 0,
   };
   p.zellen[id] = [leereZelle(p)];
@@ -167,7 +168,7 @@ export function ausDaten(d: PixelDaten): Projekt {
     const formen = formenLesen(b.formen, Math.min(MAX_FARBEN, d.palette?.length ?? 0));
     return { dauer: Math.max(20, b.dauer | 0 || 120), ...(boxen ? { boxen } : {}), ...(anker ? { anker } : {}), ...(formen ? { formen } : {}) };
   });
-  const ebenen = (d.ebenen?.length ? d.ebenen : [{ id: neueId(), name: "Ebene 1", sichtbar: true, deckkraft: 1 }]).slice(0, MAX_EBENEN);
+  const ebenen = (d.ebenen?.length ? d.ebenen : [{ id: neueId(), name: tr("Ebene 1"), sichtbar: true, deckkraft: 1 }]).slice(0, MAX_EBENEN);
   const palette = (d.palette ?? []).slice(0, MAX_FARBEN);
   const p: Projekt = { v: 1, breite, hoehe, palette, ebenen, bilder, tags: d.tags ?? [], kachel: d.kachel ?? 0, zellen: {} };
   const karte = karteLesen(d.karte, bilder.length);

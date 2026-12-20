@@ -11,16 +11,17 @@ import { linie } from "./werkzeuge";
 import { karteBilder } from "./karte";
 import type { Form } from "./formdaten";
 import { hexZuRgb, type Projekt } from "./dokument";
+import { tr } from "@/i18n";
 
 export type KoerperEffekt = "drehen" | "kippen" | "seiten" | "linse" | "prisma";
 
 export interface KoerperEffektDef { id: KoerperEffekt; icon: string; label: string; text: string; fuer: Koerper[]; bilder: number; dauer: number }
 export const KOERPER_EFFEKTE: KoerperEffektDef[] = [
-  { id: "drehen", icon: "🔄", label: "Drehen", text: "Der Körper dreht sich einmal um die senkrechte Achse, wirklich in 3D: Kanten und Flächen wandern, das Licht bleibt oben links.", fuer: ["quader", "pyramide", "prisma", "zylinder", "kegel"], bilder: 16, dauer: 90 },
-  { id: "kippen", icon: "🤸", label: "Kippen", text: "Der Körper schlägt einmal nach vorn über – Boden und Deckel kommen nacheinander ins Bild.", fuer: ["quader", "pyramide", "prisma", "zylinder", "kegel"], bilder: 16, dauer: 90 },
-  { id: "seiten", icon: "🎲", label: "Seiten", text: "Der Körper dreht sich in Viertelschritten und zeigt jede Seite in einer eigenen Palettenfarbe (ab »Farbe Nr.«).", fuer: ["quader", "pyramide", "prisma"], bilder: 16, dauer: 90 },
-  { id: "linse", icon: "🔍", label: "Linse", text: "Die Kugel wird zur Glaslinse: Sie vergrößert, was auf den anderen Ebenen dahinter liegt, atmet und lässt einen Lichtfleck um den Rand wandern.", fuer: ["kugel"], bilder: 16, dauer: 80 },
-  { id: "prisma", icon: "🌈", label: "Prisma", text: "Ein weißer Strahl fällt von links auf das Prisma und fächert sich rechts in die Spektralfarben auf; die Strahlen flimmern.", fuer: ["prisma"], bilder: 16, dauer: 90 },
+  { id: "drehen", icon: "🔄", label: tr("Drehen"), text: tr("Der Körper dreht sich einmal um die senkrechte Achse, wirklich in 3D: Kanten und Flächen wandern, das Licht bleibt oben links."), fuer: ["quader", "pyramide", "prisma", "zylinder", "kegel"], bilder: 16, dauer: 90 },
+  { id: "kippen", icon: "🤸", label: tr("Kippen"), text: tr("Der Körper schlägt einmal nach vorn über – Boden und Deckel kommen nacheinander ins Bild."), fuer: ["quader", "pyramide", "prisma", "zylinder", "kegel"], bilder: 16, dauer: 90 },
+  { id: "seiten", icon: "🎲", label: tr("Seiten"), text: tr("Der Körper dreht sich in Viertelschritten und zeigt jede Seite in einer eigenen Palettenfarbe (ab »Farbe Nr.«)."), fuer: ["quader", "pyramide", "prisma"], bilder: 16, dauer: 90 },
+  { id: "linse", icon: "🔍", label: tr("Linse"), text: tr("Die Kugel wird zur Glaslinse: Sie vergrößert, was auf den anderen Ebenen dahinter liegt, atmet und lässt einen Lichtfleck um den Rand wandern."), fuer: ["kugel"], bilder: 16, dauer: 80 },
+  { id: "prisma", icon: "🌈", label: tr("Prisma"), text: tr("Ein weißer Strahl fällt von links auf das Prisma und fächert sich rechts in die Spektralfarben auf; die Strahlen flimmern."), fuer: ["prisma"], bilder: 16, dauer: 90 },
 ];
 export const koerperEffekteFuer = (art: Koerper) => KOERPER_EFFEKTE.filter(e => e.fuer.includes(art));
 

@@ -9,6 +9,7 @@ import { ausschnittAuswahl, leeren, type Auswahl } from "./auswahl";
 import { einsetzen } from "./werkzeuge";
 import { ansichtenDrehen, drehen3d, scale2x, type Koerper, type Teil } from "./verformen";
 import { EFFEKTE, effektBild, effektEinfuegen, effektPhasen, effektRahmen, istEffekt, STANDARD_FARBEN, type Effekt, type EffektWahl } from "./effekte";
+import { tr } from "@/i18n";
 
 export type Bewegung = "verschieben" | "huepfen" | "wackeln" | "drehen" | "pulsieren" | "atmen" | "blinken" | "ausblenden" | "einblenden" | "farbzyklus"
   | "portal" | "kreiseln" | "wiegen"
@@ -24,29 +25,29 @@ export const WAFFEN_START: Partial<Record<Bewegung, Partial<BewegungsOptionen>>>
 
 /** Gruppen der Auswahl: Bewegungen, Waffen und die Effekte aus effekte.ts */
 export const BEWEGUNGS_GRUPPEN: { id: string; label: string }[] = [
-  { id: "bewegung", label: "Bewegung" }, { id: "waffen", label: "Waffen" },
-  { id: "teleport", label: "Teleport" }, { id: "heilen", label: "Heilen" }, { id: "zauberkreis", label: "Zauberkreis" },
+  { id: "bewegung", label: tr("Bewegung") }, { id: "waffen", label: tr("Waffen") },
+  { id: "teleport", label: tr("Teleport") }, { id: "heilen", label: tr("Heilen") }, { id: "zauberkreis", label: tr("Zauberkreis") },
 ];
 
 export const BEWEGUNGEN: { id: Bewegung; icon: string; label: string; text: string; gruppe?: string }[] = [
-  { id: "verschieben", icon: "➡️", label: "Verschieben", text: "Gleitet um dx/dy; mit »Umlauf« kommt es auf der anderen Seite wieder herein (Wasser, Wolken, Förderband)." },
-  { id: "huepfen", icon: "🦘", label: "Hüpfen", text: "Springt hoch und landet wieder, unten kurz gestaucht." },
-  { id: "wackeln", icon: "〰️", label: "Wackeln", text: "Zittert hin und her (Treffer, Kälte, Ärger)." },
-  { id: "drehen", icon: "🔄", label: "Drehen", text: "Dreht sich um die Mitte (Münze, Rad, Stern)." },
-  { id: "pulsieren", icon: "💓", label: "Pulsieren", text: "Wird größer und kleiner (Herz, Leuchten, Auswahl)." },
-  { id: "atmen", icon: "😮‍💨", label: "Atmen", text: "Hebt und senkt sich leicht von unten (Figur im Stand)." },
-  { id: "blinken", icon: "✨", label: "Blinken", text: "Wechselt zwischen sichtbar und unsichtbar." },
-  { id: "ausblenden", icon: "🌫️", label: "Ausblenden", text: "Verschwindet Pixel für Pixel im Dither-Muster." },
-  { id: "einblenden", icon: "🌅", label: "Einblenden", text: "Taucht Pixel für Pixel im Dither-Muster auf." },
-  { id: "farbzyklus", icon: "🌈", label: "Farbzyklus", text: "Die Palettenfarben von … bis rotieren (Wasserfall, Lava, Neon)." },
-  { id: "portal", icon: "🌀", label: "Portal", text: "Wellen laufen quer durch Zeilen und Spalten, der Raum wabert (Portal, Hitze, Unterwasser, Zauber)." },
-  { id: "kreiseln", icon: "🪙", label: "3D-Drehen", text: "Dreht sich in 3D mit Perspektive um die senkrechte Achse (Münze, Schild, Portal-Tor); über 90° sieht man die Rückseite." },
-  { id: "wiegen", icon: "🌾", label: "Wiegen", text: "Biegt sich hin und her, unten bleibt fest (Gras, Baum, Fahne, Flamme)." },
-  { id: "hieb", icon: "🗡️", label: "Hieb", text: "Waffe: ausholen, schnell durchziehen, zurück — um den Griff gedreht (Schwert, Dolch, Keule).", gruppe: "waffen" },
-  { id: "stich", icon: "🔱", label: "Stich", text: "Waffe: zurückziehen und weit nach vorn stoßen, entlang der Klinge (Speer, Degen, Lanze).", gruppe: "waffen" },
-  { id: "piek", icon: "👉", label: "Piek", text: "Waffe: zwei kurze, schnelle Stöße nach vorn (Dolch, Stock, Finger).", gruppe: "waffen" },
-  { id: "ueberkopf", icon: "🪓", label: "Überkopf", text: "Waffe: weit hinter den Kopf ausholen und mit Wucht nach vorn unten schlagen (Axt, Hammer, Stab).", gruppe: "waffen" },
-  { id: "wirbeln", icon: "🌀", label: "Wirbeln", text: "Waffe: dreht sich um ihre Mitte (Stab, geworfene Axt, Bumerang).", gruppe: "waffen" },
+  { id: "verschieben", icon: "➡️", label: tr("Verschieben"), text: tr("Gleitet um dx/dy; mit »Umlauf« kommt es auf der anderen Seite wieder herein (Wasser, Wolken, Förderband).") },
+  { id: "huepfen", icon: "🦘", label: tr("Hüpfen"), text: tr("Springt hoch und landet wieder, unten kurz gestaucht.") },
+  { id: "wackeln", icon: "〰️", label: tr("Wackeln"), text: tr("Zittert hin und her (Treffer, Kälte, Ärger).") },
+  { id: "drehen", icon: "🔄", label: tr("Drehen"), text: tr("Dreht sich um die Mitte (Münze, Rad, Stern).") },
+  { id: "pulsieren", icon: "💓", label: tr("Pulsieren"), text: tr("Wird größer und kleiner (Herz, Leuchten, Auswahl).") },
+  { id: "atmen", icon: "😮‍💨", label: tr("Atmen"), text: tr("Hebt und senkt sich leicht von unten (Figur im Stand).") },
+  { id: "blinken", icon: "✨", label: tr("Blinken"), text: tr("Wechselt zwischen sichtbar und unsichtbar.") },
+  { id: "ausblenden", icon: "🌫️", label: tr("Ausblenden"), text: tr("Verschwindet Pixel für Pixel im Dither-Muster.") },
+  { id: "einblenden", icon: "🌅", label: tr("Einblenden"), text: tr("Taucht Pixel für Pixel im Dither-Muster auf.") },
+  { id: "farbzyklus", icon: "🌈", label: tr("Farbzyklus"), text: tr("Die Palettenfarben von … bis rotieren (Wasserfall, Lava, Neon).") },
+  { id: "portal", icon: "🌀", label: tr("Portal"), text: tr("Wellen laufen quer durch Zeilen und Spalten, der Raum wabert (Portal, Hitze, Unterwasser, Zauber).") },
+  { id: "kreiseln", icon: "🪙", label: tr("3D-Drehen"), text: tr("Dreht sich in 3D mit Perspektive um die senkrechte Achse (Münze, Schild, Portal-Tor); über 90° sieht man die Rückseite.") },
+  { id: "wiegen", icon: "🌾", label: tr("Wiegen"), text: tr("Biegt sich hin und her, unten bleibt fest (Gras, Baum, Fahne, Flamme).") },
+  { id: "hieb", icon: "🗡️", label: tr("Hieb"), text: tr("Waffe: ausholen, schnell durchziehen, zurück — um den Griff gedreht (Schwert, Dolch, Keule)."), gruppe: "waffen" },
+  { id: "stich", icon: "🔱", label: tr("Stich"), text: tr("Waffe: zurückziehen und weit nach vorn stoßen, entlang der Klinge (Speer, Degen, Lanze)."), gruppe: "waffen" },
+  { id: "piek", icon: "👉", label: tr("Piek"), text: tr("Waffe: zwei kurze, schnelle Stöße nach vorn (Dolch, Stock, Finger)."), gruppe: "waffen" },
+  { id: "ueberkopf", icon: "🪓", label: tr("Überkopf"), text: tr("Waffe: weit hinter den Kopf ausholen und mit Wucht nach vorn unten schlagen (Axt, Hammer, Stab)."), gruppe: "waffen" },
+  { id: "wirbeln", icon: "🌀", label: tr("Wirbeln"), text: tr("Waffe: dreht sich um ihre Mitte (Stab, geworfene Axt, Bumerang)."), gruppe: "waffen" },
   ...EFFEKTE.map(e => ({ id: e.id, icon: e.icon, label: e.label, text: e.text, gruppe: e.gruppe })),
 ];
 

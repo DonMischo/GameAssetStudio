@@ -15,6 +15,7 @@
  * lädt erst, wer sie braucht (Pixel-Studio, Ruhe-Safari, Bestiarium).
  */
 import DATEN from "./kreaturen.json";
+import { tr } from "@/i18n";
 import { neuesProjekt, type Projekt } from "./dokument";
 import { neuesGerippe } from "./gerippe";
 import type { Seltenheit } from "@/shared/seltenheit";
@@ -59,11 +60,11 @@ export interface Kreatur {
 
 export const KREATUR_SEITE = 64;
 /** Vierbeiner unter den Wesen (nach Namen): Vorlage für 🦴 Gelenke im Pixel-Studio (gerippe.ts, VIER_VORLAGEN) */
-const VIERBEINER: Record<string, string> = { Einhorn: "pony" };
+const VIERBEINER: Record<string, string> = { [tr("Einhorn")]: "pony" };
 /** Bilder je Ablauf */
 export const KREATUR_SPALTEN = DATEN.spalten as number;
-export const KREATUREN = DATEN.kreaturen as Kreatur[];
-export const KREATUR_GRUPPEN = DATEN.gruppen as Record<string, string>;
+export const KREATUREN = (DATEN.kreaturen as Kreatur[]).map(k => ({ ...k, name: tr(k.name), info: tr(k.info) }));
+export const KREATUR_GRUPPEN = Object.fromEntries(Object.entries(DATEN.gruppen as Record<string, string>).map(([id, n]) => [id, tr(n)])) as Record<string, string>;
 /** Namen der fünf Zeilen eines Bogens */
 export const KREATUR_ZEILEN = DATEN.zeilen as string[];
 /** Dauer je Bild in ms je Zeile: ruhig langsam, bewegen flott, ausruhen gemächlich, zweite Bewegung eilig */
