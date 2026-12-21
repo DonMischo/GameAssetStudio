@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 * GameAssetStudio desktop app (`apps/studio`): PixelWeave, PaletteKit, WonderVFX and SynthForge in one window, one tab each, with a shared theme picker and per-app icons.
 * PixelWeave: game-engine export (Phaser, PixiJS, Godot 4, libGDX, Aseprite JSON) and a multi-project atlas packer.

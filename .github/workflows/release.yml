@@ -1,0 +1,41 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the GameAssetStudio Windows installer and attach it to a DRAFT release.
+# Nothing is public until you review the draft on GitHub and press "Publish release".
+# Run it by hand (workflow_dispatch) to get the installer as a workflow artifact without creating a release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install every app
+        run: npm run install:all
+      - name: Build the installer
+        working-directory: apps/studio
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gameassetstudio-windows
+          path: |
+            apps/studio/release/*.exe
+          if-no-files-found: error
+      - name: Create the draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" apps/studio/release/*.exe \
+            --draft --title "GameAssetStudio ${{ github.ref_name }}" \
+            --notes "PixelWeave, PaletteKit, WonderVFX and SynthForge in one window. Windows only for now; the installers are unsigned, so SmartScreen may warn. See CHANGELOG.md for what is in this version."
