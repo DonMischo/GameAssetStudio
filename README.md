@@ -56,3 +56,8 @@ Register any of them in your MCP client as `{ "command": "node", "args": ["<path
 An app that is not set up (e.g. `npm install` not run in `apps/synthforge`) is left out instead of breaking the rest;
 `gameassetstudio_status` says which apps are connected and what is missing. `GAS_APPS=pixelweave,palettekit` limits the apps.
 Test: `node --test test/gateway.test.mjs`. The SynthForge route is only checked for the "not installed" case so far.
+
+## Licence and support
+
+MIT, see [LICENSE](LICENSE). Security reports: [SECURITY.md](SECURITY.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+If the tools are useful to you, you can support the work on [Ko-fi](https://ko-fi.com/DonMischo).

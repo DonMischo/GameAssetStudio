@@ -36,5 +36,18 @@
     "mcp": "node mcp/server.mjs",
     "test:gateway": "node --test test/gateway.test.mjs",
     "test:themes": "node --test test/themes.test.mjs"
+  },
+  "author": "DonMischo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DonMischo/GameAssetStudio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DonMischo/GameAssetStudio/issues"
+  },
+  "homepage": "https://github.com/DonMischo/GameAssetStudio#readme",
+  "funding": {
+    "type": "ko_fi",
+    "url": "https://ko-fi.com/DonMischo"
   }
 }
