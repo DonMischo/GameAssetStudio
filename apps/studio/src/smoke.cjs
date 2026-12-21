@@ -13,6 +13,8 @@ async function run(ctx) {
   await fsp.mkdir(out, { recursive: true });
   const report = {}, problems = [];
   const fail = (m) => { problems.push(m); console.log('FAIL', m); };
+  // screenshots are for people to look at; a locked screen or sleeping display cannot produce them, which is not a failure of the app
+  const shot = async (wc, name) => { try { fs.writeFileSync(path.join(out, name + '.png'), (await wc.capturePage()).toPNG()); } catch (e) { (report.noScreenshots ??= []).push(name + ': ' + e.message); } };
   const timeout = setTimeout(() => { console.log('smoke timeout'); app.exit(1); }, 120000);
 
   const probes = {
@@ -89,7 +91,7 @@ async function run(ctx) {
       for (let i = 0; i < 200 && wc.isLoading(); i++) await sleep(100);
       await sleep(1500);
       report[t.id] = await probes[t.id](wc);
-      fs.writeFileSync(path.join(out, t.id + '.png'), (await wc.capturePage()).toPNG());
+      await shot(wc, t.id);
       const errs = consoleErrors.get(t.id) || [];
       if (errs.length) fail(`${t.id} console errors: ${errs.slice(0, 3).join(' | ')}`);
     }
@@ -97,7 +99,7 @@ async function run(ctx) {
     const bar = await ctx.win().webContents.executeJavaScript(`[...document.querySelectorAll('.tab')].map((b) => b.querySelector('b').textContent + ':' + b.getAttribute('aria-selected'))`);
     report.tabBar = bar;
     if (bar.length !== TABS.length || bar.filter((x) => x.endsWith(':true')).length !== 1) fail('tab bar ' + JSON.stringify(bar));
-    fs.writeFileSync(path.join(out, 'window.png'), (await ctx.win().webContents.capturePage()).toPNG());
+    await shot(ctx.win().webContents, 'window');
   } catch (e) { fail(String((e && e.stack) || e)); }
   clearTimeout(timeout);
   console.log(problems.length ? 'SMOKE FAILED' : 'SMOKE OK', JSON.stringify(report));
