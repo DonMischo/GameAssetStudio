@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PaletteKit</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <h1>PaletteKit</h1>
+      <p>Give a low-poly <code>.glb</code> model one tiny palette texture: every material becomes a colour strip, and recolouring a model means editing a few swatches.</p>
+    </header>
+
+    <div class="toolbar">
+      <button id="openModel" class="primary">Open model…</button>
+      <button id="openPalette">Open palette…</button>
+      <button id="savePalette" disabled>Save palette…</button>
+      <button id="apply" class="primary" disabled>Apply to model and save…</button>
+      <span id="file" class="file"></span>
+    </div>
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+
+    <section id="empty" class="empty">
+      <h2>How it works</h2>
+      <ol>
+        <li><b>Open model…</b> reads a <code>.glb</code> and lists one flat strip per untextured material.</li>
+        <li>Change the colours, rename or add strips, or turn a strip into a gradient that follows the model's height.</li>
+        <li><b>Apply to model and save…</b> writes a new <code>.glb</code> with the palette image embedded. Your original is never overwritten.</li>
+      </ol>
+      <p class="hint">Or start from a saved palette with <b>Open palette…</b>, then open the model it belongs to.</p>
+    </section>
+
+    <section id="editor" hidden>
+      <div class="cols">
+        <div class="strips-wrap">
+          <h2>Strips</h2>
+          <div id="strips"></div>
+          <button id="addStrip">+ Add strip</button>
+        </div>
+        <div class="preview-wrap">
+          <h2>Palette image</h2>
+          <div class="checker"><img id="preview" alt="Preview of the palette texture" /></div>
+          <p class="hint">One column per strip. Gradients run from the first colour at the bottom of the model to the second at the top.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+:root { color-scheme: dark; --bg: #0f0b24; --surface: #1a1440; --text: #f1edff; --muted: #a99fd6; --accent: #ff6ec7; --accent2: #9d7bff; --cyan: #7df9ff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.3 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; overflow: hidden; user-select: none; }
+#bar { display: flex; align-items: center; gap: 18px; height: 46px; padding: 0 12px; background: linear-gradient(#1c1547, #140f35); border-bottom: 1px solid #2c2260; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; }
+.logo { width: 20px; height: 20px; border-radius: 5px; background:
+  conic-gradient(from 0deg at 50% 50%, var(--accent) 0 25%, var(--accent2) 0 50%, var(--cyan) 0 75%, #ffd166 0); box-shadow: 0 0 0 1.5px #0f0b24 inset; }
+nav { display: flex; gap: 4px; height: 100%; align-items: flex-end; }
+.tab { all: unset; cursor: pointer; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; height: 38px; border-radius: 10px 10px 0 0; color: var(--muted); border-bottom: 3px solid transparent; }
+.tab b { font-size: 14px; color: inherit; }
+.tab small { font-size: 10.5px; opacity: .8; }
+.tab:hover { color: var(--text); background: #ffffff0d; }
+.tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+.tab[aria-selected="true"] { color: var(--text); background: #ffffff14; border-bottom-color: var(--accent); }
+.spacer { flex: 1; }
+.version { color: var(--muted); font-size: 12px; }

@@ -77,9 +77,10 @@ app.whenReady().then(() => {
       return new Response(r.body, { status: r.status, statusText: r.statusText, headers });
     });
   });
-  // nothing in the UI needs camera, microphone, notifications ...: say no to every permission request
-  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
-  session.defaultSession.setPermissionCheckHandler(() => false);
+  // only the "copy JSON" buttons need a permission (clipboard write); everything else is refused
+  const allowed = (perm) => perm === 'clipboard-sanitized-write';
+  session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(allowed(perm)));
+  session.defaultSession.setPermissionCheckHandler((_wc, perm) => allowed(perm));
   if (process.platform === 'darwin') {
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       { role: 'appMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { role: 'windowMenu' },
