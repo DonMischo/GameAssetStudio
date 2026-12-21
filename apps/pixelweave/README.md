@@ -54,4 +54,8 @@ look at its work), `export` (png / gif / sheet), `export_atlas` (engine atlas, s
 * Dropped from the Hauspokal version: accounts, teacher template sharing and classroom challenges.
 * Theme: `data-theme="weave"` (default, matches WonderVFX/SynthForge) or `"classic"` (the old neutral-dark/yellow look).
 
-MIT
+## Contributing, license, support
+
+Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+PixelWeave is released under the [MIT license](LICENSE). What you draw is yours, commercially too. Releases are built by
+GitHub Actions when a `v*` tag is pushed and appear as a draft release for review ([CHANGELOG.md](CHANGELOG.md)).

@@ -5,6 +5,32 @@
   "description": "Pixel art, sprite animation and tile editor. Draw, animate, export PNG/GIF/sprite sheets. Desktop app with an MCP server.",
   "author": "DonMischo",
   "license": "MIT",
+  "homepage": "https://github.com/DonMischo/pixelweave#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DonMischo/pixelweave.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DonMischo/pixelweave/issues"
+  },
+  "keywords": [
+    "pixel-art",
+    "sprite",
+    "animation",
+    "tilemap",
+    "game-dev",
+    "sprite-sheet",
+    "texture-atlas",
+    "godot",
+    "phaser",
+    "pixijs",
+    "electron",
+    "mcp"
+  ],
+  "funding": {
+    "type": "ko_fi",
+    "url": "https://ko-fi.com/DonMischo"
+  },
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
@@ -73,8 +99,8 @@
       "icon": "build/icon.png",
       "maintainer": "PixelWeave contributors"
     },
-    "publish": null,
-    "icon": "build/icon.png"
+    "icon": "build/icon.png",
+    "copyright": "Copyright (c) 2026 DonMischo"
   },
   "dependencies": {
     "fflate": "^0.8.3",
@@ -97,5 +123,8 @@
   },
   "bin": {
     "pixelweave": "mcp/cli.mjs"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
