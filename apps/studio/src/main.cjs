@@ -10,7 +10,7 @@ const { TABS, resolveInside } = require('./tabs.cjs');
 const { BridgeServer } = require('../../wondervfx/electron/bridge-server.cjs');
 
 const SMOKE = process.env.STUDIO_SMOKE === '1';
-const BAR = 46;                                                      // height of the tab bar in px
+const BAR = 54;                                                      // height of the tab bar in px
 const RES = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', 'bundle');
 const appDir = (id) => path.join(RES, 'apps', id);
 
@@ -101,7 +101,7 @@ function shortcuts(e, input) {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 980, minHeight: 640, backgroundColor: '#0f0b24', title: 'GameAssetStudio',
+    width: 1440, height: 900, minWidth: 980, minHeight: 640, backgroundColor: '#0f0b24', title: 'GameAssetStudio', icon: path.join(RES, 'shell', 'icons', 'app.png'),
     webPreferences: { preload: path.join(RES, 'shell', 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true },
   });
   win.setMenuBarVisibility(false);

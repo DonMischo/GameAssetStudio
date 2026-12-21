@@ -31,4 +31,5 @@ copy(path.join(studio, 'ui', 'palettekit'), path.join(out, 'apps', 'palettekit',
 copy(path.join(studio, 'ui', 'palettekit-preload.cjs'), path.join(out, 'apps', 'palettekit', 'preload.cjs'));
 copy(path.join(apps, 'palettekit', 'fixtures', 'truhe.glb'), path.join(out, 'fixtures', 'truhe.glb'));
 copy(path.join(studio, 'ui', 'shell'), path.join(out, 'shell'));
+copy(path.join(studio, 'build', 'icon.png'), path.join(out, 'shell', 'icons', 'app.png'));   // window / taskbar icon
 console.log('bundle ready:', out);
