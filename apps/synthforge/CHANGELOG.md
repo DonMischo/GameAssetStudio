@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-21)
 
 * Every render tool now returns lint findings (clipping, DC offset, silent gaps, level jumps, phase problems, cut-off ends, loop seams).
 * New MCP tool `view_audio`, CLI command `view` and a `view` option on the render tools: a PNG with waveform and spectrogram, so an assistant can see what it cannot hear.
+* Five shared themes (Weave, Classic, Cyberpunk, Fantasy, light EGE) and a theme picker; the default look now matches the other tools.
+* Desktop window hardening: only `https://` links open outside, navigation is limited to the app, a content security policy is set.
 * Export to more formats: WAV 8/16/24-bit and 32-bit float, AIFF, FLAC (lossless, written by the core in pure TypeScript), MP3 and OGG Vorbis (LAME and libvorbis compiled to WebAssembly, package `wasm-media-encoders`). All output is deterministic.
 * CLI: `--format`, `--bits`, `--quality`, `--bitrate` and `--mono` on every command that writes audio (the `--out` extension also picks the format), and a new `convert` command that re-encodes a WAV. `game --format ogg` renders the example pack as OGG.
 * MCP: the same export options on every render tool, the result reports `format` and `bytes`, and a new tool `convert_audio`.

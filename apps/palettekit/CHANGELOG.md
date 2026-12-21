@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 (2026-12-21)
+
+- MCP server (`palettekit-mcp`): extract a palette from a `.glb` and apply an edited palette from an AI assistant
+- Part of the GameAssetStudio desktop app, which has a PaletteKit tab
+
 ## 0.2.0 (2026-12-16)
 
 - `apply` replaces only the base colour. Glow, metalness, roughness, transparency, double-sidedness, other textures and material extensions are kept (before, everything became one matte material)

@@ -7,7 +7,7 @@ import readline from 'node:readline';
 import { extract, apply } from './apply.mjs';
 import { renderPalette, checkPalette } from './palette.mjs';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const abs = (p, ext, what) => { if (typeof p !== 'string' || !isAbsolute(p)) throw new Error(`${what} must be an absolute path`); if (ext && extname(p).toLowerCase() !== ext) throw new Error(`${what} must end with ${ext}`); return p; };
 const noClobber = (p, over) => { if (existsSync(p) && !over) throw new Error(`${p} exists; pass overwrite: true to replace it`); return p; };

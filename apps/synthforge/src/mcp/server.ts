@@ -19,7 +19,7 @@ import { AUDIO_FORMATS, FORMAT_INFO, formatFromName, withExt, type AudioFormat, 
 import { NEXUS_MUSIC, NEXUS_SFX, nexusSfxDef, nexusSong } from '../game/nexus';
 import { OUT_DIR, ROOT, encodePng, readJsonFile, readWavFile, resolveOut, writeAudioFile, writeJsonFile } from '../node/io';
 
-const server = new McpServer({ name: 'synthforge', version: '0.2.0' });
+const server = new McpServer({ name: 'synthforge', version: '0.3.0' });
 
 // A render can ask for a picture of its result; it waits here until the tool reply is built.
 let pendingImage: Buffer | null = null;
