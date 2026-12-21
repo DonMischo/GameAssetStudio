@@ -9,7 +9,7 @@ const tmp = mkdtempSync(path.join(tmpdir(), 'gas-smoke-'));
 const packed = process.argv.includes('--packed');
 const exe = packed ? path.resolve('release', 'win-unpacked', 'GameAssetStudio.exe') : createRequire(import.meta.url)('electron');
 if (!existsSync(exe)) throw new Error('not found: ' + exe);
-const r = spawnSync(exe, packed ? [] : ['.', `--user-data-dir=${path.join(tmp, 'user')}`], {
+const r = spawnSync(exe, packed ? [`--user-data-dir=${path.join(tmp, 'user')}`] : ['.', `--user-data-dir=${path.join(tmp, 'user')}`], {
   stdio: 'inherit', cwd: path.resolve('.'),
   env: { ...process.env, STUDIO_SMOKE: '1', STUDIO_SMOKE_OUT: path.join(tmp, 'shots'), STUDIO_WONDERVFX_DIR: path.join(tmp, 'wondervfx'), PIXELWEAVE_PROJECTS: path.join(tmp, 'projects') },
 });
