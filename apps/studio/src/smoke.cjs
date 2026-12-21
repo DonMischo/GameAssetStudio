@@ -77,9 +77,11 @@ async function run(ctx) {
       const r = await wc.executeJavaScript(`(async () => {
         document.getElementById('sfxGo').click();
         for (let i = 0; i < 100 && !document.getElementById('sfxInfo').textContent; i++) await new Promise((r) => setTimeout(r, 100));
-        return { title: document.title, worker: typeof Worker, nav: document.querySelectorAll('button.nav').length, patches: Number(document.getElementById('bankCount').textContent), sfx: document.getElementById('sfxInfo').textContent };
+        // the MP3/OGG export compiles WebAssembly: the tab's CSP must allow it (an empty module is enough to tell)
+        const wasm = await WebAssembly.compile(new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0])).then(() => true, (e) => String(e));
+        return { title: document.title, worker: typeof Worker, nav: document.querySelectorAll('button.nav').length, patches: Number(document.getElementById('bankCount').textContent), sfx: document.getElementById('sfxInfo').textContent, wasm, exportFormats: document.getElementById('expFormat').options.length };
       })()`);
-      if (r.nav < 3 || r.patches < 1024 || !/Hz/.test(r.sfx)) fail('synthforge probe ' + JSON.stringify(r));
+      if (r.nav < 3 || r.patches < 1024 || !/Hz/.test(r.sfx) || r.wasm !== true || r.exportFormats < 5) fail('synthforge probe ' + JSON.stringify(r));
       return r;
     },
   };

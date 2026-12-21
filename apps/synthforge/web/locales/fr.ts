@@ -6,6 +6,10 @@ export const fr: Dict = {
   'lang.title': 'Langue',
   'theme.title': 'Thème',
   'theme.ege': 'EGE (clair)',
+  'export.title': 'Format d’export',
+  'export.mono': 'Mono',
+  'export.monoTitle': 'Mixer les fichiers exportés sur un seul canal',
+  'export.btnTitle': 'Télécharger dans le format d’export choisi en haut',
 
   'rail.aria': 'Sections',
   'nav.instruments': 'Instruments',
@@ -37,7 +41,6 @@ export const fr: Dict = {
   'patch.custom': 'personnalisé',
   'patch.meta': '{family} · moteur {engine} · {tags}',
   'btn.play': '▶ Jouer',
-  'btn.wav': 'WAV',
   'btn.json': 'JSON',
   'btn.apply': 'Appliquer',
   'btn.copy': 'Copier',
@@ -125,6 +128,7 @@ export const fr: Dict = {
   'toast.copied': 'Copié',
   'toast.rendered': 'Rendu terminé',
   'toast.generateFirst': 'Générez d’abord quelque chose',
+  'toast.encoding': 'Encodage {format} …',
   'err.patchEngine': 'un patch a besoin d’un "engine"',
   'err.songNeeds': 'un morceau a besoin de bpm, bars et tracks',
 };

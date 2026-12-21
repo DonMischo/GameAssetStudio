@@ -6,6 +6,10 @@ export const sv: Dict = {
   'lang.title': 'Språk',
   'theme.title': 'Tema',
   'theme.ege': 'EGE (ljust)',
+  'export.title': 'Exportformat',
+  'export.mono': 'Mono',
+  'export.monoTitle': 'Mixa exporterade filer till en kanal',
+  'export.btnTitle': 'Ladda ner i exportformatet som valts längst upp',
 
   'rail.aria': 'Avdelningar',
   'nav.instruments': 'Instrument',
@@ -37,7 +41,6 @@ export const sv: Dict = {
   'patch.custom': 'egen',
   'patch.meta': '{family} · {engine}-motor · {tags}',
   'btn.play': '▶ Spela',
-  'btn.wav': 'WAV',
   'btn.json': 'JSON',
   'btn.apply': 'Tillämpa',
   'btn.copy': 'Kopiera',
@@ -125,6 +128,7 @@ export const sv: Dict = {
   'toast.copied': 'Kopierat',
   'toast.rendered': 'Renderat',
   'toast.generateFirst': 'Skapa något först',
+  'toast.encoding': 'Kodar {format} …',
   'err.patchEngine': 'en patch behöver en "engine"',
   'err.songNeeds': 'en låt behöver bpm, bars och tracks',
 };

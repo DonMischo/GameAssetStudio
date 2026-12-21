@@ -7,6 +7,10 @@ export const en = {
   'lang.title': 'Language',
   'theme.title': 'Theme',
   'theme.ege': 'EGE (light)',
+  'export.title': 'Export format',
+  'export.mono': 'Mono',
+  'export.monoTitle': 'Downmix exported files to one channel',
+  'export.btnTitle': 'Download in the export format chosen at the top',
 
   'rail.aria': 'Sections',
   'nav.instruments': 'Instruments',
@@ -38,7 +42,6 @@ export const en = {
   'patch.custom': 'custom',
   'patch.meta': '{family} · {engine} engine · {tags}',
   'btn.play': '▶ Play',
-  'btn.wav': 'WAV',
   'btn.json': 'JSON',
   'btn.apply': 'Apply',
   'btn.copy': 'Copy',
@@ -126,6 +129,7 @@ export const en = {
   'toast.copied': 'Copied',
   'toast.rendered': 'Rendered',
   'toast.generateFirst': 'Generate something first',
+  'toast.encoding': 'Encoding {format} …',
   'err.patchEngine': 'a patch needs an "engine"',
   'err.songNeeds': 'a song needs bpm, bars and tracks',
 } as const;

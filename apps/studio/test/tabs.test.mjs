@@ -14,6 +14,9 @@ test('every tab has a unique id and scheme, and only the allowed permissions', (
 
 test('apps without a page-level CSP get one as a header', () => {
   for (const id of ['palettekit', 'synthforge']) assert.match(TABS.find((t) => t.id === id).csp, /default-src 'self'/);
+  // SynthForge exports MP3/OGG with WebAssembly encoders; nothing else may compile WebAssembly, and no tab may eval
+  for (const t of TABS) if (t.csp) assert.equal(/'wasm-unsafe-eval'/.test(t.csp), t.id === 'synthforge', t.id);
+  for (const t of TABS) if (t.csp) assert.doesNotMatch(t.csp, /'unsafe-eval'/, t.id);
 });
 
 test('resolveInside serves files below the root and refuses everything else', () => {

@@ -32,6 +32,8 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .nav i { font-style: normal; width: 22px; text-align: center; font-size: 17px; }
 .nav:hover { color: var(--text); background: var(--surface); }
 .nav.active { color: var(--text); background: var(--surface-hover); border-color: var(--border); box-shadow: inset 3px 0 0 var(--accent); }
+.rail-export { display: flex; flex-direction: column; gap: 6px; padding: 0 8px; color: var(--text-muted); font-size: 12px; }
+.rail-export .row { gap: 10px; }
 .fine { margin-top: auto; color: var(--text-muted); font-size: 12px; padding: 0 8px; }
 .fine b { color: var(--text); font-weight: 600; }
 
@@ -45,6 +47,7 @@ main { min-width: 0; padding: 0 28px 48px; }
 .master { display: flex; align-items: center; gap: 12px; }
 .vol { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 12px; }
 .vol input { width: 96px; }
+.exp-mono { display: flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: 12px; cursor: pointer; }
 
 /* ---- layout */
 .view { display: flex; flex-direction: column; gap: 18px; }
@@ -157,7 +160,8 @@ table.rep td { padding: 5px 6px; border-top: 1px solid var(--border); }
 @media (max-width: 720px) {
   .app { grid-template-columns: 1fr; }
   .rail { position: fixed; bottom: 0; top: auto; left: 0; right: 0; height: auto; flex-direction: row; padding: 8px; z-index: 20; border-right: none; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 96%, transparent); }
-  .brand span, .fine, .nav span { display: none; }
+  .brand span, .fine, .nav span, .rail-export > label { display: none; }
+  .rail-export { flex-direction: row; align-items: center; padding: 0 4px; }
   nav { flex-direction: row; flex: 1; justify-content: space-around; }
   main { padding: 0 14px 90px; }
   .grid.two.tight { grid-template-columns: 1fr; }

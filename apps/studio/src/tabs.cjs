@@ -8,8 +8,9 @@ const TABS = [
   { id: 'palettekit', title: 'PaletteKit', hint: '3D model palettes', scheme: 'palettekit', preload: true, perms: [],
     csp: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" },
   { id: 'wondervfx', title: 'WonderVFX', hint: 'Visual effects', scheme: 'wondervfx', preload: true, perms: ['clipboard-sanitized-write'] },
+  // 'wasm-unsafe-eval': SynthForge's MP3/OGG export compiles its encoders (WebAssembly files in its dist); eval() stays blocked
   { id: 'synthforge', title: 'SynthForge', hint: 'Sound and music', scheme: 'synthforge', preload: false, autoplay: true, perms: ['clipboard-sanitized-write'],
-    csp: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'" },
+    csp: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'" },
 ];
 
 // Colour themes shared by the tab bar and every app (values in each app's themes.css), with the page colour
