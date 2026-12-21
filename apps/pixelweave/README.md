@@ -57,6 +57,11 @@ look at its work), `export` (png / gif / sheet), `export_atlas` (engine atlas, s
   light **EGE** theme. The colours live in `src/themes.css`, shared unchanged by all GameAssetStudio apps; a new theme needs a block
   there (in every app's copy) and an entry in `src/shared/thema.ts`.
 
+## Credits
+
+The built-in palettes come from the [Lospec palette list](https://lospec.com/palette-list) and remain the work of their
+authors, who are named in the palette picker. Thanks to everyone who shares palettes there.
+
 ## Contributing, license, support
 
 Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).

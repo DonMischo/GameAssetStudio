@@ -1,6 +1,6 @@
-/* GameAssetStudio themes: one look for the studio shell and every app. Identical copy in
-   apps/pixelweave/src, apps/wondervfx/src, apps/synthforge/web, apps/studio/ui/shell and apps/studio/ui/palettekit;
-   test/themes.test.mjs checks that the copies match. Pick a theme with data-theme on <html> (saved as "gas-theme").
+/* GameAssetStudio themes: one look for PixelWeave, PaletteKit, WonderVFX, SynthForge and the studio that holds them.
+   Every app ships this file unchanged; change it in all of them at once (the GameAssetStudio repo tests that the copies
+   match). Pick a theme with data-theme on <html> (saved as "gas-theme").
    --field: input wells. --screen: waveform/plot displays, dark in every theme. --info-text: text on --info/--green. */
 :root, [data-theme="weave"] {
   color-scheme: dark;
