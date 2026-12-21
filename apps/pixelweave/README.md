@@ -4,8 +4,8 @@ Pixel art, sprite animation and tile editor. Draw sprites, characters and tiles 
 onion skin and tags, check tile seams, and export PNG, GIF and sprite sheets. Desktop app (Electron) with a built-in
 MCP server so an AI can draw with you.
 
-Formerly the *Pixel-Studio* module of Hauspokal; now a standalone app and part of
-[GameAssetStudio](../GameAssetStudio) together with PaletteKit, WonderVFX and SynthForge.
+Formerly the *Pixel-Studio* module of Hauspokal; now a standalone app and part of the GameAssetStudio family together
+with [PaletteKit](https://github.com/DonMischo/palettekit), [WonderVFX](https://github.com/DonMischo/wondervfx) and [SynthForge](https://github.com/DonMischo/synthforge).
 
 ## Run
 
@@ -52,10 +52,14 @@ look at its work), `export` (png / gif / sheet), `export_atlas` (engine atlas, s
 
 * UI language: English or German (selector in the library header; follows the browser language by default). Strings live in code as German `tr("…")` keys, English is `src/i18n/locales/en.json`; `npm test` checks that every string is translated.
 * Dropped from the Hauspokal version: accounts, teacher template sharing and classroom challenges.
-* Theme: `data-theme="weave"` (default, matches WonderVFX/SynthForge) or `"classic"` (the old neutral-dark/yellow look).
+* Themes (selector in the library header, remembered per browser): **Weave** (default, matches WonderVFX/SynthForge),
+  **Classic** (the old neutral-dark/yellow Pixel-Studio look) and, also from Hauspokal, **Cyberpunk**, **Fantasy** and the
+  light **EGE** theme. The colours live in `src/themes.css`, shared unchanged by all GameAssetStudio apps; a new theme needs a block
+  there (in every app's copy) and an entry in `src/shared/thema.ts`.
 
 ## Contributing, license, support
 
 Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 PixelWeave is released under the [MIT license](LICENSE). What you draw is yours, commercially too. Releases are built by
 GitHub Actions when a `v*` tag is pushed and appear as a draft release for review ([CHANGELOG.md](CHANGELOG.md)).
+If PixelWeave is useful to you, you can support its development on [Ko-fi](https://ko-fi.com/DonMischo).

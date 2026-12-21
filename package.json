@@ -8,6 +8,7 @@
     "install:all": "node scripts/app.mjs all install",
     "test:all": "node scripts/app.mjs all test",
     "mcp": "node mcp/server.mjs",
-    "test:gateway": "node --test test/gateway.test.mjs"
+    "test:gateway": "node --test test/gateway.test.mjs",
+    "test:themes": "node --test test/themes.test.mjs"
   }
 }

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./themes.css";
 
 /* Design tokens. Same token names the editor was built on (bg-page, bg-surface, text-muted, border-line,
    accent …), restyled to share one family look with WonderVFX and SynthForge: deep indigo surfaces,
@@ -21,29 +22,9 @@
   --color-info: var(--info);
   --container-seite: var(--seite-breite);
 }
-:root { --seite-breite: 1440px; color-scheme: dark; }
-
-:root, [data-theme="weave"] {
-  --bg: #0f0b24;
-  --surface: #171236;
-  --surface-hover: #221b4d;
-  --border: #342b6b;
-  --border-selected: #ff6ec7;
-  --text: #f1edff;
-  --text-muted: #a99fd6;
-  --accent: #ff6ec7;
-  --accent-text: #190a2e;
-  --accent-grad: linear-gradient(135deg, #ff6ec7, #9d7bff);
-  --green: #5dffa0; --red: #ff6b8b;
-  --green-text: #5dffa0; --red-text: #ff8aa3;
-  --warn: #ffd23f; --info: #7df9ff;
-}
-/* The previous Pixel-Studio look (neutral dark, yellow accent) stays available. */
-[data-theme="classic"] {
-  --bg: #1a1a1a; --surface: #2b2b2b; --surface-hover: #3a3a3a; --border: #505050; --border-selected: #ffeb3b;
-  --text: #f5f5f5; --text-muted: #9ca3af; --accent: #ffeb3b; --accent-text: #111111; --accent-grad: #ffeb3b;
-  --green: #4caf50; --red: #f44336; --green-text: #6abe6e; --red-text: #f88077; --warn: #ffa726; --info: #64b5f6;
-}
+:root { --seite-breite: 1440px; }
+/* In GameAssetStudio the tab bar picks the theme for every tab. */
+[data-embedded] .theme-pick { display: none; }
 
 @layer base {
   *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: var(--border); }

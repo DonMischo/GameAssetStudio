@@ -4,6 +4,8 @@ export const sv: Dict = {
   'doc.title': 'SynthForge – ljud från ingenting',
   'doc.desc': 'Syntetisera instrument, spelljud och hela låtar av ren matematik. Inga samplingar.',
   'lang.title': 'Språk',
+  'theme.title': 'Tema',
+  'theme.ege': 'EGE (ljust)',
 
   'rail.aria': 'Avdelningar',
   'nav.instruments': 'Instrument',

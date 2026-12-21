@@ -9,4 +9,4 @@ First public version. Standalone successor of the Pixel-Studio module from Hausp
 * Export: PNG, GIF, sprite sheet, Scratch costumes, project file.
 * Game-engine export (Phaser, PixiJS, Godot 4, libGDX, Aseprite JSON) and a multi-project atlas packer with trim, padding, edge extrusion and power-of-two sizes; `pixelweave pack` on the command line.
 * MCP server for AI assistants: create, draw, animate, render and export projects, and pack atlases.
-* English and German UI, two themes, desktop app (Electron) with local `.pixelweave` project files and autosave.
+* English and German UI, five themes (Weave, Classic, Cyberpunk, Fantasy, light EGE), desktop app (Electron) with local `.pixelweave` project files and autosave.

@@ -12,6 +12,17 @@ const TABS = [
     csp: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'" },
 ];
 
+// Colour themes shared by the tab bar and every app (values in each app's themes.css), with the page colour
+// that fills a view before its page has painted.
+const THEMES = { weave: '#0f0b24', classic: '#1a1a1a', cyberpunk: '#070b14', fantasy: '#120c1c', ege: '#f4f0ea' };
+
+/** Script run in a tab to apply a theme and hide the app's own theme picker; null for an unknown theme. */
+function themeScript(id) {
+  if (!Object.hasOwn(THEMES, id)) return null;
+  const v = JSON.stringify(id);
+  return `(() => { const d = document.documentElement; d.dataset.embedded = 'studio'; d.dataset.theme = ${v}; try { localStorage.setItem('gas-theme', ${v}); } catch {} })();`;
+}
+
 /** Maps a request path to a file below `root`, or null if it would leave the folder. */
 function resolveInside(root, urlPathname) {
   let rel;
@@ -22,4 +33,4 @@ function resolveInside(root, urlPathname) {
   return file.startsWith(root + path.sep) ? file : null;
 }
 
-module.exports = { TABS, resolveInside };
+module.exports = { TABS, THEMES, themeScript, resolveInside };

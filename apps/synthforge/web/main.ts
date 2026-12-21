@@ -6,7 +6,10 @@ import { NEXUS_MUSIC, NEXUS_SFX, nexusSfxDef } from '../src/game/nexus';
 import { Player, downloadBlob } from './audio';
 import { asStereo, call, type Rendered } from './rpc';
 import { applyStatic, mountLangSelect, onLangChange, setVars, t, tOr } from './i18n';
+import { getTheme, mountThemeSelect } from './theme';
 import type { Key } from './locales';
+
+document.documentElement.dataset.theme = getTheme();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const player = new Player();
@@ -642,6 +645,7 @@ function frame(): void {
 // ---------------------------------------------------------------- boot
 setVars({ count: BANK.length });
 mountLangSelect($<HTMLSelectElement>('lang'));
+mountThemeSelect($<HTMLSelectElement>('theme'));
 buildChips();
 buildNoteSelect();
 buildPiano();

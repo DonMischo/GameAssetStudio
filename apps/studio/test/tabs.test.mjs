@@ -22,3 +22,12 @@ test('resolveInside serves files below the root and refuses everything else', ()
   assert.equal(resolveInside(root, '/%61ssets/a.js'), path.join(root, 'assets', 'a.js'));
   for (const bad of ['/../secret', '/..%2fsecret', '/assets/../../x', '/%2e%2e/x', '/a\0b', '/%E0%A4%A']) assert.equal(resolveInside(root, bad), null, bad);
 });
+
+test('themeScript applies known themes only', () => {
+  const { THEMES, themeScript } = createRequire(import.meta.url)('../src/tabs.cjs');
+  assert.deepEqual(Object.keys(THEMES), ['weave', 'classic', 'cyberpunk', 'fantasy', 'ege']);
+  assert.match(themeScript('ege'), /d\.dataset\.theme = "ege"/);
+  assert.equal(themeScript('nope'), null);
+  assert.equal(themeScript('toString'), null);
+  assert.equal(themeScript('"; alert(1); "'), null);
+});

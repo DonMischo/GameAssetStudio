@@ -5,6 +5,8 @@ export const en = {
   'doc.title': 'SynthForge - sounds from nothing',
   'doc.desc': 'Synthesize instruments, game effects and complete tracks from pure math. No samples.',
   'lang.title': 'Language',
+  'theme.title': 'Theme',
+  'theme.ege': 'EGE (light)',
 
   'rail.aria': 'Sections',
   'nav.instruments': 'Instruments',

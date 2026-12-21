@@ -4,6 +4,8 @@ export const de: Dict = {
   'doc.title': 'SynthForge – Klänge aus dem Nichts',
   'doc.desc': 'Instrumente, Spieleffekte und ganze Stücke aus reiner Mathematik erzeugen. Ohne Samples.',
   'lang.title': 'Sprache',
+  'theme.title': 'Design',
+  'theme.ege': 'EGE (hell)',
 
   'rail.aria': 'Bereiche',
   'nav.instruments': 'Instrumente',

@@ -11,6 +11,9 @@ PixelWeave, PaletteKit, WonderVFX and SynthForge in one window.
 
 Ctrl+Tab / Ctrl+Shift+Tab move between tabs. Tabs are created on first visit and stay alive, so switching never loses work.
 
+The theme picker in the tab bar (Weave, Classic, Cyberpunk, Fantasy, EGE light) restyles the bar and every tab at once; the apps'
+own theme pickers are hidden here. All apps share one `themes.css` (copies checked by `npm run test:themes` at the repo root).
+
 ## How it is built
 
 * `src/main.cjs`: one `BrowserWindow` (the tab bar page) with one `WebContentsView` per app. Each view has its own custom

@@ -1,7 +1,6 @@
-# Shows a "Sponsor" button on the repository. Uncomment a line and fill in your account once it exists;
-# GitHub rejects entries for accounts that are not enrolled yet, so nothing is active by default.
+# Shows a "Sponsor" button on the repository. Uncomment another line to add more platforms.
 # github: [DonMischo]
-# ko_fi: your-name
+ko_fi: DonMischo
 # liberapay: your-name
 # patreon: your-name
 # buy_me_a_coffee: your-name

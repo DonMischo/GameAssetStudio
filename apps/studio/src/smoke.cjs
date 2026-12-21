@@ -100,6 +100,19 @@ async function run(ctx) {
     report.tabBar = bar;
     if (bar.length !== TABS.length || bar.filter((x) => x.endsWith(':true')).length !== 1) fail('tab bar ' + JSON.stringify(bar));
     await shot(ctx.win().webContents, 'window');
+    // the tab bar's theme picker restyles every tab (EGE, the light one, shows missed colours best); then the old choice comes back
+    const pick = (id) => ctx.win().webContents.executeJavaScript(`(() => { const p = document.getElementById('theme'); const old = p.value; p.value = ${JSON.stringify(id)}; p.dispatchEvent(new Event('change')); return old; })()`);
+    const before = await pick('ege');
+    await new Promise((r) => setTimeout(r, 400));
+    report.theme = {};
+    for (const t of TABS) {
+      const wc = ensureView(t.id).webContents;
+      const s = await wc.executeJavaScript(`(() => { const d = document.documentElement, p = document.querySelector('.theme-pick'); return { theme: d.dataset.theme, embedded: d.dataset.embedded, bg: getComputedStyle(document.body).backgroundColor, pickerHidden: !p || getComputedStyle(p).display === 'none' }; })()`);
+      report.theme[t.id] = s;
+      if (s.theme !== 'ege' || s.embedded !== 'studio' || !s.pickerHidden) fail(`${t.id} theme not applied: ${JSON.stringify(s)}`);
+      select(t.id); await new Promise((r) => setTimeout(r, 150)); await shot(wc, t.id + '-ege');
+    }
+    await pick(before);
   } catch (e) { fail(String((e && e.stack) || e)); }
   clearTimeout(timeout);
   console.log(problems.length ? 'SMOKE FAILED' : 'SMOKE OK', JSON.stringify(report));

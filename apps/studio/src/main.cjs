@@ -6,7 +6,7 @@ const { app, BrowserWindow, WebContentsView, ipcMain, protocol, session, shell, 
 const path = require('node:path');
 const fsp = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
-const { TABS, resolveInside } = require('./tabs.cjs');
+const { TABS, THEMES, themeScript, resolveInside } = require('./tabs.cjs');
 const { BridgeServer } = require('../../wondervfx/electron/bridge-server.cjs');
 
 const SMOKE = process.env.STUDIO_SMOKE === '1';
@@ -18,6 +18,7 @@ protocol.registerSchemesAsPrivileged(TABS.map((t) => ({ scheme: t.scheme, privil
 
 let win = null;
 let current = null;
+let theme = 'weave';                // set by the tab bar, applied to every view
 const views = new Map();            // tab id -> WebContentsView, created on first visit and kept alive
 const consoleErrors = new Map();    // tab id -> [message]
 const prepared = new Set();
@@ -58,8 +59,9 @@ function ensureView(id) {
       autoplayPolicy: t.autoplay ? 'no-user-gesture-required' : 'document-user-activation-required',
     },
   });
-  view.setBackgroundColor('#0f0b24');
+  view.setBackgroundColor(THEMES[theme]);
   const wc = view.webContents;
+  wc.on('dom-ready', () => { void wc.executeJavaScript(themeScript(theme)).catch(() => {}); });
   consoleErrors.set(id, []);
   wc.on('console-message', (event) => { const e = event.level !== undefined ? event : { level: 0, message: '' }; if (e.level === 'error' || e.level === 3) consoleErrors.get(id).push(String(event.message)); });
   wc.on('did-fail-load', (_e, code, desc) => consoleErrors.get(id).push(`load failed ${code} ${desc}`));
@@ -118,6 +120,15 @@ const fromView = (e, id) => views.get(id)?.webContents === e.sender;
 const only = (id, fn) => async (e, ...a) => { if (!fromView(e, id)) throw new Error('not allowed'); return fn(...a); };
 
 ipcMain.handle('studio:tabs', (e) => { if (e.sender !== win?.webContents) throw new Error('not allowed'); return { tabs: TABS.map(({ id, title, hint }) => ({ id, title, hint })), current, version: app.getVersion() }; });
+ipcMain.handle('studio:theme', (e, id) => {
+  if (e.sender !== win?.webContents) throw new Error('not allowed');
+  const script = themeScript(String(id));
+  if (!script) return false;
+  theme = String(id);
+  win.setBackgroundColor(THEMES[theme]);
+  for (const v of views.values()) { v.setBackgroundColor(THEMES[theme]); if (!v.webContents.isLoading()) void v.webContents.executeJavaScript(script).catch(() => {}); }
+  return true;
+});
 ipcMain.handle('studio:select', (e, id) => { if (e.sender !== win?.webContents) throw new Error('not allowed'); return select(String(id)); });
 
 // PixelWeave: projects are plain .pixelweave files in the same folder the standalone app and its MCP server use

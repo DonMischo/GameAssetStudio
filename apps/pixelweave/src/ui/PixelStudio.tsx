@@ -14,6 +14,7 @@ import { FormatWahl } from "./FormatWahl";
 import { useDialog } from "./Dialog";
 import { AtlasFenster } from "./EngineExport";
 import { tr, LANGS, getLang, setLang, isLang } from "@/i18n";
+import { THEMES, getTheme, setTheme, isTheme } from "@/shared/thema";
 
 type Offen = { id: number; name: string; daten: PixelDaten; fremd: boolean };
 
@@ -42,6 +43,7 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
   // example previews need a canvas: build them in the browser only
   const [beispielBilder, setBeispielBilder] = useState<Record<string, string>>({});
   const [reiter, setReiter] = useState<"beispiele" | "kreaturen">("beispiele");
+  const [thema, setThema] = useState(getTheme);
   useEffect(() => { setBeispielBilder(Object.fromEntries(BEISPIELE.map(b => [b.id, vorschauPng(b.bauen())]))); }, []);
 
   const laden = useCallback(() => {
@@ -86,6 +88,11 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
         <label className="text-xs text-muted flex items-center gap-2">{tr("Sprache")}
           <select className="input w-auto py-1" value={getLang()} onChange={e => { if (isLang(e.target.value)) setLang(e.target.value); }}>
             {LANGS.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        </label>
+        <label className="theme-pick text-xs text-muted flex items-center gap-2">{tr("Design")}
+          <select className="input w-auto py-1" value={thema} onChange={e => { if (isTheme(e.target.value)) { setTheme(e.target.value); setThema(e.target.value); } }}>
+            {THEMES.map(t => <option key={t.id} value={t.id}>{t.id === "ege" ? tr("EGE (hell)") : t.name}</option>)}
           </select>
         </label>
       </header>

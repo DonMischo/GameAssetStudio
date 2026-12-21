@@ -1,4 +1,18 @@
+// Colour theme: the tab bar's choice applies to the bar and, through the main process, to every tab.
+const THEMES = [['weave', 'Weave'], ['classic', 'Classic'], ['cyberpunk', 'Cyberpunk'], ['fantasy', 'Fantasy'], ['ege', 'EGE (light)']];
+const savedTheme = () => { try { const s = localStorage.getItem('gas-theme'); if (THEMES.some(([id]) => id === s)) return s; } catch {} return 'weave'; };
+function useTheme(id) {
+  document.documentElement.dataset.theme = id;
+  try { localStorage.setItem('gas-theme', id); } catch {}
+  void window.studio.setTheme(id);
+}
+useTheme(savedTheme());
+
 (async () => {
+  const pick = document.getElementById('theme');
+  for (const [id, name] of THEMES) pick.add(new Option(name, id));
+  pick.value = savedTheme();
+  pick.addEventListener('change', () => useTheme(pick.value));
   const { tabs, current, version } = await window.studio.tabs();
   const nav = document.getElementById('tabs');
   const btns = new Map();
