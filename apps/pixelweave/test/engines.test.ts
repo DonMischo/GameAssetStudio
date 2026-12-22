@@ -31,14 +31,21 @@ describe("engine export", () => {
     expect(d.anims[2].frames).toEqual([3, 4]);
   });
 
-  it("aseprite/phaser JSON has frames, tags, durations and slices", () => {
-    const j = JSON.parse(renderFormat(buildAtlas([{ name: "hero", p: hero() }]), "phaser", "hero")[0].data as string);
+  it("aseprite JSON has frames, tags, durations and slices", () => {
+    const j = JSON.parse(renderFormat(buildAtlas([{ name: "hero", p: hero() }]), "aseprite", "hero")[0].data as string);
     expect(j.frames).toHaveLength(3);
     expect(j.frames[1]).toMatchObject({ filename: "hero_1", duration: 150, sourceSize: { w: 16, h: 16 }, trimmed: true });
     expect(j.meta).toMatchObject({ image: "hero.png", format: "RGBA8888", scale: "1" });
     expect(j.meta.frameTags).toEqual([{ name: "walk", from: 0, to: 1, direction: "forward" }, { name: "idle", from: 2, to: 2, direction: "forward" }]);
     const names = j.meta.slices.map((s: { name: string }) => s.name).sort();
     expect(names).toEqual(["hero_anchor", "hero_hitbox", "hero_hurtbox"]);
+  });
+  it("phaser JSON names every frame by its index: createFromAseprite looks up tag frames as \"0\", \"1\", ...", () => {
+    const j = JSON.parse(renderFormat(buildAtlas([{ name: "a", p: hero() }, { name: "b", p: hero() }]), "phaser", "atlas")[0].data as string);
+    const names = new Set(j.frames.map((f: { filename: string }) => f.filename));
+    expect(j.meta.frameTags).toHaveLength(4);
+    for (const t of j.meta.frameTags) for (let i = t.from; i <= t.to; i++) expect(names.has(String(i)), `${t.name} frame ${i}`).toBe(true);
+    expect(j.frames[4]).toMatchObject({ filename: "4", duration: 150, trimmed: true });
   });
   it("pixi JSON maps animations to frame names and normalizes anchors", () => {
     const j = JSON.parse(renderFormat(buildAtlas([{ name: "hero", p: hero() }]), "pixi", "hero")[0].data as string);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* Fixed: the Phaser export did not animate, because Phaser looks frames up by number. They are now called `0`, `1`, ... in that format; the Aseprite format keeps `<project>_<n>`.
+* Fixed: changes made in the last second before going back to the library or closing the window were lost.
+* The library imports project files: the exported `.ttpixel.json` and `.pixelweave` files.
+
 ## 0.1.0
 
 First public version. Standalone successor of the Pixel-Studio module from Hauspokal.

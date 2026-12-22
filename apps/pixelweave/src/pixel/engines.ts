@@ -66,7 +66,8 @@ function richJson(d: AtlasDoc, image: string) {
   };
 }
 
-function asepriteJson(d: AtlasDoc, image: string) {
+/** `byIndex`: frames are called "0", "1", ... instead of "hero_0": Phaser's createFromAseprite finds a tag's frames by that number. */
+function asepriteJson(d: AtlasDoc, image: string, byIndex = false) {
   const sliceKeys = new Map<string, { frame: number; bounds: { x: number; y: number; w: number; h: number } }[]>();
   d.meta.forEach((m, i) => {
     for (const b of m.boxes ?? []) { const k = `${m.project}_${b.kind === "hit" ? "hitbox" : "hurtbox"}`; (sliceKeys.get(k) ?? sliceKeys.set(k, []).get(k)!).push({ frame: i, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } }); }
@@ -74,7 +75,7 @@ function asepriteJson(d: AtlasDoc, image: string) {
   });
   return {
     frames: d.atlas.frames.map((f, i) => ({
-      filename: f.name, frame: r(f), rotated: false, trimmed: f.trimmed,
+      filename: byIndex ? String(i) : f.name, frame: r(f), rotated: false, trimmed: f.trimmed,
       spriteSourceSize: { x: f.offsetX, y: f.offsetY, w: f.w, h: f.h }, sourceSize: { w: f.sourceW, h: f.sourceH }, duration: d.meta[i].duration,
     })),
     meta: {
@@ -128,7 +129,7 @@ function libgdxAtlas(d: AtlasDoc, image: string): string {
 export function renderFormat(d: AtlasDoc, format: EngineFormat, base: string): ExportFile[] {
   const image = `${base}.png`, js = (o: unknown) => JSON.stringify(o, null, 1) + "\n";
   switch (format) {
-    case "aseprite": case "phaser": return [{ name: `${base}.json`, data: js(asepriteJson(d, image)) }];
+    case "aseprite": case "phaser": return [{ name: `${base}.json`, data: js(asepriteJson(d, image, format === "phaser")) }];
     case "pixi": return [{ name: `${base}.json`, data: js(pixiJson(d, image)) }];
     case "godot": return [{ name: `${base}.tres`, data: godotTres(d, image) }, { name: `${base}.meta.json`, data: js(richJson(d, image)) }];
     case "libgdx": return [{ name: `${base}.atlas`, data: libgdxAtlas(d, image) }, { name: `${base}.meta.json`, data: js(richJson(d, image)) }];

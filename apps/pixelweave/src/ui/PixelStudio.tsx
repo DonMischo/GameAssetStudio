@@ -1,7 +1,7 @@
 "use client";
 /** PixelWeave: library (own projects, examples, creatures, new, import) and editor. Projects are local files. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { store, type ProjektKurz } from "@/shared/store";
+import { projektDateiLesen, store, type ProjektKurz } from "@/shared/store";
 import { ausDaten, MAX_SEITE, neuesProjekt, PALETTEN, zuDaten, type PixelDaten } from "@/pixel/dokument";
 import { gifLesen, gifZuProjekt } from "@/pixel/gifLesen";
 import { BEISPIELE } from "@/pixel/beispiele";
@@ -74,6 +74,11 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
         const g = gifLesen(new Uint8Array(await f.arrayBuffer()));
         if (g.bilder.length > 1) return await anlegen(zuDaten(gifZuProjekt(g)), name);
       }
+      if (/\.(json|pixelweave)$/i.test(f.name)) {
+        const projekt = projektDateiLesen(await f.text());
+        if (!projekt) throw new Error(tr("Das ist keine PixelWeave-Projektdatei."));
+        return await anlegen(projekt.daten, projekt.name ?? name.replace(/\.ttpixel$/, ""));
+      }
       // sonst: Dialog mit Raster, Größe, Hintergrund und Farben
       setImportDatei(f);
     } catch (e) { setFehler(meldung(e)); }
@@ -111,9 +116,9 @@ function Bibliothek({ action, oeffne }: { action?: ReactNode; oeffne: (o: Offen)
         </div>
         <FormatWahl w={neu.breite} h={neu.hoehe} max={MAX_SEITE} setze={(breite, hoehe) => setNeu({ ...neu, breite, hoehe })} />
         <div className="flex flex-wrap gap-3 items-center text-sm border-t border-line pt-3">
-          <button className="btn-secondary" onClick={() => datei.current?.click()}>{tr("🖼️ Bild importieren …")}</button>
+          <button className="btn-secondary" onClick={() => datei.current?.click()}>{tr("🖼️ Bild oder Projektdatei importieren …")}</button>
           <span className="text-muted">{tr("Das Bild wird in Originalgröße gelesen. Im Dialog stellst du Raster (große quadratische Bilder: 4×4-Sprite-Sheet mit Tags je Zeile), Bildgröße, Hintergrund und Farbanzahl ein. Animierte GIFs werden direkt mit allen Bildern übernommen.")}</span>
-          <input ref={datei} type="file" accept="image/png,image/gif,image/jpeg,image/webp" hidden onChange={e => { const f = e.target.files?.[0]; if (f) importieren(f); e.target.value = ""; }} />
+          <input ref={datei} type="file" accept="image/png,image/gif,image/jpeg,image/webp,.json,.pixelweave" hidden onChange={e => { const f = e.target.files?.[0]; if (f) importieren(f); e.target.value = ""; }} />
         </div>
       </section>
 

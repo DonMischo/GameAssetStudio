@@ -274,6 +274,7 @@ var en_default = {
   "Das chinesische Gl\xFCckstier zeigt sich nur in friedlichen Zeiten.": "The Chinese lucky beast appears only in peaceful times.",
   "Das gefl\xFCgelte Pferd Pegasus ist auch ein Sternbild am Herbsthimmel.": "The winged horse Pegasus is also a constellation in the autumn sky.",
   "Das importierte Bild ({0}\xD7{1}) ist gr\xF6\xDFer als die Leinwand und wurde oben links abgeschnitten.": "The imported image ({0}\xD7{1}) is larger than the canvas and was cropped at the top left.",
+  "Das ist keine PixelWeave-Projektdatei.": "That is not a PixelWeave project file.",
   "Das schottische Wasserpferd lockt Reiter ins Wasser.": "The Scottish water horse lures riders into the water.",
   Datei: "File",
   Dauer: "Duration",
@@ -1636,6 +1637,7 @@ var en_default = {
   "\u{1F58C}\uFE0F Pixel zuordnen": "\u{1F58C}\uFE0F Assign pixels",
   "\u{1F5BC}\uFE0F Bild importieren": "\u{1F5BC}\uFE0F Import image",
   "\u{1F5BC}\uFE0F Bild importieren \u2026": "\u{1F5BC}\uFE0F Import image \u2026",
+  "\u{1F5BC}\uFE0F Bild oder Projektdatei importieren \u2026": "\u{1F5BC}\uFE0F Import image or project file \u2026",
   "\u{1F5BC}\uFE0F PNG": "\u{1F5BC}\uFE0F PNG",
   "\u{1F5BC}\uFE0F PNG laden": "\u{1F5BC}\uFE0F Load PNG",
   "\u{1F5BC}\uFE0F als neues Projekt": "\u{1F5BC}\uFE0F as new project",
@@ -3145,7 +3147,7 @@ function richJson(d, image) {
     note: "x/y/w/h are pixels in the atlas; offsetX/offsetY locate them inside the sourceW\xD7sourceH frame; anchor and boxes are in source-frame pixels."
   };
 }
-function asepriteJson(d, image) {
+function asepriteJson(d, image, byIndex = false) {
   const sliceKeys = /* @__PURE__ */ new Map();
   d.meta.forEach((m, i2) => {
     for (const b of m.boxes ?? []) {
@@ -3159,7 +3161,7 @@ function asepriteJson(d, image) {
   });
   return {
     frames: d.atlas.frames.map((f, i2) => ({
-      filename: f.name,
+      filename: byIndex ? String(i2) : f.name,
       frame: r(f),
       rotated: false,
       trimmed: f.trimmed,
@@ -3237,7 +3239,7 @@ function renderFormat(d, format, base) {
   switch (format) {
     case "aseprite":
     case "phaser":
-      return [{ name: `${base}.json`, data: js(asepriteJson(d, image)) }];
+      return [{ name: `${base}.json`, data: js(asepriteJson(d, image, format === "phaser")) }];
     case "pixi":
       return [{ name: `${base}.json`, data: js(pixiJson(d, image)) }];
     case "godot":

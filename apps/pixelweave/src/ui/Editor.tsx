@@ -257,20 +257,37 @@ export default function Editor({ id, name: name0, daten, nurLesen, zurueck, kopi
     neu();
   }, [neu, aufnehmen]);
 
-  // ---- Speichern (verzögert, nach jeder Änderung)
-  useEffect(() => {
-    if (nurLesen || status !== "ungespeichert" || korr) return;
-    const t = setTimeout(async () => {
+  // ---- Speichern (verzögert nach jeder Änderung; sofort beim Verlassen und wenn das Fenster schließt)
+  const speicherKette = useRef<Promise<boolean>>(Promise.resolve(true));
+  const jetztSpeichern = useRef(() => speicherKette.current);
+  /** Speichert Ausstehendes (nacheinander, nie zwei zugleich); false = hat nicht geklappt. */
+  jetztSpeichern.current = () => {
+    if (nurLesen || (status !== "ungespeichert" && status !== "fehler")) return speicherKette.current;
+    return speicherKette.current = speicherKette.current.then(async () => {
       setStatus("speichert");
       try {
-        await store.speichern(id, { name: name.trim() || tr("Ohne Namen"), daten: zuDaten(pRef.current), vorschau: vorschauPng(pRef.current) });
+        // solange »Farben anpassen« offen ist, trägt das Projekt die Vorschau-Palette: gespeichert wird die echte
+        const q = korr ? { ...pRef.current, palette: [...korr.alt] } : pRef.current, n = name.trim() || tr("Ohne Namen");
+        await store.speichern(id, { name: n, daten: zuDaten(q), vorschau: vorschauPng(q) });
         setStatus(s => s === "speichert" ? "gespeichert" : s);
         setFehler("");
-        gespeichert?.(name.trim() || tr("Ohne Namen"), pRef.current.breite, pRef.current.hoehe, pRef.current.bilder.length);
-      } catch (e) { setStatus("fehler"); setFehler(meldung(e)); }
-    }, 1200);
+        gespeichert?.(n, q.breite, q.hoehe, q.bilder.length);
+        return true;
+      } catch (e) { setStatus("fehler"); setFehler(meldung(e)); return false; }
+    });
+  };
+  useEffect(() => {
+    if (nurLesen || status !== "ungespeichert" || korr) return;
+    const t = setTimeout(() => void jetztSpeichern.current(), 1200);
     return () => clearTimeout(t);
   }, [ver, name, status, id, nurLesen, korr]);
+  // das Hauptprogramm ruft dies, bevor es das Fenster schließt
+  useEffect(() => {
+    window.__pixelweaveFlush = () => jetztSpeichern.current();
+    return () => { const rest = jetztSpeichern.current(); window.__pixelweaveFlush = () => rest; };
+  }, []);
+  /** Zur Bibliothek, sobald alles gespeichert ist. Klappt das nicht, bleibt der Editor beim ersten Mal offen und zeigt den Fehler. */
+  const verlassen = async () => { if (await jetztSpeichern.current() || status === "fehler") zurueck(); };
 
   // ---- Ansicht einpassen
   const einpassen = useCallback(() => {
@@ -1310,7 +1327,7 @@ export default function Editor({ id, name: name0, daten, nurLesen, zurueck, kopi
   const wzInfo = WERKZEUGE.find(w => w.id === wz)!;
   const menues: Menue[] = [
     { titel: tr("Datei"), eintraege: [
-      { text: tr("← Zur Bibliothek"), tun: zurueck },
+      { text: tr("← Zur Bibliothek"), tun: verlassen },
       nurLesen
         ? { text: tr("Als Kopie bearbeiten"), tun: () => { kopieren(tr("{0} (Kopie)", name), zuDaten(p)).catch(e => setFehler(meldung(e))); } }
         : { text: tr("Kopie anlegen"), tun: () => { kopieren(tr("{0} (Kopie)", name), zuDaten(p)).catch(e => setFehler(meldung(e))); }, titel: tr("dieses Projekt als neues Projekt in der Bibliothek") },
@@ -1388,7 +1405,7 @@ export default function Editor({ id, name: name0, daten, nurLesen, zurueck, kopi
     <div className="fixed inset-0 z-[65] flex flex-col bg-page text-fg select-none">
       {/* Menüleiste */}
       <header className="flex items-center gap-1 px-1.5 h-10 border-b border-line bg-surface shrink-0 min-w-0">
-        <button className="px-2 py-1 rounded hover:bg-surface-hover" title={tr("zur Bibliothek")} onClick={zurueck}>←</button>
+        <button className="px-2 py-1 rounded hover:bg-surface-hover" title={tr("zur Bibliothek")} onClick={verlassen}>←</button>
         <span className="text-lg px-1" aria-hidden>👾</span>
         <Menueleiste menues={menues} />
         <input className="input font-bold min-w-0 w-28 sm:w-48 py-0.5 ml-2" value={name} maxLength={80} disabled={nurLesen} aria-label={tr("Name des Projekts")}
