@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* The studio lets PixelWeave save the last strokes before the window closes.
+* PaletteKit tab: a renamed strip keeps colouring the material it came from (before, Apply failed with "no strip for material"), and the preview shows the bottom colour at the bottom.
+* `npm run electron`, `smoke` and `pack` rebuild an app whose sources are newer than its last build.
+
 ## 0.1.0
 
 * GameAssetStudio desktop app (`apps/studio`): PixelWeave, PaletteKit, WonderVFX and SynthForge in one window, one tab each, with a shared theme picker and per-app icons.

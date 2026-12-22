@@ -24,5 +24,6 @@ button.primary { border-color: var(--accent); background: color-mix(in srgb, var
 .strip .axis { width: 52px; }
 .del { padding: 4px 10px; color: var(--red-text); }
 .checker { display: inline-block; padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: repeating-conic-gradient(#2a2160 0 25%, #1c1547 0 50%) 0 0 / 16px 16px; }
-#preview { display: block; image-rendering: pixelated; height: 128px; min-width: 96px; max-width: 100%; }
+/* the texture starts with the bottom colour (glTF counts from the top): shown flipped, so bottom is bottom */
+#preview { display: block; image-rendering: pixelated; height: 128px; min-width: 96px; max-width: 100%; transform: scaleY(-1); }
 @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
