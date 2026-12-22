@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* Fixed: Stop now also ends notes, effects and tones, not only songs.
+* The keyboard piano goes by the place of the keys, so it is right on German, French and other layouts; the hint shows the letters of your keyboard.
+* Fixed: the progress bar stayed after a song error, and the instrument list was half empty after resizing the window on another page.
+
 ## 0.3.0 (2026-12-21)
 
 * Every render tool now returns lint findings (clipping, DC offset, silent gaps, level jumps, phase problems, cut-off ends, loop seams).

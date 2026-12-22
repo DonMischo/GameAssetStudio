@@ -5,6 +5,7 @@ import {
 import { NEXUS_MUSIC, NEXUS_SFX, nexusSfxDef } from '../src/game/nexus';
 import { Player, downloadBlob } from './audio';
 import { exportAudio, exportLabel, mountExport } from './export';
+import { keyLabel, OCTAVE_KEYS, PIANO_KEYS } from './keys';
 import { asStereo, call, type Rendered } from './rpc';
 import { applyStatic, mountLangSelect, onLangChange, setVars, t, tOr } from './i18n';
 import { getTheme, mountThemeSelect } from './theme';
@@ -103,11 +104,12 @@ function showView(name: string): void {
   document.querySelectorAll<HTMLButtonElement>('.nav').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   updateViewText();
   history.replaceState(null, '', `#${name}`);
+  if (name === 'instruments') renderRows();                    // a hidden list has no height to fill
   requestAnimationFrame(() => { drawRoll(); drawWave(); });
 }
 document.querySelectorAll<HTMLButtonElement>('.nav').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view!)));
 $<HTMLInputElement>('volume').addEventListener('input', (e) => player.setVolume(Number((e.target as HTMLInputElement).value)));
-$('panic').addEventListener('click', () => { player.stopTransport(); stopRender(); });
+$('panic').addEventListener('click', () => { player.stopAll(); stopRender(); });
 
 // ================================================================ INSTRUMENTS
 const ROW_H = 34;
@@ -244,17 +246,21 @@ $('piano').addEventListener('pointerdown', (e) => {
   flash(midi);
   void guard(() => playNote(midiToName(midi)))();
 });
-const KEYMAP: Record<string, number> = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12 };
+let keyLayout: Map<string, string> | null = null;
+/** The texts name the keys of an English keyboard: show this keyboard's letters instead. Needs freshly set texts. */
+function labelKeys(): void {
+  if (keyLayout) document.querySelectorAll('[data-i18n-html="hint.keys.html"] kbd').forEach((k) => (k.textContent = keyLabel(k.textContent!, keyLayout)));
+}
 window.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-  const k = e.key.toLowerCase();
-  if (currentView === 'instruments' && k in KEYMAP) {
-    const midi = (baseOct + 1) * 12 + KEYMAP[k];
+  const note = PIANO_KEYS.indexOf(e.code);
+  if (currentView === 'instruments' && note >= 0) {
+    const midi = (baseOct + 1) * 12 + note;
     flash(midi);
     void guard(() => playNote(midiToName(midi)))();
-  } else if (currentView === 'instruments' && (k === 'z' || k === 'x')) {
-    baseOct = Math.max(1, Math.min(6, baseOct + (k === 'x' ? 1 : -1)));
+  } else if (currentView === 'instruments' && OCTAVE_KEYS.includes(e.code)) {
+    baseOct = Math.max(1, Math.min(6, baseOct + (e.code === OCTAVE_KEYS[1] ? 1 : -1)));
     buildPiano();
   } else if (e.code === 'Space' && currentView === 'composer') {
     e.preventDefault();
@@ -522,9 +528,13 @@ function rerender(): void {
     const pos = player.position() ?? cursor;
     const my = ++renderToken;
     setProgress(0, t('prog.mixing'));
-    const r = await call<Rendered>('song', { song, sr: SR }, (f, label) => my === renderToken && setProgress(f, label));
-    if (my !== renderToken) return;
-    setProgress(null);
+    let r: Rendered;
+    try {
+      r = await call<Rendered>('song', { song, sr: SR }, (f, label) => my === renderToken && setProgress(f, label));
+      if (my !== renderToken) return;
+    } finally {
+      if (my === renderToken) setProgress(null);
+    }
     audio = asStereo(r);
     $<HTMLTextAreaElement>('songJson').value = JSON.stringify(song, null, 1);
     setScope(audio);
@@ -602,16 +612,27 @@ $('songApply').addEventListener('click', guard(async () => {
   player.stopTransport(false);
   const my = ++renderToken;
   setProgress(0, 'mixing');
-  const r = await call<Rendered>('song', { song: s, sr: SR }, (f, label) => my === renderToken && setProgress(f, label));
-  setProgress(null);
+  let r: Rendered;
+  try {
+    r = await call<Rendered>('song', { song: s, sr: SR }, (f, label) => my === renderToken && setProgress(f, label));
+    if (my !== renderToken) return;
+  } finally {
+    if (my === renderToken) setProgress(null);
+  }
   adopt(s, asStereo(r));
   toast(t('toast.rendered'));
 }));
 $('songBalance').addEventListener('click', guard(async () => {
   const s = JSON.parse($<HTMLTextAreaElement>('songJson').value) as Song;
+  const my = ++renderToken;
   setProgress(0.3, t('prog.measuring'));
-  const r = await call<{ song: Song }>('balance', { song: s });
-  setProgress(null);
+  let r: { song: Song };
+  try {
+    r = await call<{ song: Song }>('balance', { song: s });
+    if (my !== renderToken) return;
+  } finally {
+    if (my === renderToken) setProgress(null);
+  }
   $<HTMLTextAreaElement>('songJson').value = JSON.stringify(r.song, null, 1);
   $('songApply').click();
 }));
@@ -666,7 +687,10 @@ drawScope();
 const start = location.hash.slice(1);
 showView(VIEWS.includes(start) ? start : 'instruments');
 selectPatch(BANK.find((p) => p.id === 'lead.super.open.wide.vib')!, false);
+void (navigator as { keyboard?: { getLayoutMap(): Promise<Map<string, string>> } }).keyboard?.getLayoutMap()
+  .then((m) => { keyLayout = m; labelKeys(); }, () => {});
 onLangChange(() => {
+  labelKeys();
   updateViewText();
   updateListCount();
   updatePatchMeta();

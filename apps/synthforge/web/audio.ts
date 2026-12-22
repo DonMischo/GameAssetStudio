@@ -10,6 +10,7 @@ export class Player {
   private transportDur = 0;
   private transportOffset = 0;
   private transportLoop = false;
+  private shots = new Set<AudioBufferSourceNode>();
   volume = 0.8;
   onTransportEnd: (() => void) | null = null;
 
@@ -41,13 +42,15 @@ export class Player {
     if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
   }
 
-  /** fire and forget, overlaps with anything already playing */
+  /** overlaps with anything already playing; stopAll() ends it early */
   shot(st: Stereo): void {
     const ctx = this.ensure();
     const src = ctx.createBufferSource();
     src.buffer = this.buffer(st);
     src.connect(this.master);
+    src.onended = () => this.shots.delete(src);
     src.start();
+    this.shots.add(src);
   }
 
   playTransport(st: Stereo, offset = 0, loop = false): void {
@@ -80,6 +83,13 @@ export class Player {
       try { s.stop(); } catch { /* already stopped */ }
     }
     if (notify) this.onTransportEnd?.();
+  }
+
+  /** silence: the transport and every shot */
+  stopAll(): void {
+    for (const s of this.shots) s.stop();
+    this.shots.clear();
+    this.stopTransport();
   }
 
   /** seconds into the transport buffer, or null when stopped */
