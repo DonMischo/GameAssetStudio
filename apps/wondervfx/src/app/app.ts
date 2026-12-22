@@ -52,6 +52,7 @@ export class App {
   private scrub!: HTMLInputElement;
   private timeLbl!: HTMLElement;
   private aiPill!: HTMLElement;
+  private headerEl!: HTMLElement;
   private saveTimer = 0;
   private recording = false;
   /** how many times the loop has restarted, plus a random start so every session differs */
@@ -128,7 +129,7 @@ export class App {
     this.redoBtn = h('button.icon-btn', { title: tr('Redo (Ctrl+Y)'), onclick: () => this.store.redo() }, '↷');
     this.aiPill = h('div.aipill.hidden', { title: tr('An AI helper is connected. Everything it does can be undone.') }, tr('🤖 Helper connected'));
 
-    const header = h('header.top', null,
+    this.headerEl = h('header.top', null,
       h('div.logo', null, h('span.logo-spark', null, '✦'), h('b', null, 'Wonder'), h('i', null, 'VFX')),
       this.nameEl,
       seg([['2d', '▭', 'Flat'], ['iso', '◆', 'Iso'], ['3d', '🧊', '3D']], (id) => this.setView(id as ViewMode), this.viewBtns),
@@ -160,7 +161,15 @@ export class App {
       this.playBtn, this.scrub, this.timeLbl, speedSel);
     const hint = h('div.hint', null, tr('Drag = move camera · Wheel = zoom · Double-click = reset'));
     const center = h('main.center', null, h('div.stage-wrap', null, this.stageHost, hint), transport);
-    this.root.append(h('div.app', null, header, this.leftEl, center, this.rightEl));
+    this.root.append(h('div.app', null, this.headerEl, this.leftEl, center, this.rightEl));
+    new ResizeObserver(() => this.fitHeader()).observe(this.headerEl);
+  }
+
+  /** Drops the button labels, then more, until the header fits. Measured, because its width depends on the language. */
+  private fitHeader() {
+    const el = this.headerEl, steps = ['compact', 'tight', 'tiny'];
+    el.classList.remove(...steps);
+    for (const s of steps) if (el.scrollWidth > el.clientWidth) el.classList.add(s);
   }
 
   private span(): number { return this.store.doc.stage.loop > 0 ? this.store.doc.stage.loop : 10; }
@@ -168,6 +177,7 @@ export class App {
   private updateTime() {
     this.timeLbl.textContent = `${this.t.toFixed(1)}s / ${this.span().toFixed(0)}s`;
     this.scrub.value = String(Math.round((this.t / this.span()) * 1000));
+    this.scrub.style.setProperty('--p', `${Math.min(100, (this.t / this.span()) * 100)}%`);
   }
 
   private updateChrome() {
@@ -211,7 +221,7 @@ export class App {
     return sel;
   }
 
-  setAiConnected(on: boolean) { this.aiPill.classList.toggle('hidden', !on); }
+  setAiConnected(on: boolean) { this.aiPill.classList.toggle('hidden', !on); this.fitHeader(); }
 
   // ------------------------------------------------------------------ actions
   setView(v: ViewMode) {

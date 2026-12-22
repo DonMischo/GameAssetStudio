@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Sprite sheets of effects with a bloom lens no longer show a square around the glow: the faint light bloom spreads over the whole frame is taken away, and the frame fades out before its edge
+- The header always fits the window, in every language: button labels go first, then spacing and the name
+- The time slider is filled up to the current time
+
 ## 0.2.0 (2026-12-21)
 
 - Bake an effect to a sprite sheet (Save dialog, and the MCP tool `wondervfx_bake`): evenly spaced frames on a transparent background, with a JSON description
