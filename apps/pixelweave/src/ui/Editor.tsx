@@ -35,7 +35,7 @@ import { korrigierePalette, NEUTRAL as KORR_NEUTRAL, type Korrektur } from "@/pi
 import { KartenFenster } from "./KartenFenster";
 import { AUTO_BILDER, randKacheln } from "@/pixel/karte";
 import { pruefen, type Befund } from "@/pixel/pruefen";
-import { BOX_ARTEN, bildZusatz, boxBei, boxUm, kappen, type BoxArt } from "@/pixel/boxen";
+import { BOX_ARTEN, bildZusatz, boxBei, boxUm, kappen, MAX_PUNKTE, MAX_PUNKTNAME, punktNamen, punktSetzen, type BoxArt } from "@/pixel/boxen";
 import { abtoenTabelle, farbUmriss, randAbdunkeln } from "@/pixel/abtoenen";
 import { form2d, FORM_EINST, FORMEN_2D, koerper3d, KOERPER as KOERPER_3D, type Form2D, type Koerper as Koerper3D } from "@/pixel/formen";
 import { unterschied, zeitrafferBilder, zeitrafferProjekt, type Schritt } from "@/pixel/zeitraffer";
@@ -117,7 +117,7 @@ export default function Editor({ id, name: name0, daten, nurLesen, zurueck, kopi
   const alleMuster = [...MUSTER, ...eigeneMuster];
   const [ablageVer, setAblageVer] = useState(0);
   const pngStempel = useRef<HTMLInputElement>(null);
-  const [opt, setOpt] = useState({ form: "quadrat" as PinselForm, muster: MUSTER[0].id, pixelgenau: true, spiegelX: false, spiegelY: false, dither: false, magnet: true, groesse: 1, dichte: 25, global: false, raster: true, zwiebel: false, kachel3: false, boxen: false, boxArt: "koerper" as BoxArt | "anker", vektorRund: true, vektorModus: false,
+  const [opt, setOpt] = useState({ form: "quadrat" as PinselForm, muster: MUSTER[0].id, pixelgenau: true, spiegelX: false, spiegelY: false, dither: false, magnet: true, groesse: 1, dichte: 25, global: false, raster: true, zwiebel: false, kachel3: false, boxen: false, boxArt: "koerper" as BoxArt | "anker" | "punkt", punkt: "", vektorRund: true, vektorModus: false,
     formArt: "stern" as Form2D, koerperArt: "quader" as Koerper3D, ...FORM_EINST });
   const [ansicht, setAnsicht] = useState({ zoom: 8, ox: 0, oy: 0 });
   const [abspielen, setAbspielen] = useState(false);
@@ -412,6 +412,14 @@ export default function Editor({ id, name: name0, daten, nurLesen, zurueck, kopi
         ctx.strokeStyle = "#000"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax - l, ay); ctx.lineTo(ax + l, ay); ctx.moveTo(ax, ay - l); ctx.lineTo(ax, ay + l); ctx.stroke();
         ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.5; ctx.stroke();
       }
+      for (const [i, a] of (bb.punkte ?? []).entries()) {
+        // Namen auf demselben Pixel untereinander schreiben
+        const ty = 12 * bb.punkte!.slice(0, i).filter(x => x.x === a.x && x.y === a.y).length - 2;
+        const ax = ox + (a.x + 0.5) * zoom, ay = oy + (a.y + 0.5) * zoom, l = Math.max(5, zoom / 2);
+        ctx.strokeStyle = "#000"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax - l, ay); ctx.lineTo(ax + l, ay); ctx.moveTo(ax, ay - l); ctx.lineTo(ax, ay + l); ctx.stroke();
+        ctx.font = "bold 11px sans-serif"; ctx.strokeText(a.name, ax + l + 2, ay + ty);
+        ctx.strokeStyle = ctx.fillStyle = "#22d3ee"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillText(a.name, ax + l + 2, ay + ty);
+      }
     }
     // Pixel-Prüfung: betroffene Pixel umrahmen
     if (markiert) {
@@ -648,6 +656,11 @@ export default function Editor({ id, name: name0, daten, nurLesen, zurueck, kopi
       case "box": {
         if (!innen(pt)) return;
         const b = p.bilder[bildOk];
+        if (opt.boxArt === "punkt") {
+          if (!e.altKey) aendern(() => punktSetzen(b, opt.punkt, [pt[0], pt[1]]));
+          else if (b.punkte?.some(x => x.name === opt.punkt)) aendern(() => punktSetzen(b, opt.punkt, null));
+          break;
+        }
         if (e.altKey) { const k = boxBei(b.boxen, pt[0], pt[1]); if (k >= 0) aendern(() => { b.boxen!.splice(k, 1); if (!b.boxen!.length) delete b.boxen; }); break; }
         if (opt.boxArt === "anker") { aendern(() => { b.anker = [pt[0], pt[1]]; }); break; }
         zug.current = { art: "box", start: pt, boxArt: opt.boxArt }; zeichne(); break;
@@ -1537,7 +1550,7 @@ export default function Editor({ id, name: name0, daten, nurLesen, zurueck, kopi
                   {(wz === "spiegeln" || wz === "transformieren") && <UmformFeld art={wz} e={umform} setze={setUmform} auswahl={!!auswahl.current}
                     bereich={(() => { const r = umformBereich(wz === "spiegeln" ? "ganz" : "inhalt"); return r && { w: r.w, h: r.h }; })()}
                     bilder={p.bilder.length} ebenen={p.ebenen.length} tun={umformen} />}
-                  {wz === "box" && <BoxFeld p={p} bild={bildOk} art={opt.boxArt} setArt={a => setOpt({ ...opt, boxArt: a })} aendern={aendern} />}
+                  {wz === "box" && <BoxFeld p={p} bild={bildOk} art={opt.boxArt} punkt={opt.punkt} setArt={(a, n = "") => setOpt(o => ({ ...o, boxArt: a, punkt: n }))} aendern={aendern} dlg={dlg} />}
                   {(wz === "drehen" || wz === "verformen") && <TrafoFeld wz={wz} t={trafo} setze={setTrafo} an={trafoAn} anwenden={() => trafoAnwenden()} auswahl={!!auswahl.current} bilder={p.bilder.length} bild={bildOk} />}
                 </div>
               </div>
@@ -1806,20 +1819,32 @@ const TASTEN_HILFE = [
 
 // ---- Hilfen
 
-/** Werkzeugoptionen Hitbox: Art (Körper, Treffer, Anker), Übernehmen aus dem vorigen Bild, auf alle Bilder */
-function BoxFeld({ p, bild, art, setArt, aendern }: { p: Projekt; bild: number; art: BoxArt | "anker"; setArt: (a: BoxArt | "anker") => void; aendern: (f: () => void) => void }) {
+/** Werkzeugoptionen Hitbox: Art (Körper, Treffer, Anker, benannte Anker), Übernehmen aus dem vorigen Bild, auf alle Bilder */
+function BoxFeld({ p, bild, art, punkt, setArt, aendern, dlg }: {
+  p: Projekt; bild: number; art: BoxArt | "anker" | "punkt"; punkt: string; setArt: (a: BoxArt | "anker" | "punkt", name?: string) => void; aendern: (f: () => void) => void; dlg: Dlg;
+}) {
   const b = p.bilder[bild];
+  // auch der gerade angelegte Name, der noch in keinem Bild gesetzt ist
+  const namen = punktNamen(p);
+  if (art === "punkt" && !namen.includes(punkt)) namen.push(punkt);
+  const neuerPunkt = async () => {
+    const n = (await dlg.eingabe(tr("Benannter Anker"), tr("Name"), "", tr("Punkt, an den das Spiel etwas ansetzt, z. B. head, hand, wings")))?.slice(0, MAX_PUNKTNAME).trim();
+    if (n) setArt("punkt", n);
+  };
   const [hilfe, setHilfe] = useState(false);
   return <>
-    <div className="flex gap-0.5" role="group" aria-label={tr("Art")}>
+    <div className="flex flex-wrap gap-0.5" role="group" aria-label={tr("Art")}>
       {BOX_ARTEN.map(a => <button key={a.id} title={a.text} aria-pressed={art === a.id} className={`chip py-0 ${art === a.id ? "chip-on" : ""}`} onClick={() => setArt(a.id)}>
         <span className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: a.farbe }} />{a.label}</button>)}
       <button title={tr("Ankerpunkt: wo das Spiel die Figur hinstellt, meist zwischen den Füßen")} aria-pressed={art === "anker"} className={`chip py-0 ${art === "anker" ? "chip-on" : ""}`} onClick={() => setArt("anker")}>{tr("✛ Anker")}</button>
+      {namen.map(n => { const an = art === "punkt" && punkt === n; return <button key={n} title={tr("Benannter Anker")} aria-pressed={an} className={`chip py-0 ${an ? "chip-on" : ""}`} onClick={() => setArt("punkt", n)}>
+        <span className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: "#22d3ee" }} />{n}</button>; })}
+      <button className="chip py-0" disabled={namen.length >= MAX_PUNKTE} title={tr("Benannten Anker anlegen: ein Punkt, an den das Spiel etwas ansetzt, z. B. head, hand, wings")} onClick={() => void neuerPunkt()}>{tr("＋ Name")}</button>
     </div>
-    <span className="text-xs text-muted">{tr("{0} · Alt+Klick löscht eine Box · {1} Boxen", art === "anker" ? tr("Klick setzt den Anker") : tr("Ziehen legt eine Box an"), b.boxen?.length ?? 0)}</span>
-    <button className="chip py-0" disabled={bild === 0} title={tr("Boxen und Anker des vorigen Bildes übernehmen")} onClick={() => aendern(() => { const z = bildZusatz(p.bilder[bild - 1]); delete b.boxen; delete b.anker; Object.assign(b, z); })}>{tr("⇢ vom vorigen")}</button>
-    <button className="chip py-0" title={tr("Boxen und Anker dieses Bildes in alle Bilder kopieren")} onClick={() => aendern(() => { for (const x of p.bilder) if (x !== b) { delete x.boxen; delete x.anker; Object.assign(x, bildZusatz(b)); } })}>{tr("⇉ auf alle Bilder")}</button>
-    <button className="chip py-0" disabled={!b.boxen && !b.anker} title={tr("Boxen und Anker dieses Bildes löschen")} onClick={() => aendern(() => { delete b.boxen; delete b.anker; })}>🗑</button>
+    <span className="text-xs text-muted">{art === "punkt" ? tr("Klick setzt »{0}« · Alt+Klick löscht ihn in diesem Bild", punkt) : tr("{0} · Alt+Klick löscht eine Box · {1} Boxen", art === "anker" ? tr("Klick setzt den Anker") : tr("Ziehen legt eine Box an"), b.boxen?.length ?? 0)}</span>
+    <button className="chip py-0" disabled={bild === 0} title={tr("Boxen und Anker des vorigen Bildes übernehmen")} onClick={() => aendern(() => { const z = bildZusatz(p.bilder[bild - 1]); delete b.boxen; delete b.anker; delete b.punkte; Object.assign(b, z); })}>{tr("⇢ vom vorigen")}</button>
+    <button className="chip py-0" title={tr("Boxen und Anker dieses Bildes in alle Bilder kopieren")} onClick={() => aendern(() => { for (const x of p.bilder) if (x !== b) { delete x.boxen; delete x.anker; delete x.punkte; Object.assign(x, bildZusatz(b)); } })}>{tr("⇉ auf alle Bilder")}</button>
+    <button className="chip py-0" disabled={!b.boxen && !b.anker && !b.punkte} title={tr("Boxen und Anker dieses Bildes löschen")} onClick={() => aendern(() => { delete b.boxen; delete b.anker; delete b.punkte; })}>🗑</button>
     <button className="chip py-0" title={tr("Was sind Hitboxen, wie liest ein Spiel sie, wie kommen sie nach Scratch?")} onClick={() => setHilfe(true)}>{tr("❓ Wie geht das?")}</button>
     {hilfe && <HitboxHilfe schliessen={() => setHilfe(false)} />}
   </>;

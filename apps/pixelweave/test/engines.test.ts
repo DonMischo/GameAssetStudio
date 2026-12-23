@@ -82,6 +82,28 @@ describe("engine export", () => {
     expect(j.animations[0]).toEqual({ name: "walk", frames: [0, 1], loop: true });
   });
 
+  describe("named anchors", () => {
+    const withPoints = () => { const p = hero(); p.bilder[0].punkte = [{ name: "head", x: 5, y: 2 }, { name: "tail", x: 1, y: 6 }]; p.bilder[2].punkte = [{ name: "head", x: 9, y: 2 }]; return p; };
+    const file = (p: Projekt, f: "json" | "godot" | "libgdx" | "aseprite" | "phaser", nr = 0) => JSON.parse(renderFormat(buildAtlas([{ name: "hero", p }]), f, "hero")[nr].data as string);
+    it("rich JSON has them per frame as name -> [x, y], next to the unnamed anchor", () => {
+      for (const j of [file(withPoints(), "json"), file(withPoints(), "godot", 1), file(withPoints(), "libgdx", 1)]) {
+        expect(j.frames[0]).toMatchObject({ anchor: [5, 7], anchors: { head: [5, 2], tail: [1, 6] } });
+        expect(j.frames[1].anchors).toBeUndefined();
+        expect(j.frames[2].anchors).toEqual({ head: [9, 2] });
+      }
+    });
+    it("aseprite and phaser get one slice per name with a key for each frame that has it", () => {
+      for (const f of ["aseprite", "phaser"] as const) {
+        const slices = file(withPoints(), f).meta.slices as { name: string; keys: unknown[] }[];
+        expect(slices.find(s => s.name === "hero_anchor_head")?.keys).toEqual([{ frame: 0, bounds: { x: 5, y: 2, w: 1, h: 1 } }, { frame: 2, bounds: { x: 9, y: 2, w: 1, h: 1 } }]);
+        expect(slices.find(s => s.name === "hero_anchor")?.keys).toHaveLength(1);
+      }
+    });
+    it("a project without them exports no named anchors or slices", () => {
+      for (const f of ENGINE_FORMATS) for (const x of renderFormat(buildAtlas([{ name: "hero", p: hero() }]), f.id, "hero")) expect(x.data).not.toMatch(/"anchors":|anchor_/);
+    });
+  });
+
   it("exportAtlas returns the PNG plus data files, and zips them", () => {
     for (const f of ENGINE_FORMATS) {
       const r = exportAtlas([{ name: "hero", p: hero() }], f.id, { padding: 2 });

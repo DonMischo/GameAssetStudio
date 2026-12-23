@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Named anchors: besides the one anchor per frame, the hitbox tool sets up to 16 named points (`head`, `hand`, ...). They follow resizing, scaling and turning, and are exported to the PixelWeave, Godot, libGDX, Phaser and Aseprite data files. Projects without them keep their data as it is.
 * Fixed: the Phaser export did not animate, because Phaser looks frames up by number. They are now called `0`, `1`, ... in that format; the Aseprite format keeps `<project>_<n>`.
 * Fixed: changes made in the last second before going back to the library or closing the window were lost.
 * The library imports project files: the exported `.ttpixel.json` and `.pixelweave` files.

@@ -18,7 +18,7 @@ export const ENGINE_FORMATS: { id: EngineFormat; label: string; files: string; u
   { id: "json", label: "PixelWeave JSON", files: ".png + .json", usage: "Everything: frames, trims, durations, animations, anchors, hitboxes." },
 ];
 
-export interface FrameMeta { duration: number; anchor?: [number, number]; boxes?: { kind: "body" | "hit"; x: number; y: number; w: number; h: number }[]; project: string }
+export interface FrameMeta { duration: number; anchor?: [number, number]; anchors?: Record<string, [number, number]>; boxes?: { kind: "body" | "hit"; x: number; y: number; w: number; h: number }[]; project: string }
 export interface AnimDef { name: string; frames: number[]; loop: boolean }
 export interface AtlasDoc { atlas: Atlas; meta: FrameMeta[]; anims: AnimDef[] }
 export interface ExportFile { name: string; data: Uint8Array | string }
@@ -40,6 +40,7 @@ export function buildAtlas(projects: { name: string; p: Projekt }[], o: ExportOp
       meta.push({
         duration: bild.dauer, project: b,
         ...(bild.anker ? { anchor: [bild.anker[0], bild.anker[1]] as [number, number] } : {}),
+        ...(bild.punkte?.length ? { anchors: Object.fromEntries(bild.punkte.map(q => [q.name, [q.x, q.y] as [number, number]])) } : {}),
         ...(bild.boxen?.length ? { boxes: bild.boxen.map(x => ({ kind: x.art === "treffer" ? "hit" as const : "body" as const, x: x.x, y: x.y, w: x.w, h: x.h })) } : {}),
       });
     });
@@ -59,10 +60,10 @@ function richJson(d: AtlasDoc, image: string) {
     image, size: { w: d.atlas.width, h: d.atlas.height },
     frames: d.atlas.frames.map((f, i) => ({
       name: f.name, ...r(f), offsetX: f.offsetX, offsetY: f.offsetY, sourceW: f.sourceW, sourceH: f.sourceH, trimmed: f.trimmed,
-      duration: d.meta[i].duration, ...(d.meta[i].anchor ? { anchor: d.meta[i].anchor } : {}), ...(d.meta[i].boxes ? { boxes: d.meta[i].boxes } : {}),
+      duration: d.meta[i].duration, ...(d.meta[i].anchor ? { anchor: d.meta[i].anchor } : {}), ...(d.meta[i].anchors ? { anchors: d.meta[i].anchors } : {}), ...(d.meta[i].boxes ? { boxes: d.meta[i].boxes } : {}),
     })),
     animations: d.anims.map(a => ({ name: a.name, frames: a.frames, loop: a.loop })),
-    note: "x/y/w/h are pixels in the atlas; offsetX/offsetY locate them inside the sourceW×sourceH frame; anchor and boxes are in source-frame pixels.",
+    note: "x/y/w/h are pixels in the atlas; offsetX/offsetY locate them inside the sourceW×sourceH frame; anchor, anchors (by name) and boxes are in source-frame pixels.",
   };
 }
 
@@ -71,7 +72,8 @@ function asepriteJson(d: AtlasDoc, image: string, byIndex = false) {
   const sliceKeys = new Map<string, { frame: number; bounds: { x: number; y: number; w: number; h: number } }[]>();
   d.meta.forEach((m, i) => {
     for (const b of m.boxes ?? []) { const k = `${m.project}_${b.kind === "hit" ? "hitbox" : "hurtbox"}`; (sliceKeys.get(k) ?? sliceKeys.set(k, []).get(k)!).push({ frame: i, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } }); }
-    if (m.anchor) { const k = `${m.project}_anchor`; (sliceKeys.get(k) ?? sliceKeys.set(k, []).get(k)!).push({ frame: i, bounds: { x: m.anchor[0], y: m.anchor[1], w: 1, h: 1 } }); }
+    const punkte = [...(m.anchor ? [["", m.anchor] as const] : []), ...Object.entries(m.anchors ?? {}).map(([n, a]) => [`_${n}`, a] as const)];
+    for (const [n, a] of punkte) { const k = `${m.project}_anchor${n}`; (sliceKeys.get(k) ?? sliceKeys.set(k, []).get(k)!).push({ frame: i, bounds: { x: a[0], y: a[1], w: 1, h: 1 } }); }
   });
   return {
     frames: d.atlas.frames.map((f, i) => ({
