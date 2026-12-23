@@ -14,6 +14,7 @@ export function HitboxHilfe({ schliessen }: { schliessen: () => void }) {
             <li><b className="text-green-600">{tr("Körper")}</b> {" "}{tr("(»Hurtbox«): Hier kann die Figur getroffen werden.")}</li>
             <li><b className="text-red-600">{tr("Treffer")}</b> {" "}{tr("(»Hitbox«): Hier macht ein Angriff Schaden, z. B. die Schwertklinge im Schlag-Bild.")}</li>
             <li><b>{tr("✛ Anker")}</b>{tr(": der Punkt, an dem das Spiel die Figur hinstellt und um den es sie dreht – meist zwischen den Füßen. So wackelt eine Figur nicht, wenn die Bilder unterschiedlich breit gezeichnet sind.")}</li>
+            <li><b className="text-cyan-600">{tr("Benannte Anker")}</b>{tr(": weitere Punkte mit Namen, an die das Spiel etwas ansetzt, z. B. »head« für einen Hut oder »hand« für eine Waffe. Mit »＋ Name« anlegen, dann in jedem Bild anklicken.")}</li>
           </ul>
         </section>
         <section>
@@ -26,7 +27,8 @@ export function HitboxHilfe({ schliessen }: { schliessen: () => void }) {
           <pre className="bg-surface-hover rounded p-2 text-xs overflow-x-auto">{`{ "x": 64, "y": 0, "w": 32, "h": 32, "dauer": 100,
   "boxen": [ { "art": "koerper", "x": 10, "y": 6, "w": 12, "h": 24 },
              { "art": "treffer", "x": 22, "y": 8, "w": 9,  "h": 6 } ],
-  "anker": [16, 31] }`}</pre>
+  "anker": [16, 31],
+  "punkte": [ { "name": "head", "x": 16, "y": 8 } ] }`}</pre>
           <p>{tr("Die Spiel-Engine (Godot, Unity, Phaser, eigenes Spiel …) zeichnet nur das PNG. Die Boxen liest sie aus dem JSON und rechnet damit – gezeichnet werden sie nie, darum sind sie unsichtbar. Getroffen ist, wenn sich zwei Rechtecke überschneiden:")}</p>
           <pre className="bg-surface-hover rounded p-2 text-xs overflow-x-auto">{`treffer.x < koerper.x + koerper.w  und  koerper.x < treffer.x + treffer.w  und
 treffer.y < koerper.y + koerper.h  und  koerper.y < treffer.y + treffer.h`}</pre>

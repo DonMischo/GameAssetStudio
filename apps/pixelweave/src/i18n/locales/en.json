@@ -1612,5 +1612,12 @@
  "🧲 magnetisch": "🧲 magnetic",
  "🧹 Bild leeren (alle Ebenen)": "🧹 Clear frame (all layers)",
  "🧽 Leeren": "🧽 Clear",
- "🪣 Füllen": "🪣 Fill"
+ "🪣 Füllen": "🪣 Fill",
+ "Benannter Anker": "Named anchor",
+ "Benannte Anker": "Named anchors",
+ "Punkt, an den das Spiel etwas ansetzt, z. B. head, hand, wings": "Point where the game attaches something, e.g. head, hand, wings",
+ "Benannten Anker anlegen: ein Punkt, an den das Spiel etwas ansetzt, z. B. head, hand, wings": "Add a named anchor: a point where the game attaches something, e.g. head, hand, wings",
+ "＋ Name": "＋ Name",
+ "Klick setzt »{0}« · Alt+Klick löscht ihn in diesem Bild": "Click sets “{0}” · Alt+Click deletes it in this frame",
+ ": weitere Punkte mit Namen, an die das Spiel etwas ansetzt, z. B. »head« für einen Hut oder »hand« für eine Waffe. Mit »＋ Name« anlegen, dann in jedem Bild anklicken.": ": more points, each with a name, where the game attaches something, e.g. “head” for a hat or “hand” for a weapon. Add one with “＋ Name”, then click its place in every frame."
 }
