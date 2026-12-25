@@ -2,13 +2,18 @@
   const $ = (id) => document.getElementById(id);
   const api = window.palettekit;
   let palette = null;
+  let materials = new Map();   // strip -> { own, mapped }: names in the model that belong to it, whatever the strip is called now
   let modelOpen = false;
   let timer = 0;
 
   const say = (text, kind = '') => { const m = $('msg'); m.textContent = text; m.className = 'msg ' + kind; };
 
   function setPalette(p) {
-    palette = { map: {}, ...p, strips: p.strips.map((s) => ({ ...s })) };
+    palette = { ...p, map: { ...p.map }, strips: p.strips.map((s) => ({ ...s })) };
+    materials = new Map(palette.strips.map((s) => [s, {
+      own: Object.hasOwn(palette.map, s.name) ? null : s.name,
+      mapped: Object.keys(palette.map).filter((k) => palette.map[k] === s.name),
+    }]));
     $('empty').hidden = true; $('editor').hidden = false;
     render(); update();
   }
@@ -47,16 +52,18 @@
         sw.append(axis);
       }
       const del = el('button', { className: 'del', textContent: '✕', title: 'Remove this strip', ariaLabel: 'Remove strip' });
-      del.addEventListener('click', () => { palette.strips.splice(i, 1); render(); update(); });
+      del.addEventListener('click', () => { renameStrip(i, undefined); palette.strips.splice(i, 1); render(); update(); });
       host.append(el('div', { className: 'strip' }, name, kind, sw, del));
     });
   }
 
-  // keep "map" entries that point at the renamed strip in step
+  // The strip's materials stay with it through "map" entries; `to` undefined: the strip goes away, and its entries with it.
   function renameStrip(i, to) {
-    const from = palette.strips[i].name;
-    for (const [k, v] of Object.entries(palette.map)) if (v === from) palette.map[k] = to;
-    palette.strips[i].name = to;
+    const strip = palette.strips[i], { own, mapped } = materials.get(strip) || { own: null, mapped: [] };
+    const point = (k, keep) => { if (keep) palette.map[k] = to; else delete palette.map[k]; };
+    for (const k of mapped) point(k, to !== undefined);
+    if (own !== null) point(own, to !== undefined && to !== own);
+    strip.name = to;
   }
 
   function update() {

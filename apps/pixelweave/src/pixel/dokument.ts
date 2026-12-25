@@ -11,7 +11,7 @@
  */
 
 import { karteKlonen, karteLesen, type Karte } from "./karte";
-import { ankerLesen, bildZusatz, boxenLesen, type Box } from "./boxen";
+import { ankerLesen, bildZusatz, boxenLesen, punkteLesen, type Ankerpunkt, type Box } from "./boxen";
 import { modifierAnwenden, type Modifier } from "./modifier";
 import { formenLesen, type Formen } from "./formdaten";
 import { gerippeLesen, type Gerippe } from "./gerippe";
@@ -28,6 +28,8 @@ export interface Bild {
   boxen?: Box[];
   /** Ankerpunkt (wo das Spiel die Figur platziert) */
   anker?: [number, number];
+  /** benannte Anker (wo das Spiel etwas ansetzt, z. B. »head«, »hand«) */
+  punkte?: Ankerpunkt[];
   /** Vektorformen dieses Bildes je Ebene (deren Pixel stehen fertig in `zellen`) */
   formen?: Formen;
 }
@@ -164,9 +166,9 @@ export function zuDaten(p: Projekt): PixelDaten {
 export function ausDaten(d: PixelDaten): Projekt {
   const breite = Math.max(1, Math.min(MAX_SEITE, d.breite | 0)), hoehe = Math.max(1, Math.min(MAX_SEITE, d.hoehe | 0));
   const bilder = (d.bilder?.length ? d.bilder : [{ dauer: 120 }]).slice(0, MAX_BILDER).map(b => {
-    const boxen = boxenLesen(b.boxen, breite, hoehe), anker = ankerLesen(b.anker, breite, hoehe);
+    const boxen = boxenLesen(b.boxen, breite, hoehe), anker = ankerLesen(b.anker, breite, hoehe), punkte = punkteLesen(b.punkte, breite, hoehe);
     const formen = formenLesen(b.formen, Math.min(MAX_FARBEN, d.palette?.length ?? 0));
-    return { dauer: Math.max(20, b.dauer | 0 || 120), ...(boxen ? { boxen } : {}), ...(anker ? { anker } : {}), ...(formen ? { formen } : {}) };
+    return { dauer: Math.max(20, b.dauer | 0 || 120), ...(boxen ? { boxen } : {}), ...(anker ? { anker } : {}), ...(punkte ? { punkte } : {}), ...(formen ? { formen } : {}) };
   });
   const ebenen = (d.ebenen?.length ? d.ebenen : [{ id: neueId(), name: tr("Ebene 1"), sichtbar: true, deckkraft: 1 }]).slice(0, MAX_EBENEN);
   const palette = (d.palette ?? []).slice(0, MAX_FARBEN);

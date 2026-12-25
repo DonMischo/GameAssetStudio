@@ -7,6 +7,9 @@
 * Undo and redo for edited songs (MCP `song_history`, CLI `undo` / `redo`), up to 50 steps.
 * Before/after comparison: MCP `compare_audio`, `compare: true` on `edit_song`, CLI `compare`. Measurements, differing time sections, lint findings fixed and new, and one picture of both.
 * Fixed: renders below 12 kHz sample rate could be all NaN (silent) when the master EQ had a high shelf above Nyquist.
+* Fixed: Stop now also ends notes, effects and tones, not only songs.
+* The keyboard piano goes by the place of the keys, so it is right on German, French and other layouts; the hint shows the letters of your keyboard.
+* Fixed: the progress bar stayed after a song error, and the instrument list was half empty after resizing the window on another page.
 
 ## 0.3.0 (2026-12-21)
 

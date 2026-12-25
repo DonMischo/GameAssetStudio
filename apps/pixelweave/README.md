@@ -33,6 +33,10 @@ spacing + edge extrusion prevent texture bleeding (optional power-of-two size).
 | libGDX | `.png` + `.atlas` (+ `.meta.json`) | regions indexed per animation |
 | PixelWeave JSON | `.png` + `.json` | everything incl. durations, anchors, hitboxes |
 
+**Named anchors** (hitbox tool, *＋ Name*) mark where a game attaches something: a head, a weapon, wings. They are written per frame as
+`"anchors": { "head": [16, 8] }` in the PixelWeave JSON and the Godot / libGDX `.meta.json`, and as slices named `<project>_anchor_head`
+in the Phaser / Aseprite JSON. The PixiJS file has only the unnamed anchor.
+
 Not included yet: Unity (`.meta` slicing can't be verified without Unity — import the Aseprite JSON or the PNG for now).
 
 From the command line (no app needed): `node mcp/cli.mjs pack godot out/ hero.pixelweave enemy.pixelweave --name pack --pot`

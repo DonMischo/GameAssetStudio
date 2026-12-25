@@ -21,7 +21,7 @@ own theme pickers are hidden here. All apps share one `themes.css` (copies check
   clipboard). Pages never get Node access; IPC calls are accepted only from the view that owns them.
 * `src/tabs.cjs`: the tab list, the per-app permissions and CSP, and the path guard for the custom schemes.
 * `ui/shell`: the tab bar. `ui/palettekit`: the PaletteKit UI; its work (extract, apply, preview) runs in the main process.
-* `scripts/sync.mjs` copies every app's built UI, preload and MCP script into `bundle/`; `scripts/build-main.mjs` bundles the
+* `scripts/sync.mjs` copies every app's built UI, preload and MCP script into `bundle/` (an app whose sources are newer than its build is rebuilt first); `scripts/build-main.mjs` bundles the
   main process (with PaletteKit's core, ws and gltf-transform) into `dist-main/main.cjs`.
 * `src/smoke.cjs` is the headless self-test: per tab it probes the real app (project save/load, PaletteKit extract and apply
   on a model, a WonderVFX helper round trip including a sprite-sheet bake, a SynthForge sound render) and saves screenshots.

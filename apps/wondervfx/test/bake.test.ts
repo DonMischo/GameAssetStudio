@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bakeLayout, bakeMeta, bakeTimes, cleanOptions, matteFromBlack } from '../src/core/bake';
+import { bakeLayout, bakeMeta, bakeTimes, cleanOptions, matteFromBlack, softenGlow } from '../src/core/bake';
 
 describe('bake', () => {
   it('cleans and clamps options', () => {
@@ -30,6 +30,33 @@ describe('bake', () => {
     expect([...px.slice(8, 12)]).toEqual([255, 255, 255, 50]);
     // composited over black again: colour * alpha equals the original
     expect(Math.round((px[8] * px[11]) / 255)).toBe(50);
+  });
+  it('fades a glow out before the edge of the frame, so no square shows around it', () => {
+    for (const size of [16, 128]) {
+      const px = new Uint8ClampedArray(size * size * 4).fill(255);
+      softenGlow(px, size);
+      const at = (x: number, y: number) => px[(y * size + x) * 4];
+      for (let i = 0; i < size; i++) expect([at(i, 0), at(i, size - 1), at(0, i), at(size - 1, i)]).toEqual([0, 0, 0, 0]);
+      const mid = size / 2;
+      for (let x = mid; x < size - 1; x++) expect(at(x + 1, mid)).toBeLessThanOrEqual(at(x, mid));   // no visible step or ring
+      for (let x = Math.ceil(size * 0.25); x < size * 0.75; x++) expect(at(x, mid)).toBe(255);       // the effect itself keeps its brightness
+      expect(px[3]).toBe(255);                                                                       // a black sheet stays opaque
+    }
+  });
+  it('takes away the faint light bloom spreads over the whole frame, and leaves a frame without it alone', () => {
+    const size = 32, dot = (haze: number[]) => {
+      const px = new Uint8ClampedArray(size * size * 4);
+      for (let i = 0; i < px.length; i += 4) px.set([...haze, 255], i);
+      for (let y = 14; y < 18; y++) for (let x = 14; x < 18; x++) px.set([255, 200, 90, 255], (y * size + x) * 4);
+      px.set([255, 255, 255, 255], 0);                       // something crossing the border does not count as haze
+      return px;
+    };
+    const hazy = dot([60, 40, 20]), clear = dot([0, 0, 0]), before = clear.slice();
+    softenGlow(hazy, size); softenGlow(clear, size);
+    expect([...hazy.slice((8 * size + 8) * 4, (8 * size + 8) * 4 + 4)]).toEqual([0, 0, 0, 255]);
+    expect(hazy[(15 * size + 15) * 4]).toBe(255);
+    before.set([0, 0, 0, 255], 0);
+    expect(clear).toEqual(before);
   });
   it('describes the sheet for engines', () => {
     const m = bakeMeta('fire', 2, cleanOptions({ frames: 8, size: 64 }), 'fire.png');

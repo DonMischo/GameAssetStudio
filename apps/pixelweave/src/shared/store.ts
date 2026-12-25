@@ -2,7 +2,7 @@
  * Local project store. In Electron projects are plain `.pixelweave` JSON files in <userData>/projects
  * (the MCP server reads the same folder); in a browser they live in localStorage.
  */
-import type { PixelDaten } from "@/pixel/dokument";
+import { ausDaten, zuDaten, type PixelDaten } from "@/pixel/dokument";
 
 export interface ProjektKurz {
   id: number; name: string; breite: number; hoehe: number; bilder: number;
@@ -17,7 +17,7 @@ interface FileApi {
   write(file: string, text: string): Promise<void>;
   remove(file: string): Promise<void>;
 }
-declare global { interface Window { pixelweave?: { isElectron: boolean; projects: FileApi; fetchLospec(slug: string): Promise<unknown> } } }
+declare global { interface Window { pixelweave?: { isElectron: boolean; projects: FileApi; fetchLospec(slug: string): Promise<unknown> }; __pixelweaveFlush?: () => Promise<unknown> } }
 
 const FORMAT = "pixelweave";
 const dateiName = (id: number) => `${id}.pixelweave`;
@@ -32,6 +32,15 @@ export function projektAusText(text: string): ProjektVoll | null {
     const o = JSON.parse(text);
     if (!o || o.format !== FORMAT || typeof o.id !== "number" || !o.daten) return null;
     return { id: o.id, name: String(o.name ?? "Ohne Namen").slice(0, 80), daten: o.daten, vorschau: o.vorschau ?? null, aktualisiert_am: o.aktualisiert_am ?? null };
+  } catch { return null; }
+}
+/** Reads a project from a file someone picked: the exported project file (bare data, no name) or a .pixelweave file. Null when it is neither. */
+export function projektDateiLesen(text: string): { daten: PixelDaten; name?: string } | null {
+  try {
+    const o = JSON.parse(text), v = projektAusText(text), d = v ? v.daten : o;
+    if (typeof d?.breite !== "number" || typeof d.hoehe !== "number" || !d.zellen || typeof d.zellen !== "object") return null;
+    if (![d.palette, d.ebenen, d.bilder, d.tags ?? []].every(Array.isArray) || !d.palette.every((f: unknown) => typeof f === "string")) return null;
+    return { daten: zuDaten(ausDaten(d)), name: v?.name };
   } catch { return null; }
 }
 export const projektZuText = (v: ProjektVoll) => JSON.stringify({ format: FORMAT, version: 1, ...v });

@@ -111,6 +111,17 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('before-input-event', shortcuts);
   win.on('resize', layout);
+  // PixelWeave saves about a second after a change: let it write the last ones before the window goes
+  let closing = false;
+  win.on('close', (e) => {
+    const wc = views.get('pixelweave')?.webContents;
+    if (!wc || wc.isDestroyed()) return;
+    e.preventDefault();
+    if (closing) return;
+    closing = true;
+    const w = win, saved = wc.executeJavaScript('window.__pixelweaveFlush?.()').catch(() => {});
+    void Promise.race([saved, new Promise((r) => setTimeout(r, 5000))]).then(() => w.destroy());
+  });
   win.on('closed', () => { win = null; });
   void win.loadFile(path.join(RES, 'shell', 'index.html')).then(() => select(process.env.STUDIO_START || TABS[0].id));
 }

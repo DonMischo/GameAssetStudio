@@ -160,8 +160,11 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 .toast.out { opacity: 0; transform: translateY(8px); transition: 0.35s; }
 @keyframes pop { from { transform: scale(0.8); opacity: 0; } }
 
-@media (max-width: 1320px) { .lbl { display: none; } .btn { padding: 8px 11px; } .name { width: 130px; } }
-@media (max-width: 1100px) { .logo i { display: none; } .seg.big button { padding: 8px 10px; } }
+/* set by App.fitHeader() while the header is too full */
+.top.compact .lbl { display: none; } .top.compact .btn { padding: 8px 11px; } .top.compact .name { width: 130px; }
+.top.tight { gap: 6px; } .top.tight .logo i { display: none; } .top.tight .seg.big button { padding: 8px 10px; }
+.top.tiny { gap: 4px; padding: 0 8px; } .top.tiny .logo b { display: none; } .top.tiny .name { min-width: 70px; }
+.top.tiny .aipill { flex: none; width: 34px; padding: 5px 7px; overflow: hidden; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* picture fills */

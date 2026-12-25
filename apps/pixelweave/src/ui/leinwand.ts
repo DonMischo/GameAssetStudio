@@ -52,6 +52,7 @@ export function sheetPng(p: Projekt, spalten: number, zoom = 1): { png: string; 
     ...b, x: b.x * zoom, y: b.y * zoom, w: b.w * zoom, h: b.h * zoom,
     ...(b.boxen ? { boxen: b.boxen.map(x => ({ ...x, x: x.x * zoom, y: x.y * zoom, w: x.w * zoom, h: x.h * zoom })) } : {}),
     ...(b.anker ? { anker: [b.anker[0] * zoom + Math.floor(zoom / 2), b.anker[1] * zoom + Math.floor(zoom / 2)] } : {}),
+    ...(b.punkte ? { punkte: b.punkte.map(q => ({ ...q, x: q.x * zoom + Math.floor(zoom / 2), y: q.y * zoom + Math.floor(zoom / 2) })) } : {}),
   })) };
   return { png: c.toDataURL("image/png"), json: JSON.stringify(json, null, 1) };
 }

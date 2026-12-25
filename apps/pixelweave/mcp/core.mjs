@@ -274,6 +274,7 @@ var en_default = {
   "Das chinesische Gl\xFCckstier zeigt sich nur in friedlichen Zeiten.": "The Chinese lucky beast appears only in peaceful times.",
   "Das gefl\xFCgelte Pferd Pegasus ist auch ein Sternbild am Herbsthimmel.": "The winged horse Pegasus is also a constellation in the autumn sky.",
   "Das importierte Bild ({0}\xD7{1}) ist gr\xF6\xDFer als die Leinwand und wurde oben links abgeschnitten.": "The imported image ({0}\xD7{1}) is larger than the canvas and was cropped at the top left.",
+  "Das ist keine PixelWeave-Projektdatei.": "That is not a PixelWeave project file.",
   "Das schottische Wasserpferd lockt Reiter ins Wasser.": "The Scottish water horse lures riders into the water.",
   Datei: "File",
   Dauer: "Duration",
@@ -1636,6 +1637,7 @@ var en_default = {
   "\u{1F58C}\uFE0F Pixel zuordnen": "\u{1F58C}\uFE0F Assign pixels",
   "\u{1F5BC}\uFE0F Bild importieren": "\u{1F5BC}\uFE0F Import image",
   "\u{1F5BC}\uFE0F Bild importieren \u2026": "\u{1F5BC}\uFE0F Import image \u2026",
+  "\u{1F5BC}\uFE0F Bild oder Projektdatei importieren \u2026": "\u{1F5BC}\uFE0F Import image or project file \u2026",
   "\u{1F5BC}\uFE0F PNG": "\u{1F5BC}\uFE0F PNG",
   "\u{1F5BC}\uFE0F PNG laden": "\u{1F5BC}\uFE0F Load PNG",
   "\u{1F5BC}\uFE0F als neues Projekt": "\u{1F5BC}\uFE0F as new project",
@@ -1660,7 +1662,14 @@ var en_default = {
   "\u{1F9F2} magnetisch": "\u{1F9F2} magnetic",
   "\u{1F9F9} Bild leeren (alle Ebenen)": "\u{1F9F9} Clear frame (all layers)",
   "\u{1F9FD} Leeren": "\u{1F9FD} Clear",
-  "\u{1FAA3} F\xFCllen": "\u{1FAA3} Fill"
+  "\u{1FAA3} F\xFCllen": "\u{1FAA3} Fill",
+  "Benannter Anker": "Named anchor",
+  "Benannte Anker": "Named anchors",
+  "Punkt, an den das Spiel etwas ansetzt, z. B. head, hand, wings": "Point where the game attaches something, e.g. head, hand, wings",
+  "Benannten Anker anlegen: ein Punkt, an den das Spiel etwas ansetzt, z. B. head, hand, wings": "Add a named anchor: a point where the game attaches something, e.g. head, hand, wings",
+  "\uFF0B Name": "\uFF0B Name",
+  "Klick setzt \xBB{0}\xAB \xB7 Alt+Klick l\xF6scht ihn in diesem Bild": "Click sets \u201C{0}\u201D \xB7 Alt+Click deletes it in this frame",
+  ": weitere Punkte mit Namen, an die das Spiel etwas ansetzt, z. B. \xBBhead\xAB f\xFCr einen Hut oder \xBBhand\xAB f\xFCr eine Waffe. Mit \xBB\uFF0B Name\xAB anlegen, dann in jedem Bild anklicken.": ": more points, each with a name, where the game attaches something, e.g. \u201Chead\u201D for a hat or \u201Chand\u201D for a weapon. Add one with \u201C\uFF0B Name\u201D, then click its place in every frame."
 };
 
 // src/i18n/index.ts
@@ -1692,6 +1701,8 @@ var BOX_ARTEN = [
   { id: "treffer", label: tr("Treffer"), farbe: "#ef4444", text: tr("wo ein Angriff Schaden macht (Hitbox)") }
 ];
 var MAX_BOXEN = 16;
+var MAX_PUNKTE = 16;
+var MAX_PUNKTNAME = 30;
 function boxenLesen(roh, w, h) {
   if (!Array.isArray(roh)) return void 0;
   const aus = [];
@@ -1707,6 +1718,16 @@ function ankerLesen(roh, w, h) {
   if (!Array.isArray(roh) || roh.length !== 2 || !roh.every((v) => typeof v === "number" && Number.isFinite(v))) return void 0;
   return [Math.max(0, Math.min(w - 1, Math.round(roh[0]))), Math.max(0, Math.min(h - 1, Math.round(roh[1])))];
 }
+function punkteLesen(roh, w, h) {
+  if (!Array.isArray(roh)) return void 0;
+  const aus = [];
+  for (const r2 of roh.slice(0, MAX_PUNKTE)) {
+    const o = r2, name = typeof o?.name === "string" ? o.name.trim().slice(0, MAX_PUNKTNAME) : "";
+    const ort = ankerLesen([o?.x, o?.y], w, h);
+    if (name && ort && !aus.some((p) => p.name === name)) aus.push({ name, x: ort[0], y: ort[1] });
+  }
+  return aus.length ? aus : void 0;
+}
 function kappen(b, w, h) {
   const x0 = Math.max(0, Math.round(b.x)), y0 = Math.max(0, Math.round(b.y));
   const x1 = Math.min(w, Math.round(b.x + b.w)), y1 = Math.min(h, Math.round(b.y + b.h));
@@ -1715,6 +1736,7 @@ function kappen(b, w, h) {
 var bildZusatz = (b) => ({
   ...b.boxen ? { boxen: b.boxen.map((x2) => ({ ...x2 })) } : {},
   ...b.anker ? { anker: [b.anker[0], b.anker[1]] } : {},
+  ...b.punkte ? { punkte: b.punkte.map((x2) => ({ ...x2 })) } : {},
   ...b.formen ? { formen: formenKopie(b.formen) } : {}
 });
 
@@ -2163,9 +2185,9 @@ function zuDaten(p) {
 function ausDaten(d) {
   const breite = Math.max(1, Math.min(MAX_SEITE, d.breite | 0)), hoehe = Math.max(1, Math.min(MAX_SEITE, d.hoehe | 0));
   const bilder = (d.bilder?.length ? d.bilder : [{ dauer: 120 }]).slice(0, MAX_BILDER).map((b) => {
-    const boxen = boxenLesen(b.boxen, breite, hoehe), anker = ankerLesen(b.anker, breite, hoehe);
+    const boxen = boxenLesen(b.boxen, breite, hoehe), anker = ankerLesen(b.anker, breite, hoehe), punkte = punkteLesen(b.punkte, breite, hoehe);
     const formen = formenLesen(b.formen, Math.min(MAX_FARBEN, d.palette?.length ?? 0));
-    return { dauer: Math.max(20, b.dauer | 0 || 120), ...boxen ? { boxen } : {}, ...anker ? { anker } : {}, ...formen ? { formen } : {} };
+    return { dauer: Math.max(20, b.dauer | 0 || 120), ...boxen ? { boxen } : {}, ...anker ? { anker } : {}, ...punkte ? { punkte } : {}, ...formen ? { formen } : {} };
   });
   const ebenen = (d.ebenen?.length ? d.ebenen : [{ id: neueId(), name: tr("Ebene 1"), sichtbar: true, deckkraft: 1 }]).slice(0, MAX_EBENEN);
   const palette = (d.palette ?? []).slice(0, MAX_FARBEN);
@@ -3112,6 +3134,7 @@ function buildAtlas(projects, o = {}) {
         duration: bild.dauer,
         project: b,
         ...bild.anker ? { anchor: [bild.anker[0], bild.anker[1]] } : {},
+        ...bild.punkte?.length ? { anchors: Object.fromEntries(bild.punkte.map((q) => [q.name, [q.x, q.y]])) } : {},
         ...bild.boxen?.length ? { boxes: bild.boxen.map((x2) => ({ kind: x2.art === "treffer" ? "hit" : "body", x: x2.x, y: x2.y, w: x2.w, h: x2.h })) } : {}
       });
     });
@@ -3139,27 +3162,29 @@ function richJson(d, image) {
       trimmed: f.trimmed,
       duration: d.meta[i2].duration,
       ...d.meta[i2].anchor ? { anchor: d.meta[i2].anchor } : {},
+      ...d.meta[i2].anchors ? { anchors: d.meta[i2].anchors } : {},
       ...d.meta[i2].boxes ? { boxes: d.meta[i2].boxes } : {}
     })),
     animations: d.anims.map((a) => ({ name: a.name, frames: a.frames, loop: a.loop })),
-    note: "x/y/w/h are pixels in the atlas; offsetX/offsetY locate them inside the sourceW\xD7sourceH frame; anchor and boxes are in source-frame pixels."
+    note: "x/y/w/h are pixels in the atlas; offsetX/offsetY locate them inside the sourceW\xD7sourceH frame; anchor, anchors (by name) and boxes are in source-frame pixels."
   };
 }
-function asepriteJson(d, image) {
+function asepriteJson(d, image, byIndex = false) {
   const sliceKeys = /* @__PURE__ */ new Map();
   d.meta.forEach((m, i2) => {
     for (const b of m.boxes ?? []) {
       const k = `${m.project}_${b.kind === "hit" ? "hitbox" : "hurtbox"}`;
       (sliceKeys.get(k) ?? sliceKeys.set(k, []).get(k)).push({ frame: i2, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } });
     }
-    if (m.anchor) {
-      const k = `${m.project}_anchor`;
-      (sliceKeys.get(k) ?? sliceKeys.set(k, []).get(k)).push({ frame: i2, bounds: { x: m.anchor[0], y: m.anchor[1], w: 1, h: 1 } });
+    const punkte = [...m.anchor ? [["", m.anchor]] : [], ...Object.entries(m.anchors ?? {}).map(([n, a]) => [`_${n}`, a])];
+    for (const [n, a] of punkte) {
+      const k = `${m.project}_anchor${n}`;
+      (sliceKeys.get(k) ?? sliceKeys.set(k, []).get(k)).push({ frame: i2, bounds: { x: a[0], y: a[1], w: 1, h: 1 } });
     }
   });
   return {
     frames: d.atlas.frames.map((f, i2) => ({
-      filename: f.name,
+      filename: byIndex ? String(i2) : f.name,
       frame: r(f),
       rotated: false,
       trimmed: f.trimmed,
@@ -3237,7 +3262,7 @@ function renderFormat(d, format, base) {
   switch (format) {
     case "aseprite":
     case "phaser":
-      return [{ name: `${base}.json`, data: js(asepriteJson(d, image)) }];
+      return [{ name: `${base}.json`, data: js(asepriteJson(d, image, format === "phaser")) }];
     case "pixi":
       return [{ name: `${base}.json`, data: js(pixiJson(d, image)) }];
     case "godot":

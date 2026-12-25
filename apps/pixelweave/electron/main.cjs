@@ -43,6 +43,16 @@ function createWindow() {
   if (DEV_URL) win.loadURL(DEV_URL); else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://') && !(DEV_URL && url.startsWith(DEV_URL))) e.preventDefault(); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  // PixelWeave saves about a second after a change: let it write the last ones before the window goes
+  let closing = false;
+  win.on('close', (e) => {
+    const wc = win.webContents;
+    e.preventDefault();
+    if (closing) return;
+    closing = true;
+    const w = win, saved = wc.executeJavaScript('window.__pixelweaveFlush?.()').catch(() => {});
+    void Promise.race([saved, new Promise((r) => setTimeout(r, 5000))]).then(() => w.destroy());
+  });
   win.on('closed', () => { win = null; });
 }
 app.whenReady().then(createWindow);

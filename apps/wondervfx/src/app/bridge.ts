@@ -2,7 +2,7 @@
 // JSON requests here (from the stdio MCP script); we answer using the same ops
 // the UI uses. Everything an AI does lands as ONE undo step.
 
-import { bakeLayout, bakeMeta, bakeTimes, cleanOptions, matteFromBlack } from '../core/bake';
+import { bakeLayout, bakeMeta, bakeTimes, cleanOptions, matteFromBlack, softenGlow } from '../core/bake';
 import type { BakeOptions } from '../core/bake';
 import { describeCatalog } from '../core/describe';
 import { compile } from '../core/expr';
@@ -144,6 +144,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 export async function bakeSheet(app: App, times: number[], o: BakeOptions): Promise<string> {
   const L = bakeLayout(o), prev = app.store.doc;
   const clean = clone(prev); clean.stage.bg = '#000000'; clean.stage.bg2 = '#000000'; clean.stage.grid = 'none';
+  const glows = prev.stage.filters.some((f) => f.on && f.type === 'bloom');
   const sheet = document.createElement('canvas'); sheet.width = L.width; sheet.height = L.height;
   const sg = sheet.getContext('2d')!;
   const tmp = document.createElement('canvas'); tmp.width = tmp.height = o.size;
@@ -155,6 +156,7 @@ export async function bakeSheet(app: App, times: number[], o: BakeOptions): Prom
       tg.clearRect(0, 0, o.size, o.size);
       tg.drawImage(await loadImage(app.stage.snapshot('image/png')), 0, 0, o.size, o.size);
       const px = tg.getImageData(0, 0, o.size, o.size);
+      if (glows) softenGlow(px.data, o.size);
       if (o.matte === 'alpha') matteFromBlack(px.data);
       const c = L.cell(k); sg.putImageData(px, c.x, c.y);
     }

@@ -39,6 +39,22 @@ export function bakeLayout(o: BakeOptions) {
   return { cols, rows, width: cols * o.size, height: rows * o.size, cell: (k: number) => ({ x: (k % cols) * o.size, y: Math.floor(k / cols) * o.size }) };
 }
 
+/**
+ * Bloom spreads a faint light over the whole frame; cut off at the edges it would show as a square in a game. In place, on a
+ * light-on-black picture: takes that light away (the typical colour along the border), then fades out towards a circle that touches the edges.
+ */
+export function softenGlow(rgba: Uint8ClampedArray, size: number): void {
+  const last = size - 1, border: number[] = [];
+  for (let i = 0; i < size; i++) border.push(i, last * size + i, i * size, i * size + last);
+  // at most half brightness: something that fills the frame is not haze
+  const haze = [0, 1, 2].map((c) => Math.min(128, border.map((p) => rgba[p * 4 + c]).sort((a, b) => a - b)[border.length >> 1]));
+  for (let p = 0; p < size * size; p++) {
+    const r = Math.hypot((2 * (p % size)) / last - 1, (2 * Math.floor(p / size)) / last - 1);
+    const t = Math.min(1, Math.max(0, (1 - r) / 0.25)), fade = t * t * (3 - 2 * t);
+    for (let c = 0; c < 3; c++) rgba[p * 4 + c] = Math.max(0, ((rgba[p * 4 + c] - haze[c]) * 255) / (255 - haze[c])) * fade;
+  }
+}
+
 /** Light-on-black picture -> transparent PNG data, in place: alpha = brightest channel, colour un-premultiplied. */
 export function matteFromBlack(rgba: Uint8ClampedArray | Uint8Array): void {
   for (let i = 0; i < rgba.length; i += 4) {
