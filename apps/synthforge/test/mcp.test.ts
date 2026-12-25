@@ -22,7 +22,7 @@ test('MCP server speaks the protocol and renders audio', async () => {
   await client.connect(transport);
   try {
     const tools = (await client.listTools()).tools.map((t) => t.name);
-    for (const t of ['describe_format', 'list_patches', 'get_patch', 'render_note', 'make_sfx', 'make_tone', 'view_audio', 'render_sfx', 'compose_song', 'render_song', 'mix_report', 'analyze_audio', 'convert_audio', 'render_nexus_pack']) {
+    for (const t of ['describe_format', 'list_patches', 'get_patch', 'render_note', 'make_sfx', 'make_tone', 'view_audio', 'render_sfx', 'compose_song', 'render_song', 'mix_report', 'analyze_audio', 'convert_audio', 'render_nexus_pack', 'song_text', 'edit_song', 'song_history', 'compare_audio']) {
       assert.ok(tools.includes(t), `tool ${t}`);
     }
 
@@ -70,6 +70,24 @@ test('MCP server speaks the protocol and renders audio', async () => {
 
     const an = JSON.parse(asText(await client.callTool({ name: 'analyze_audio', arguments: { file: 'a4.wav' } })));
     assert.equal(an.hasNaN, false);
+
+    // read the song compactly, change it, look at the difference, take it back
+    const call = async (name: string, args: Record<string, unknown>) => (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { type: string; text?: string }[] };
+    const text = asText(await call('song_text', { file: song.songJson }));
+    assert.match(text, /^song .*bpm=/);
+    const edit = await call('edit_song', { file: song.songJson, changes: 'master normalize=-6', compare: true, note: 'quieter' });
+    const edited = JSON.parse(asText(edit));
+    assert.ok(edited.saved && edited.undoSteps === 1 && edited.comparison.delta.peakDb < -3, asText(edit));
+    assert.ok(edit.content.some((c) => c.type === 'image'), 'compare attaches a picture');
+    assert.equal((await call('edit_song', { file: song.songJson, changes: 'song bpm=9' })).isError, true);
+    assert.equal(JSON.parse(asText(await call('song_history', { file: song.songJson }))).undo.length, 1, 'a refused change leaves no trace');
+    assert.deepEqual(JSON.parse(asText(await call('song_history', { file: song.songJson, action: 'undo' }))).undone, ['quieter']);
+    assert.equal(asText(await call('song_text', { file: song.songJson })), text);
+    const made = JSON.parse(asText(await call('edit_song', { file: 'typed.json', changes: 'song bpm=120 bars=1\ntrack k patch=kick pitch=C4\n  0: x . . .' })));
+    assert.ok(made.created && made.saved);
+    const cmp = JSON.parse(asText(await call('compare_audio', { before: song.audio.file, after: again.file, view: false })));
+    assert.equal(typeof cmp.identical, 'boolean');
+    assert.equal((await call('edit_song', { file: '../outside.json', changes: 'song bpm=120 bars=1' })).isError, true);
 
     const bad = await client.callTool({ name: 'get_patch', arguments: { id: 'does.not.exist' } });
     assert.equal(bad.isError, true);

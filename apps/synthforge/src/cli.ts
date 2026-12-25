@@ -12,7 +12,10 @@ import type { Patch, SfxDef, Song, Stereo } from './core/types';
 import { AUDIO_FORMATS, FORMAT_INFO, formatFromName, parseFormat, withExt, type EncodeOpts } from './core/encode';
 import { NEXUS_MUSIC, NEXUS_SFX, nexusSfxDef, nexusSong } from './game/nexus';
 import { encodePng, readJsonFile, readWavFile, resolveOut, writeAudioFile, writeJsonFile } from './node/io';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { compareAudio, renderComparison } from './core/compare';
+import { applySongChanges, parseSongText, songToText } from './core/songtext';
+import { commitSong, stepSong } from './node/history';
 import { basename, join } from 'node:path';
 
 const HELP = `SynthForge - sounds from nothing
@@ -21,7 +24,12 @@ const HELP = `SynthForge - sounds from nothing
   sfx <kind|file.json> [--seed 1] [--pitch 1] [--length 1] [--out name.wav]
   tone <hz[+hz...]> [--wave sine] [--dur 5] [--sat 0.4] [--beat 0.8] [--glide 30] [--loop] [--out name.wav]   exact frequencies, e.g. tone 40 or tone 40+80+120
   compose <style> [--key A] [--scale minor] [--bpm 110] [--bars 16] [--seed 1] [--loop] [--out song.wav] [--json song.json]
-  song <file.json> [--out name.wav]
+  song <file.json|file.txt> [--out name.wav]   a song as JSON or in the compact text format
+  text <song.json> [--tracks bass,lead] [--bars 8-15]   show a song in the compact text format
+  edit <song.json> <changes.txt> [--note "..."] [--dry]   change a song; a new file takes a complete song
+  undo <song.json> [--steps 1]   take back edits (redo brings them back)
+  redo <song.json> [--steps 1]
+  compare <before.wav> <after.wav> [--kind sfx|music|tone] [--out name.png]   measurements and a picture of both
   convert <file.wav> [out.ogg]   re-encode a WAV (path relative to the current folder) into another format
   analyze <file.wav>         measurements and lint findings
   view <file.wav> [--start 0] [--end 10] [--width 1100] [--out name.png]   waveform + spectrogram picture
@@ -79,6 +87,9 @@ async function save(out: string, st: Stereo, opts: EncodeOpts, lint: LintOpts = 
   report(path, st, lint);
 }
 
+/** a path as given if it exists, else under out/ */
+const find = (p: string): string => (existsSync(p) ? p : resolveOut(p, p));
+
 async function main(): Promise<void> {
   const { pos, flags } = parse(process.argv.slice(2));
   const cmd = pos.shift();
@@ -129,9 +140,45 @@ async function main(): Promise<void> {
       break;
     }
     case 'song': {
-      const song = readJsonFile<Song>(pos[0]);
+      if (!pos[0]) throw new Error('song: a .json or compact .txt file is required');
+      const song = pos[0].endsWith('.json') ? readJsonFile<Song>(find(pos[0])) : parseSongText(readFileSync(find(pos[0]), 'utf8'));
       const st = renderSong(song);
       await save(resolveOut(flags.out, 'song.wav'), st, ex, { kind: 'music', loop: song.loop });
+      break;
+    }
+    case 'text': {
+      if (!pos[0]) throw new Error('text: a song .json is required');
+      process.stdout.write(songToText(readJsonFile<Song>(find(pos[0])), { tracks: flags.tracks?.split(','), bars: flags.bars }));
+      break;
+    }
+    case 'edit': {
+      if (!pos[0]?.endsWith('.json') || !pos[1]) throw new Error('edit: a song .json and a file with change lines are required');
+      const path = find(pos[0]);
+      const changes = readFileSync(pos[1], 'utf8');
+      const before = existsSync(path) ? readJsonFile<Song>(path) : null;
+      const { song, log } = before ? applySongChanges(before, changes) : { song: parseSongText(changes), log: ['new song'] };
+      for (const l of log) console.log(`  ${l}`);
+      if (flags.dry) console.log('dry run: nothing saved');
+      else console.log(`saved ${path}  (${commitSong(path, before, song, flags.note ?? log.join('; ').slice(0, 160)).undoSteps} undo steps)`);
+      break;
+    }
+    case 'undo':
+    case 'redo': {
+      if (!pos[0]) throw new Error(`${cmd}: a song .json is required`);
+      const r = stepSong(find(pos[0]), cmd, num('steps', 1));
+      for (const n of r.done) console.log(`${cmd}: ${n}`);
+      if (r.warning) console.log(`note: ${r.warning}`);
+      break;
+    }
+    case 'compare': {
+      if (!pos[1]) throw new Error('compare: two .wav files are required');
+      const read = (p: string): Stereo => { const w = readWavFile(find(p)); return { l: w.l, r: w.r ?? w.l, sr: w.sr }; };
+      const a = read(pos[0]), b = read(pos[1]);
+      console.log(JSON.stringify(compareAudio(a, b, { kind: (flags.kind as LintOpts['kind']) ?? 'sfx' }), null, 2));
+      const im = renderComparison(a, b);
+      const out = resolveOut(flags.out, `compare_${basename(pos[1]).replace(/\.wav$/i, '')}.png`);
+      writeFileSync(out, encodePng(im.rgba, im.width, im.height));
+      console.log(`wrote ${out}  (before on top, after below)`);
       break;
     }
     case 'convert': {

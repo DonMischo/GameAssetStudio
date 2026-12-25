@@ -11,6 +11,7 @@ export interface SpectrogramOpts {
   /** seconds, default 0 */ start?: number;
   /** seconds, default end of file */ end?: number;
   /** dynamic range shown, default 80 dB */ range?: number;
+  /** level of the brightest colour in dB; default = the loudest bin of this picture. Set it to compare two pictures. */ refDb?: number;
 }
 
 export interface SpectrogramImage {
@@ -131,7 +132,7 @@ export function renderSpectrogram(l: Float32Array, r: Float32Array | null, sr: n
     }
   }
   const range = o.range ?? 80;
-  const refDb = 20 * Math.log10(maxMag);
+  const refDb = o.refDb ?? 20 * Math.log10(maxMag);
   const sy0 = WAVE_H + GAP;
   for (let y = 0; y < SPEC_H; y++) {
     for (let x = 0; x < PW; x++) {

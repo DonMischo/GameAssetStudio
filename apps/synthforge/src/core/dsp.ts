@@ -39,12 +39,15 @@ export class Svf {
   }
 }
 
+// a corner at or above Nyquist (the 6 kHz shelf in an 8 kHz render) makes the filter blow up
+const angle = (f: number, sr: number): number => TAU * Math.min(f / sr, 0.45);
+
 /** RBJ biquad, used by the EQ. */
 export class Biquad {
   private b0 = 1; private b1 = 0; private b2 = 0; private a1 = 0; private a2 = 0;
   private x1 = 0; private x2 = 0; private y1 = 0; private y2 = 0;
   setLowShelf(f: number, db: number, sr: number): void {
-    const A = Math.pow(10, db / 40), w = (TAU * f) / sr, c = Math.cos(w), s = Math.sin(w);
+    const A = Math.pow(10, db / 40), w = angle(f, sr), c = Math.cos(w), s = Math.sin(w);
     const al = (s / 2) * Math.SQRT2, sq = 2 * Math.sqrt(A) * al;
     this.norm(
       A * (A + 1 - (A - 1) * c + sq), 2 * A * (A - 1 - (A + 1) * c), A * (A + 1 - (A - 1) * c - sq),
@@ -52,7 +55,7 @@ export class Biquad {
     );
   }
   setHighShelf(f: number, db: number, sr: number): void {
-    const A = Math.pow(10, db / 40), w = (TAU * f) / sr, c = Math.cos(w), s = Math.sin(w);
+    const A = Math.pow(10, db / 40), w = angle(f, sr), c = Math.cos(w), s = Math.sin(w);
     const al = (s / 2) * Math.SQRT2, sq = 2 * Math.sqrt(A) * al;
     this.norm(
       A * (A + 1 + (A - 1) * c + sq), -2 * A * (A - 1 + (A + 1) * c), A * (A + 1 + (A - 1) * c - sq),
@@ -60,7 +63,7 @@ export class Biquad {
     );
   }
   setPeak(f: number, db: number, q: number, sr: number): void {
-    const A = Math.pow(10, db / 40), w = (TAU * f) / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q);
+    const A = Math.pow(10, db / 40), w = angle(f, sr), c = Math.cos(w), al = Math.sin(w) / (2 * q);
     this.norm(1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A);
   }
   private norm(b0: number, b1: number, b2: number, a0: number, a1: number, a2: number): void {

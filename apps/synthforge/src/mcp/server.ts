@@ -3,12 +3,15 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { analyze } from '../core/analyze';
 import { lintAudio, type LintOpts } from '../core/lint';
 import { renderSpectrogram } from '../core/spectrogram';
+import { compareAudio, renderComparison } from '../core/compare';
+import { applySongChanges, parseSongText, songToText, validateSong } from '../core/songtext';
+import { commitSong, songHistory, stepSong } from '../node/history';
 import { BANK, FAMILIES, getPatch, listPatches } from '../core/bank';
 import { STYLES, SCALES, composeSong } from '../core/compose';
 import { SFX_KINDS, makeSfx, renderSfx } from '../core/sfx';
@@ -83,10 +86,28 @@ async function save(st: Stereo, a: ExportArgs, fallback: string, mono = false, o
   return info;
 }
 
-function loadSong(song: unknown, file: string | undefined): Song {
+function loadSong(song: unknown, file: string | undefined, compact?: string): Song {
   if (file) return readJsonFile<Song>(resolveOut(file, file));
+  if (compact) return parseSongText(compact);
   if (song && typeof song === 'object') return song as Song;
-  throw new Error('give either `song` (object) or `file` (a song .json under out/)');
+  throw new Error('give `file` (a song .json under out/), `text` (compact format) or `song` (object)');
+}
+
+const songArg = z.object({ bpm: z.number(), bars: z.number(), tracks: z.array(z.object({ name: z.string() }).passthrough()) }).passthrough().optional();
+const textArg = z.string().optional().describe('a complete song in the compact text format (see song_text)');
+const readWav = (file: string): Stereo => {
+  const w = readWavFile(resolveOut(file, file));
+  return { l: w.l, r: w.r ?? w.l, sr: w.sr };
+};
+/** compares two signals and, unless told not to, attaches the picture of both */
+function comparison(before: Stereo, after: Stereo, lint: LintOpts, o: { view?: boolean; start?: number; end?: number; width?: number } = {}) {
+  const info: Record<string, unknown> = { ...compareAudio(before, after, lint) };
+  if (o.view !== false) {
+    const im = renderComparison(before, after, { start: o.start, end: o.end, width: o.width });
+    pendingImage = encodePng(im.rgba, im.width, im.height);
+    info.imageGuide = `two pictures on the same time axis (${im.startSec} to ${im.endSec} s) and colour scale, separated by an orange bar: before on top, after below. Each has the waveform above a spectrogram (${im.fminHz} to ${im.fmaxHz} Hz, log axis).`;
+  }
+  return info;
 }
 
 const fxSchema = z.object({ type: z.string() }).passthrough();
@@ -214,7 +235,7 @@ server.registerTool(
   'compose_song',
   {
     title: 'Compose a track',
-    description: `Procedurally composes a complete multi-track song (chords, bass, drums, arpeggios, melody; auto-balanced mix) from a style, key, scale and seed, writes the song JSON and renders audio (WAV by default; ogg/mp3/flac via format). Styles: ${STYLES.join(', ')}. Scales: ${Object.keys(SCALES).join(', ')}. The JSON can be edited and re-rendered with render_song.`,
+    description: `Procedurally composes a complete multi-track song (chords, bass, drums, arpeggios, melody; auto-balanced mix) from a style, key, scale and seed, writes the song JSON and renders audio (WAV by default; ogg/mp3/flac via format). Styles: ${STYLES.join(', ')}. Scales: ${Object.keys(SCALES).join(', ')}. Change the result with edit_song (song_text shows it compactly), then render_song.`,
     inputSchema: {
       style: z.enum(STYLES),
       key: z.string().optional().describe('C, C#, Db, D ... B'),
@@ -255,11 +276,11 @@ server.registerTool(
   'render_song',
   {
     title: 'Render a song JSON',
-    description: 'Renders a song (object, or a .json file under out/) to audio (WAV by default). Use this after editing a composed song or writing one by hand.',
-    inputSchema: { song: z.object({ bpm: z.number(), bars: z.number(), tracks: z.array(z.object({ name: z.string() }).passthrough()) }).passthrough().optional(), file: z.string().optional(), sample_rate: sr, out: outName, view, ...exportSchema },
+    description: 'Renders a song (a .json file under out/, compact text, or an object) to audio (WAV by default). Use this after editing a composed song or writing one by hand.',
+    inputSchema: { song: songArg, file: z.string().optional(), text: textArg, sample_rate: sr, out: outName, view, ...exportSchema },
   },
-  guard((a: ExportArgs & { view?: boolean; song?: Record<string, unknown>; file?: string; sample_rate?: number; out?: string }) => {
-    const song = loadSong(a.song, a.file);
+  guard((a: ExportArgs & { view?: boolean; song?: Record<string, unknown>; file?: string; text?: string; sample_rate?: number; out?: string }) => {
+    const song = loadSong(a.song, a.file, a.text);
     const st = renderSong(song, { sr: a.sample_rate });
     return save(st, a, `${slug(song.title ?? 'song')}.wav`, false, { kind: 'music', loop: song.loop, view: a.view });
   }),
@@ -270,10 +291,10 @@ server.registerTool(
   {
     title: 'Measure the mix',
     description: 'Renders every track on its own and reports loudness (perceptually weighted, loudest 400 ms), peak, spectral centroid and band energy per track plus the master. Use it to judge balance without listening. With balance=true it also returns the song with auto-balanced track gains.',
-    inputSchema: { song: z.object({ bpm: z.number(), bars: z.number(), tracks: z.array(z.object({ name: z.string() }).passthrough()) }).passthrough().optional(), file: z.string().optional(), balance: z.boolean().optional() },
+    inputSchema: { song: songArg, file: z.string().optional(), text: textArg, balance: z.boolean().optional() },
   },
-  guard((a: { song?: Record<string, unknown>; file?: string; balance?: boolean }) => {
-    const song = loadSong(a.song, a.file);
+  guard((a: { song?: Record<string, unknown>; file?: string; text?: string; balance?: boolean }) => {
+    const song = loadSong(a.song, a.file, a.text);
     const rep = mixReport(song);
     if (!a.balance) return rep;
     const balanced = autoBalance(song);
@@ -319,6 +340,85 @@ server.registerTool(
       lint: lintAudio(section.l, section.r, w.sr, {}),
     };
   }),
+);
+
+server.registerTool(
+  'song_text',
+  {
+    title: 'Read a song in the compact format',
+    description: 'Shows a song file as compact text, far shorter than its JSON: a `song` line, then per track a `track NAME patch=... gain=...` line followed by `BARS: steps` lines (bars are 0-based: 0-7, 0,2,4 or 0-14/2; `-*15` means `-` fifteen times). Narrow it with tracks and bars. edit_song takes the same syntax.',
+    inputSchema: { file: z.string().describe('song .json under out/'), tracks: z.array(z.string()).optional(), bars: z.string().optional().describe('e.g. 8-15') },
+  },
+  guard((a: { file: string; tracks?: string[]; bars?: string }) => songToText(loadSong(undefined, a.file), { tracks: a.tracks, bars: a.bars })),
+);
+
+server.registerTool(
+  'edit_song',
+  {
+    title: 'Change a song (with undo)',
+    description: [
+      'Changes a song file by writing only what differs, as one transaction: if any line is wrong, nothing is saved. Every saved change can be taken back with song_history.',
+      'Lines: `song bpm=110`, `master normalize=-2`, `reverb size=0.9` (key=null removes a key); `track bass gain=0.7 patch.filter.cutoff=900` (adds the track if it is new and patch= is given), followed by bar lines `8-11: F#2 . F#2 .` that replace what the track plays there (`8-11: .` empties them);',
+      '`remove track arp`, `rename track a b`, `clear bass 4-7` (`*` = all tracks), `transpose lead +12 8-15` (`*` skips drums), `copy * 0-7 to 16`.',
+      'If the file does not exist yet, the text must be a complete song and is saved as a new one. compare=true renders the song before and after and returns measurements and a picture of both.',
+    ].join(' '),
+    inputSchema: {
+      file: z.string().describe('song .json under out/'),
+      changes: z.string(),
+      note: z.string().optional().describe('short description for the undo list'),
+      dry_run: z.boolean().optional().describe('check and report, save nothing'),
+      compare: z.boolean().optional().describe('render before and after and compare them (takes as long as two renders)'),
+      sample_rate: sr,
+    },
+  },
+  guard((a: { file: string; changes: string; note?: string; dry_run?: boolean; compare?: boolean; sample_rate?: number }) => {
+    if (!/\.json$/i.test(a.file)) throw new Error('a song file ends in .json');
+    const path = resolveOut(a.file, a.file);
+    const before = existsSync(path) ? readJsonFile<Song>(path) : null;
+    const { song, log } = before ? applySongChanges(before, a.changes) : { song: parseSongText(a.changes), log: ['new song'] };
+    validateSong(song);
+    const info: Record<string, unknown> = { file: path, created: !before, saved: !a.dry_run, changes: log, bars: song.bars, bpm: song.bpm, seconds: +songSeconds(song).toFixed(1), tracks: song.tracks.map((t) => t.name) };
+    if (a.compare && before) {
+      const rate = a.sample_rate ?? 22050;
+      info.comparison = comparison(renderSong(before, { sr: rate }), renderSong(song, { sr: rate }), { kind: 'music', loop: song.loop });
+    }
+    if (!a.dry_run) info.undoSteps = commitSong(path, before, song, a.note ?? (log.join('; ').slice(0, 160) || 'no visible change')).undoSteps;
+    return info;
+  }),
+);
+
+server.registerTool(
+  'song_history',
+  {
+    title: 'Undo or redo song changes',
+    description: 'For a song changed with edit_song: list what can be taken back (newest first), undo it, or redo it. Up to 50 steps are kept.',
+    inputSchema: { file: z.string().describe('song .json under out/'), action: z.enum(['list', 'undo', 'redo']).optional().describe('default list'), steps: z.number().int().min(1).max(50).optional() },
+  },
+  guard((a: { file: string; action?: 'list' | 'undo' | 'redo'; steps?: number }) => {
+    const path = resolveOut(a.file, a.file);
+    if (!a.action || a.action === 'list') return songHistory(path);
+    const { song, ...rest } = stepSong(path, a.action, a.steps);
+    return { [a.action === 'undo' ? 'undone' : 'redone']: rest.done, undoSteps: rest.undoSteps, redoSteps: rest.redoSteps, warning: rest.warning, bars: song.bars, bpm: song.bpm, tracks: song.tracks.map((t) => t.name) };
+  }),
+);
+
+server.registerTool(
+  'compare_audio',
+  {
+    title: 'Compare two WAV files',
+    description: 'Before and after: two WAVs under out/. Returns both sets of measurements, the differences, the time sections that differ, lint findings fixed and newly introduced, and a picture with both on the same time axis and colour scale. Use it to check that a change did what you meant.',
+    inputSchema: {
+      before: z.string().describe('WAV path relative to out/'),
+      after: z.string().describe('WAV path relative to out/'),
+      kind: z.enum(['sfx', 'music', 'tone']).optional().describe('which lint rules apply, default sfx'),
+      start: z.number().min(0).optional().describe('picture from this second'),
+      end: z.number().min(0).optional().describe('picture up to this second'),
+      width: z.number().int().min(300).max(2400).optional(),
+      view: z.boolean().optional().describe('false = numbers only'),
+    },
+  },
+  guard((a: { before: string; after: string; kind?: 'sfx' | 'music' | 'tone'; start?: number; end?: number; width?: number; view?: boolean }) =>
+    comparison(readWav(a.before), readWav(a.after), { kind: a.kind ?? 'sfx' }, a)),
 );
 
 server.registerTool(

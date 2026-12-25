@@ -49,7 +49,7 @@ Con Claude Code: `claude mcp add synthforge --scope user --env SYNTHFORGE_OUT=/p
 En Windows usa `cmd /c npx tsx C:/ruta/a/synthforge/src/mcp/server.ts` como comando (Git Bash reescribe un `/c` suelto; allí define `MSYS_NO_PATHCONV=1`).
 
 Herramientas: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `make_tone`, `render_sfx`, `compose_song`,
-`render_song`, `mix_report`, `analyze_audio`, `convert_audio`, `render_nexus_pack`.
+`render_song`, `mix_report`, `analyze_audio`, `convert_audio`, `render_nexus_pack`, `song_text`, `edit_song`, `song_history`, `compare_audio`.
 
 Los archivos se escriben en `out/` (se cambia con `SYNTHFORGE_OUT`); las rutas fuera de esa carpeta se rechazan salvo con `SYNTHFORGE_ALLOW_ABS=1`. Un asistente no puede escuchar, por eso cada renderizado devuelve mediciones: pico, RMS, tono detectado, centroide espectral, energía por banda y, en `mix_report`, el volumen por pista.
 

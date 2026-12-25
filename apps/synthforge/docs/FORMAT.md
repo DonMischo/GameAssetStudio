@@ -108,6 +108,58 @@ Track options: `gain`, `pan` (-1..1), `fx`, `sends {reverb, delay}`, `duck {by, 
 `transpose`, `gate`, `mute`, `solo`. `compose_song` writes this format for you; edit the JSON, render again.
 `mix_report` measures every track's loudness and tone so you can judge a mix without listening.
 
+## Compact song text
+
+The same song in about a quarter of the space. `song_text` (CLI `text`) writes it, `render_song` and `mix_report` read
+it (`text` argument), and `edit_song` (CLI `edit`) changes a song file with it.
+
+```text
+song title="Night drive" bpm=104 bars=8 swing=0.05
+reverb type=reverb size=0.8
+master normalize=-1.5 fx=[{"type":"comp","threshold":-14}]
+track kick patch=kick pitch=C4
+  0-7: X . . . X . . . X . . . X . . .
+track bass patch=bass.synthwave duck={"by":"kick","amount":0.5,"release":0.25}
+  0,2,4,6: F#2 . F#2 F#2 F#2 . F#2 F#2 F#2 . F#2 F#2 F#2 . F#3 F#2
+  1,3,5,7: A2 -*15
+track pad patch=pad.synthwave sends.reverb=0.3
+  0: F#3+A3+C#4 -*31
+```
+
+* Header lines take `key=value` with the keys of the JSON; objects and lists are written as JSON. `a.b=value` reaches
+  into one (`sends.reverb=0.3`, `patch.filter.cutoff=900`, which turns a bank patch into a private copy of it).
+* A bar line is `BARS: steps` under its track. Bars are 0-based: `3`, `0-7`, `0,2,4`, `0-14/2`. The steps are the step
+  notation above, plus `tok*n` for n times the same token. A pattern longer than a bar occupies the following bars too.
+* Other clip kinds: `4 transpose=12: steps` and `0 notes: 0/1.5/C4/0.8 2/1/E4` (beat/length/note/velocity).
+* `#` starts a comment line.
+
+### Changing a song
+
+`edit_song` takes only the lines that differ. A bar line replaces what the track plays in those bars (`8-11: .` empties
+them), a `track` line merges its settings, `key=null` removes a setting. There are also commands:
+
+```text
+song bpm=110 bars=24
+track bass gain=0.7
+  8-11: A1 . A1 . A1 . A1 . A1 . A1 . A2 . A1 .
+track strings patch=strings
+  12: A3+C4+E4 -*15
+# also: remove reverb, remove delay
+remove track arp
+# * = every track
+clear bass 4-7
+# * leaves drum tracks alone
+transpose lead +12 8-15
+copy * 0-7 to 16
+rename track lead solo
+```
+
+The change is a transaction: one bad line and nothing is saved, with the line number and the reason. Every saved change
+keeps the previous version in `name.history.json` next to the song (50 steps), for `song_history` (CLI `undo`, `redo`).
+`compare: true` renders the song before and after; `compare_audio` (CLI `compare`) does the same for two WAV files:
+measurements, differing time sections, lint findings fixed and new, and one picture of both on the same scales. The
+master is normalized, so making one track louder can show as everything else getting quieter.
+
 ## Audio files
 
 Every render can be written as `wav` (default), `aiff`, `flac`, `mp3` or `ogg`: the `format` option of the MCP tools,

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+* Compact song text format: the same song in about a quarter of the space. MCP `song_text`, a `text` argument on `render_song` and `mix_report`, CLI `text`.
+* MCP `edit_song` and CLI `edit`: change a song by writing only what differs, as one transaction.
+* Undo and redo for edited songs (MCP `song_history`, CLI `undo` / `redo`), up to 50 steps.
+* Before/after comparison: MCP `compare_audio`, `compare: true` on `edit_song`, CLI `compare`. Measurements, differing time sections, lint findings fixed and new, and one picture of both.
+* Fixed: renders below 12 kHz sample rate could be all NaN (silent) when the master EQ had a high shelf above Nyquist.
+
 ## 0.3.0 (2026-12-21)
 
 * Every render tool now returns lint findings (clipping, DC offset, silent gaps, level jumps, phase problems, cut-off ends, loop seams).

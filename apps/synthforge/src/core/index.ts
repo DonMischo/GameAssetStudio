@@ -13,3 +13,5 @@ export * from './encode';
 export * from './analyze';
 export * from './lint';
 export * from './spectrogram';
+export * from './compare';
+export * from './songtext';

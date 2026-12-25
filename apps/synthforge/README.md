@@ -39,7 +39,7 @@ npx tsx src/cli.ts compose synthwave --bars 16 --seed 7 --json synth.json
 npm run dist         # installers for your OS into release/
 ```
 
-CLI (`npm run cli -- <command>`): `note`, `sfx`, `tone`, `compose`, `song`, `convert`, `analyze`, `list`, `game`. Output goes to `out/`. `--format wav|aiff|flac|mp3|ogg` (or an `--out` name with that extension) picks the file format; `--bits`, `--quality`, `--bitrate` and `--mono` tune it, and `convert boom.wav boom.ogg` re-encodes a WAV.
+CLI (`npm run cli -- <command>`): `note`, `sfx`, `tone`, `compose`, `song`, `convert`, `analyze`, `view`, `compare`, `text`, `edit`, `undo`, `redo`, `list`, `game`. Output goes to `out/`. `--format wav|aiff|flac|mp3|ogg` (or an `--out` name with that extension) picks the file format; `--bits`, `--quality`, `--bitrate` and `--mono` tune it, and `convert boom.wav boom.ogg` re-encodes a WAV.
 
 ## MCP server
 
@@ -55,7 +55,7 @@ With Claude Code: `claude mcp add synthforge --scope user --env SYNTHFORGE_OUT=/
 On Windows use `cmd /c npx tsx C:/path/to/synthforge/src/mcp/server.ts` as the command (Git Bash rewrites a bare `/c`; set `MSYS_NO_PATHCONV=1` there).
 
 Tools: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `make_tone`, `render_sfx`, `compose_song`,
-`render_song`, `mix_report`, `analyze_audio`, `convert_audio`, `render_nexus_pack`.
+`render_song`, `mix_report`, `analyze_audio`, `convert_audio`, `render_nexus_pack`, `song_text`, `edit_song`, `song_history`, `compare_audio`.
 
 Files are written to `out/` (override with `SYNTHFORGE_OUT`); paths outside it are refused unless
 `SYNTHFORGE_ALLOW_ABS=1`. An assistant cannot listen, so every render returns measurements: peak, RMS, detected
@@ -63,6 +63,11 @@ pitch, spectral centroid, band energy, per-track loudness in `mix_report`, and a
 silent gaps, level jumps, phase problems, a click at the end or at the loop seam). Add `view: true` to a render, or call
 `view_audio` on any WAV, to get a **picture**: waveform on top, spectrogram below (log frequency axis), so the assistant
 can see sweeps, wobble speed and gaps. CLI: `npm run cli -- view file.wav`.
+
+Songs can be read and changed without touching JSON: `song_text` shows a song in a compact line format about a quarter
+of the size, `edit_song` applies only the lines that differ (all or nothing), `song_history` undoes and redoes, and
+`compare_audio` or `compare: true` puts before and after side by side: numbers and one picture. See
+[docs/FORMAT.md](docs/FORMAT.md#compact-song-text).
 
 ## Game sound pack (example)
 

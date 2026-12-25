@@ -51,7 +51,7 @@ Med Claude Code: `claude mcp add synthforge --scope user --env SYNTHFORGE_OUT=/p
 På Windows används `cmd /c npx tsx C:/sökväg/till/synthforge/src/mcp/server.ts` som kommando (Git Bash skriver om ett fristående `/c`; sätt `MSYS_NO_PATHCONV=1` där).
 
 Verktyg: `describe_format`, `list_patches`, `get_patch`, `render_note`, `make_sfx`, `make_tone`, `render_sfx`, `compose_song`,
-`render_song`, `mix_report`, `analyze_audio`, `convert_audio`, `render_nexus_pack`.
+`render_song`, `mix_report`, `analyze_audio`, `convert_audio`, `render_nexus_pack`, `song_text`, `edit_song`, `song_history`, `compare_audio`.
 
 Filer skrivs till `out/` (ändras med `SYNTHFORGE_OUT`); sökvägar utanför nekas om inte `SYNTHFORGE_ALLOW_ABS=1` är satt. En assistent kan inte lyssna, så varje rendering returnerar mätvärden: topp, RMS, uppmätt tonhöjd, spektral tyngdpunkt, bandenergi och, i `mix_report`, ljudstyrka per spår.
 
