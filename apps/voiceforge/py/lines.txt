@@ -1,0 +1,13 @@
+# id | language (de, en) | style | text
+# The style picks the recording to clone from: recordings\<name>\<language>_<style>.wav (falls back to neutral).
+greet    | de | neutral | Willkommen in Glimmerfeld! Ich bin der alte Quorzel, und wer bist du?
+shout    | de | angry   | Nein! Raus aus meinem Garten, und zwar sofort!
+cheer    | de | happy   | Du hast es geschafft! Ich wusste, dass du das kannst!
+numbers  | de | neutral | Das macht 25 Goldstücke und 3 Drachenschuppen, bitte.
+umlauts  | de | neutral | Über den grünen Brücken blühen im März schöne Äpfelbäume.
+short    | de | neutral | Hm. Na gut.
+long     | de | neutral | Als die Sonne unterging, schlich der kleine Drache leise zurück in seine Höhle, rollte sich auf dem warmen Stein zusammen und träumte vom nächsten Abenteuer.
+en_greet | en | neutral | Welcome, traveller. The bridge is closed until morning, I'm afraid.
+en_shout | en | angry   | Get out of my garden, right now!
+sad      | de | sad     | Er ist fort, und ich weiß nicht, ob er je zurückkommt.
+scared   | de | scared  | Pssst! Hinter dir, da bewegt sich etwas im Schatten!

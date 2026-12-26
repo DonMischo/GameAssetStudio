@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* VoiceForge (`apps/voiceforge`): clone your own voices on your own PC. A local page to set up the engines, record or
+  import, fine-tune and compare Qwen3-TTS, VoxCPM2 and Chatterbox; command line and status-only MCP. Not yet a desktop tab.
 * Four new tools, as command line and MCP (not yet tabs in the desktop app), all in the MCP gateway:
   DreamWeave (batch art on a local ComfyUI), PlayProof (Godot screenshot and frame-time checks),
   FigureForge (sprite sheets from animated `.glb` figures) and BalanceBench (economy and rule simulation).

@@ -1,0 +1,104 @@
+# German training sentences: id | mood | text
+# mood "all" = read once in every mood. These teach the difference between the moods, because the words stay the same.
+# Numbers are written out on purpose. Keep lines.txt (the test lines) out of this file.
+
+c01 | all | Der Schlüssel liegt unter dem dritten Stein neben der alten Tür.
+c02 | all | Morgen früh fahren wir mit dem Boot hinüber auf die Insel.
+c03 | all | Ich habe deinen Brief gestern Abend auf den Tisch gelegt.
+c04 | all | Die Müllerin hat schon wieder alle Säcke in den Keller getragen.
+c05 | all | Hinter dem Hügel beginnt der Wald, von dem alle sprechen.
+c06 | all | Er kommt heute nicht, sein Pferd hat ein Eisen verloren.
+c07 | all | Zwischen den Büchern steckt ein Zettel mit deinem Namen darauf.
+c08 | all | Um Mitternacht läutet die Glocke genau zwölf Mal.
+c09 | all | Das Feuer im Ofen brennt seit heute Morgen ohne Holz.
+c10 | all | Wir sollen die Kiste öffnen, bevor die Sonne untergeht.
+c11 | all | Jemand hat die Laterne vom Haken genommen und mitgenommen.
+c12 | all | Der König will dich noch vor dem Abendessen sprechen.
+
+n01 | neutral | Guten Tag, womit kann ich Ihnen heute behilflich sein?
+n02 | neutral | Gehen Sie geradeaus und biegen Sie beim Brunnen links ab.
+n03 | neutral | Die Bäckerei öffnet um sechs Uhr und schließt am frühen Nachmittag.
+n04 | neutral | Für den Trank brauchst du drei Kräuter, etwas Salz und frisches Wasser.
+n05 | neutral | Das kostet siebenundzwanzig Taler und keinen Pfennig weniger.
+n06 | neutral | Im Jahr achtzehnhundertvierundneunzig wurde diese Brücke gebaut.
+n07 | neutral | Am Donnerstag, dem einundzwanzigsten März, beginnt der Frühling.
+n08 | neutral | Die Fähre legt um Viertel nach neun am östlichen Ufer ab.
+n09 | neutral | Äpfel, Birnen, Pflaumen und Quitten wachsen in unserem Garten.
+n10 | neutral | Über den Bergen ziehen schwere graue Wolken nach Süden.
+n11 | neutral | Öffne das Fenster, damit die frische Luft hereinkommt.
+n12 | neutral | Der Fuchs schleicht vorsichtig durch das hohe Gras.
+n13 | neutral | Meine Schwester spielt jeden Abend Geige am offenen Fenster.
+n14 | neutral | Zuerst schneidest du die Zwiebeln, danach erhitzt du die Pfanne.
+n15 | neutral | Kennst du den Weg zur verlassenen Mühle am Fluss?
+n16 | neutral | Warum hast du mir das nicht schon früher erzählt?
+n17 | neutral | Wann kommst du zurück, und wen bringst du mit?
+n18 | neutral | Ist das wirklich dein Ernst, oder willst du mich nur ärgern?
+n19 | neutral | Vielleicht finden wir in der Bibliothek eine Antwort darauf.
+n20 | neutral | Die Zeichnung zeigt einen Drachen mit sieben spitzen Zähnen.
+n21 | neutral | Pferde, Pfauen und Pinguine passen schlecht in dieselbe Scheune.
+n22 | neutral | Spät in der Nacht standen zwei Spatzen auf der Stange.
+n23 | neutral | Ich möchte noch ein Stückchen Kuchen und eine Tasse Schokolade.
+n24 | neutral | Das Mädchen lächelte höflich und machte einen kleinen Knicks.
+n25 | neutral | Acht Nächte lang wachte der Wächter auf dem Dach.
+n26 | neutral | Der Koch kochte Kirschen in einer riesigen kupfernen Kanne.
+n27 | neutral | Schmetterlinge flattern zwischen den gelben und blauen Blüten.
+n28 | neutral | Ziemlich genau zehn Ziegen zogen zum Zaun.
+n29 | neutral | Jeder junge Jäger jagt im Juni nur ungern.
+n30 | neutral | Lange Schlangen ringelten sich in der warmen Morgensonne.
+n31 | neutral | Die Königin unterschrieb den Vertrag mit goldener Tinte.
+n32 | neutral | Unser Nachbar repariert Uhren, Schlösser und kaputte Regenschirme.
+n33 | neutral | Bitte nimm die Gießkanne und kümmere dich um die Blumen.
+n34 | neutral | Außerdem möchte ich wissen, wohin die Spuren führen.
+n35 | neutral | Ein freundlicher Händler verkaufte uns eine zerknitterte Schatzkarte.
+n36 | neutral | Draußen rauschte der Regen, drinnen knisterte leise der Kamin.
+n37 | neutral | Geschichte, Erdkunde und Rechnen standen heute auf dem Stundenplan.
+n38 | neutral | Der Zauberer murmelte ein paar unverständliche Worte in seinen Bart.
+n39 | neutral | Wenn du fertig bist, räume bitte das Werkzeug wieder ein.
+n40 | neutral | Achtung, die Stufen zum Turm sind schmal und rutschig.
+n41 | neutral | Jetzt drehst du den Hebel nach rechts, bis es zweimal klickt.
+n42 | neutral | Willkommen an Bord, die Überfahrt dauert ungefähr eine halbe Stunde.
+n43 | neutral | Früher lebten hier Fischer, heute nur noch Möwen.
+n44 | neutral | Psst, sei leise, sonst wacht der Riese wieder auf.
+n45 | neutral | Ich heiße Theodora und wohne gleich hinter der Schmiede.
+n46 | neutral | Tschüss, und grüß den Kutscher auf seiner Reise durch den Dschungel.
+n47 | neutral | Der Journalist stellte das Gepäck in die Garage neben die Orangen.
+
+h01 | happy | Hurra, die ersten Kirschen sind endlich reif!
+h02 | happy | Das ist ja wunderbar, ich freue mich riesig für dich!
+h03 | happy | Schau nur, wie schön der Regenbogen über dem See leuchtet!
+h04 | happy | Du bist wirklich gekommen, was für eine tolle Überraschung!
+h05 | happy | Wir haben den Schatz gefunden, und er glitzert herrlich!
+h06 | happy | Juhu, morgen gibt es Pfannkuchen mit Zimt und Zucker!
+h07 | happy | So gut habe ich schon lange nicht mehr gelacht!
+h08 | happy | Fantastisch, das hast du ganz großartig gemacht!
+h09 | happy | Komm tanzen, die Musiker spielen mein Lieblingslied!
+
+a01 | angry | Wer hat hier schon wieder mein Werkzeug durcheinandergebracht?
+a02 | angry | Verschwinde, und lass dich nie wieder in meiner Nähe blicken!
+a03 | angry | Das ist eine Unverschämtheit, so lasse ich nicht mit mir reden!
+a04 | angry | Hör endlich auf damit, ich sage es nicht noch einmal!
+a05 | angry | Du hast versprochen aufzupassen, und jetzt ist alles kaputt!
+a06 | angry | Pfoten weg von meinen Pflaumen, du frecher Dieb!
+a07 | angry | Ich habe die Nase voll von deinen ewigen Ausreden!
+a08 | angry | Bleib sofort stehen, sonst kannst du etwas erleben!
+a09 | angry | Zum Donnerwetter, warum hört mir hier niemand zu?
+
+s01 | sad | Seit du fort bist, ist es im Haus furchtbar still geworden.
+s02 | sad | Es tut mir leid, ich konnte ihn nicht mehr retten.
+s03 | sad | Der alte Apfelbaum hat den Sturm nicht überstanden.
+s04 | sad | Niemand hat an meinen Geburtstag gedacht, nicht einmal du.
+s05 | sad | Ach, früher haben wir hier jeden Sommer zusammen gesessen.
+s06 | sad | Ich glaube, sie kommt nie wieder in unser Dorf zurück.
+s07 | sad | Alles, was ich gebaut habe, liegt nun in Trümmern.
+s08 | sad | Bitte geh noch nicht, ich möchte nicht allein bleiben.
+s09 | sad | Manchmal vermisse ich seine Stimme so sehr, dass es wehtut.
+
+f01 | scared | Hast du das gehört? Da kratzt etwas an der Tür!
+f02 | scared | Bitte nicht, da unten ist es dunkel und eiskalt.
+f03 | scared | Schnell, versteck dich, er kommt direkt auf uns zu!
+f04 | scared | Ich traue mich nicht, die Brücke wackelt schrecklich.
+f05 | scared | Zwei glühende Augen starren mich aus dem Gebüsch an!
+f06 | scared | Hilfe, der Boden unter meinen Füßen bricht weg!
+f07 | scared | Wir haben uns verlaufen, und gleich wird es Nacht.
+f08 | scared | Sag mir, dass das nur der Wind war, bitte.
+f09 | scared | Was, wenn er uns längst bemerkt hat?

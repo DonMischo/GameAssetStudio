@@ -1,0 +1,20 @@
+{
+  "name": "voiceforge",
+  "version": "0.1.0",
+  "description": "Clone your own game voices locally: record, fine-tune and compare (Windows, NVIDIA)",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "DonMischo",
+  "bin": {
+    "voiceforge": "src/cli.mjs",
+    "voiceforge-mcp": "src/mcp.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs start",
+    "test": "node --test"
+  }
+}

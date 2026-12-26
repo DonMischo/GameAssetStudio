@@ -13,6 +13,7 @@ Small tools for making game assets and checking games, in one repo, plus a deskt
 | **PlayProof** | screenshots, frame times and before/after comparison for Godot 4 games (CLI, MCP) | `apps/playproof` |
 | **FigureForge** | sprite sheets from animated `.glb` figures through Blender (CLI, MCP) | `apps/figureforge` |
 | **BalanceBench** | simulate a game economy or rule set and check design targets (CLI, MCP) | `apps/balancebench` |
+| **VoiceForge** | clone your own voices locally: record, fine-tune, compare (local page, CLI, MCP; Windows + NVIDIA) | `apps/voiceforge` |
 
 Each app keeps its own `package.json`, tests and (where it has one) MCP server. Histories of the original repos are preserved.
 Run any app's script from the root with `npm run <script> -w apps/<name>`-style helpers below.
@@ -49,6 +50,7 @@ Each app's own `npm install` is needed once (`npm run install:all` at the root).
 | PlayProof | `apps/playproof/src/mcp.mjs` | needs Godot 4 (`GODOT` or PATH) |
 | FigureForge | `apps/figureforge/src/mcp.mjs` | needs Blender (`BLENDER`, PATH or a standard install) |
 | BalanceBench | `apps/balancebench/src/mcp.mjs` | runs on Node alone |
+| VoiceForge | `apps/voiceforge/src/mcp.mjs` | status only, runs on Node alone |
 
 Register any of them in your MCP client as `{ "command": "node", "args": ["<path>"] }` (SynthForge: `npx tsx <path>`).
 
@@ -56,7 +58,7 @@ Register any of them in your MCP client as `{ "command": "node", "args": ["<path
 
 `mcp/server.mjs` is a gateway: it starts the servers above as child processes and merges their tools
 (`pixelweave_*`, `palettekit_*`, `wondervfx_*`, `synthforge_*`, `dreamweave_*`, `playproof_*`, `figureforge_*`,
-`balancebench_*`), so one registration covers all apps:
+`balancebench_*`, `voiceforge_*`), so one registration covers all apps:
 
 ```json
 { "mcpServers": { "gameassetstudio": { "command": "node", "args": ["<repo>/mcp/server.mjs"] } } }

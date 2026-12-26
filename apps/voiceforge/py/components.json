@@ -1,0 +1,29 @@
+{
+  "qwen": {
+    "label": "Qwen3-TTS 1.7B", "licence": "Apache-2.0", "note": "speaks German and English; full fine-tune",
+    "venv": "qwen", "package": "qwen_tts", "torch": "2.6.0", "cuda": "cu124", "packages": ["qwen-tts==0.1.1"],
+    "model": { "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "revision": "fd4b254389122332181a7c3db7f27e918eec64e3", "gb": 4.3,
+               "files": ["model.safetensors", "speech_tokenizer/model.safetensors"] }
+  },
+  "voxcpm": {
+    "label": "VoxCPM2", "licence": "Apache-2.0", "note": "48 kHz; small LoRA fine-tune; understands mood tags",
+    "venv": "voxcpm", "package": "voxcpm", "torch": "2.10.0", "cuda": "cu128",
+    "packages": ["voxcpm==2.0.3", "transformers==5.3.0", "torchcodec==0.10.0"],
+    "model": { "repo": "openbmb/VoxCPM2", "revision": "7936080b41163874f38610f46f438e2c0757f9fd", "gb": 4.7,
+               "files": ["model.safetensors", "audiovae.pth"] }
+  },
+  "chatterbox": {
+    "label": "Chatterbox Multilingual v3 + voice conversion", "licence": "MIT", "note": "retired by its maker; watermarks every file; needs git",
+    "venv": "chatterbox", "package": "chatterbox", "torch": "2.6.0", "cuda": "cu124", "git": true,
+    "packages": ["chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox.git@cc812d31d4a9b05452a1b906b086f5417a4cbd4a", "setuptools<81"],
+    "model": { "repo": "ResembleAI/chatterbox", "revision": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18", "gb": 4.0,
+               "patterns": ["ve.pt", "t3_mtl23ls_v3.safetensors", "s3gen.pt", "s3gen.safetensors", "conds.pt", "grapheme_mtl_merged_expanded_v1.json", "Cangjie5_TC.json"],
+               "files": ["ve.pt", "t3_mtl23ls_v3.safetensors", "s3gen.pt", "s3gen.safetensors"] },
+    "extra": { "url": "https://github.com/explosion/spacy-pkuseg/releases/download/v0.0.26/spacy_ontonotes.zip", "dir": ".cache/pkuseg/spacy_ontonotes" }
+  },
+  "whisper": {
+    "label": "Whisper large-v3-turbo (word check, import drafts)", "licence": "MIT", "note": "runs in one of the engine environments above",
+    "model": { "repo": "openai/whisper-large-v3-turbo", "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9", "gb": 1.6,
+               "patterns": ["*.json", "*.txt", "model.safetensors"], "files": ["model.safetensors", "config.json"] }
+  }
+}

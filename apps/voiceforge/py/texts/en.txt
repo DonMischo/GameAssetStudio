@@ -1,0 +1,22 @@
+# English training sentences (optional; record these if the character also speaks English): id | mood | text
+
+e01 | neutral | Good morning, how can I help you on this fine day?
+e02 | neutral | Follow the river north until you reach the old stone bridge.
+e03 | neutral | The shop opens at seven and closes shortly after noon.
+e04 | neutral | That will be twenty-three silver coins, and not a penny less.
+e05 | neutral | Three thin thieves thought they had thoroughly fooled the guard.
+e06 | neutral | She measured the treasure with unusual pleasure and care.
+e07 | neutral | Would you like a cup of tea while we wait for the ferry?
+e08 | neutral | The vast orchard was full of apples, pears and purple plums.
+e09 | neutral | Why did nobody tell me about the hidden staircase?
+e10 | neutral | George judged the cheese competition just before June.
+e11 | neutral | A quick grey squirrel jumped across the frozen garden path.
+e12 | neutral | Whatever you do, never wake the sleeping giant.
+e13 | happy | Hooray, you made it just in time for the party!
+e14 | happy | What a wonderful surprise, I am so glad to see you!
+e15 | angry | Get your muddy boots off my clean floor this instant!
+e16 | angry | How dare you touch my things without asking me first!
+e17 | sad | I waited all evening, but she never came back.
+e18 | sad | The old house feels so empty without them.
+e19 | scared | Did you hear that noise coming from the cellar?
+e20 | scared | Please hurry, something is following us through the dark!

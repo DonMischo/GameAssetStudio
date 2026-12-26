@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voice studio</title>
+<style>
+  :root { --bg:#14161b; --card:#1d2027; --line:#323845; --text:#e8e8ea; --dim:#97a0b0; --accent:#6ea8fe; --ok:#5fd08a; --warn:#ffb86b; --rec:#ff6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  header, main { max-width:1080px; margin:0 auto; padding:14px 18px; }
+  header { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:19px; margin:0 auto 0 0; }
+  h2 { font-size:16px; margin:22px 0 8px; }
+  button, select, input, textarea { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:7px; padding:7px 12px; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); } button:disabled { opacity:.4; cursor:default; }
+  button.main { background:var(--accent); color:#0b1220; border-color:var(--accent); font-weight:600; }
+  nav { display:flex; gap:6px; border-bottom:1px solid var(--line); margin-bottom:14px; }
+  nav button { border:0; border-bottom:3px solid transparent; border-radius:0; background:none; }
+  nav button.on { border-bottom-color:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .sentence { font-size:28px; line-height:1.4; margin:14px 0 18px; }
+  .mood { display:inline-block; padding:2px 12px; border-radius:20px; border:1px solid var(--accent); color:var(--accent); font-weight:600; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .dim { color:var(--dim); } .warn { color:var(--warn); } .ok { color:var(--ok); } .err { color:var(--rec); }
+  #rec.on { background:var(--rec); border-color:var(--rec); }
+  #meter { width:180px; height:10px; background:#0d0f13; border-radius:5px; overflow:hidden; }
+  #meter div { height:100%; width:0; background:var(--ok); }
+  .list { max-height:300px; overflow:auto; border:1px solid var(--line); border-radius:8px; margin-top:12px; }
+  .item { padding:6px 12px; cursor:pointer; border-bottom:1px solid var(--line); display:flex; gap:10px; }
+  .item.sel { background:#27303f; } .item span:first-child { width:18px; color:var(--ok); }
+  table { border-collapse:collapse; width:100%; } td, th { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+  textarea { width:100%; min-height:52px; }
+  pre { background:#0d0f13; border:1px solid var(--line); border-radius:8px; padding:10px; max-height:320px; overflow:auto; white-space:pre-wrap; font-size:12.5px; }
+  #drop { border:2px dashed var(--line); border-radius:12px; padding:30px; text-align:center; } #drop.over { border-color:var(--accent); }
+  .hide { display:none; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Voice studio</h1>
+  <label>Voice <select id="voice"></select></label>
+  <button id="newBtn">New voice</button>
+  <button id="setupBtn">Models &amp; setup</button>
+</header>
+<main>
+  <div id="setupBox" class="card hide" style="margin-bottom:14px">
+    <h2 style="margin-top:0">Models &amp; setup</h2>
+    <p class="dim">A button installs that engine and downloads its model, at a pinned version, into <code id="homeDir"></code>. You need an NVIDIA card and about 25 GB for everything. Each part keeps its own licence; a download is your yes to it.</p>
+    <div id="parts"></div>
+    <div class="row" style="margin-top:10px"><button class="main" id="setupAll">Set up everything missing</button></div>
+  </div>
+  <div id="newBox" class="card hide">
+    <h2 style="margin-top:0">New voice</h2>
+    <p class="dim">One voice is one character from one person, for example "goblin". The same person as two characters means two voices.</p>
+    <div class="row"><input id="newName" placeholder="name, e.g. goblin"></div>
+    <p>Consent note: who agreed that this voice is cloned for your games, and when.</p>
+    <textarea id="newConsent" placeholder="Anna Muster, 2026-12-27: my voice may be cloned on this PC and used in our games."></textarea>
+    <div class="row"><button class="main" id="create">Create</button></div>
+  </div>
+  <div id="consentBox" class="card hide">
+    <p>This voice has no consent note yet. Who agreed, and when?</p>
+    <textarea id="consentText"></textarea>
+    <button class="main" id="consentSave">Save</button>
+  </div>
+  <p id="msg"></p>
+
+  <div id="work" class="hide">
+    <nav>
+      <button data-tab="record" class="on">1 Record</button>
+      <button data-tab="import">2 Import files</button>
+      <button data-tab="train">3 Train</button>
+      <button data-tab="listen">4 Listen</button>
+    </nav>
+
+    <section id="tab-record">
+      <div class="row">
+        <label>What <select id="set"></select></label>
+        <span class="dim" id="progress"></span>
+        <label class="dim"><input type="checkbox" id="auto" checked> go to the next sentence when a take is fine</label>
+      </div>
+      <p class="dim">Quiet room, microphone a hand's width away, noise filters off. Say it the way the mood says, in the character's voice. Keys: <b>Space</b> record / stop, <b>P</b> play, <b>Left / Right</b> previous / next.</p>
+      <div class="card">
+        <span class="mood" id="mood"></span> <span class="dim" id="itemId"></span>
+        <div class="sentence" id="sentence"></div>
+        <div class="row">
+          <button class="main" id="rec">Record</button>
+          <button id="play">Play take</button>
+          <button id="del">Delete take</button>
+          <button id="prev">&larr;</button>
+          <button id="next">&rarr;</button>
+          <div id="meter"><div></div></div>
+          <span id="take"></span>
+        </div>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+
+    <section id="tab-import" class="hide">
+      <p>Drop any number of recordings. Long ones are cut at the pauses. Choose the mood they are spoken in first; a <code>.txt</code> with the same name as a short file is used as its text.</p>
+      <div class="row">
+        <label>Mood <select id="impMood"></select></label>
+        <label>Language <select id="impLang"><option value="de">German</option><option value="en">English</option></select></label>
+      </div>
+      <div id="drop">Drop files here, or <input type="file" id="files" multiple accept="audio/*,.txt,.m4a"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="main" id="transcribe">Write down what is said (Whisper)</button>
+        <span class="dim">then correct each text and press Keep. Only kept clips are used for training.</span>
+      </div>
+      <div id="drafts"></div>
+      <h2>Kept imports</h2>
+      <div id="imports"></div>
+    </section>
+
+    <section id="tab-train" class="hide">
+      <h2 style="margin-top:0">Your material</h2>
+      <div id="stats"></div>
+      <h2>Start training</h2>
+      <div class="row">
+        <label>Engine <select id="engine"></select></label>
+        <label>Moods <select id="layout"></select></label>
+        <label>Steps <input id="steps" type="number" min="1" style="width:110px" placeholder="default"></label>
+        <label id="fullBox" class="hide"><input type="checkbox" id="full"> whole speech model</label>
+        <label class="dim"><input type="checkbox" id="smoke"> trial run (allows very few clips)</label>
+      </div>
+      <p class="dim" id="engineNote"></p>
+      <div class="row"><button class="main" id="train">Start fine-tuning</button></div>
+      <h2>Trained models</h2>
+      <div id="models"></div>
+    </section>
+
+    <section id="tab-listen" class="hide">
+      <p>Renders the test lines with every engine that is set up and every trained model of this voice, side by side. Record the reference clips first (Record &rarr; What: reference clips).</p>
+      <div class="row">
+        <button class="main" id="compare">Render test lines</button>
+        <a id="openPage" href="/out/index.html" target="_blank" class="hide">Open the comparison page</a>
+      </div>
+    </section>
+
+  </div>
+  <div id="jobBox" class="hide">
+    <h2 id="jobTitle"></h2>
+    <button id="stop">Stop</button>
+    <pre id="log"></pre>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let S = null, items = [], index = 0, wasRunning = false;
+
+function say(text, cls = "") { $("msg").textContent = text || ""; $("msg").className = cls; }
+
+async function api(path, body, query) {
+  const url = path + (query ? "?" + new URLSearchParams(query) : "");
+  const opts = body === undefined ? {} : { method: "POST", headers: { "X-Studio": "1" }, body };
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+const post = (path, obj) => api(path, JSON.stringify(obj));
+const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { say(e.message, "err"); } };
+
+const chosen = () => $("voice").value;
+
+async function refresh() {
+  const voice = chosen() || localStorage.getItem("voice") || "";
+  S = await api("/api/state", undefined, voice ? { voice } : {});
+  if (voice && !S.voices.includes(voice)) { localStorage.removeItem("voice"); $("voice").value = ""; S = await api("/api/state"); }
+  const current = S.voice || "";
+  $("voice").replaceChildren(el("option", { value: "", textContent: "choose…" }),
+    ...S.voices.map(v => el("option", { value: v, textContent: v })));
+  $("voice").value = current;
+  $("work").classList.toggle("hide", !current || !S.consent);
+  $("consentBox").classList.toggle("hide", !current || !!S.consent);
+  if (!current) return;
+  renderSets(); renderRecord(); renderImport(); renderTrain();
+  $("openPage").classList.toggle("hide", !S.listen);
+}
+
+/* ---------- setup ---------- */
+let parts = [], missing = [], jobRunning = false;
+async function renderSetup(open) {
+  const s = await api("/api/setup");
+  $("homeDir").textContent = s.home;
+  missing = s.parts.filter(p => !(p.env && p.model));
+  parts = s.parts;
+  const state = p => p.env && p.model ? "installed" : p.model ? "model there, environment missing"
+    : p.has_env && p.env ? "environment there, model missing" : "missing";
+  $("parts").replaceChildren(el("table", {}, ...parts.map(p => el("tr", {},
+    el("td", {}, el("b", { textContent: p.label }), el("br"), el("span", { className: "dim", textContent: p.note })),
+    el("td", {}, el("a", { href: "https://huggingface.co/" + p.repo, target: "_blank", rel: "noreferrer", textContent: p.licence })),
+    el("td", { textContent: p.gb + " GB model" }),
+    el("td", { className: p.env && p.model ? "ok" : "warn", textContent: state(p) }),
+    el("td", {}, ...(p.env && p.model ? [] : [el("button", { className: "setupOne", disabled: jobRunning,
+      textContent: p.has_env && !p.env ? "Download and set up" : "Download",
+      onclick: guard(async () => { say(""); await post("/api/setup", { parts: [p.id] }); }) })]))))));
+  $("setupAll").disabled = jobRunning || !missing.length;
+  if (!s.uv) say("uv is not installed, so nothing can be set up: https://docs.astral.sh/uv/", "err");
+  if (open && missing.some(p => p.id !== "whisper") && parts.filter(p => p.has_env && p.env && p.model).length === 0)
+    $("setupBox").classList.remove("hide");
+}
+
+/* ---------- record ---------- */
+function renderSets() {
+  const keep = $("set").value;
+  const count = list => list.filter(i => i.done).length + "/" + list.length;
+  const options = [el("option", { value: "ref", textContent: `reference clips (${count(S.refs)})` })];
+  for (const lang of ["de", "en"]) for (const mood of S.moods) {
+    const list = S.sentences.filter(s => s.lang === lang && s.mood === mood);
+    if (list.length) options.push(el("option", { value: lang + ":" + mood,
+      textContent: `training ${lang === "de" ? "German" : "English"}, ${mood} (${count(list)})` }));
+  }
+  $("set").replaceChildren(...options);
+  if ([...$("set").options].some(o => o.value === keep)) $("set").value = keep;
+}
+
+function renderRecord() {
+  const [lang, mood] = $("set").value.split(":");
+  items = lang === "ref" ? S.refs : S.sentences.filter(s => s.lang === lang && s.mood === mood);
+  index = Math.min(index, items.length - 1);
+  const done = items.filter(i => i.done).length;
+  $("progress").textContent = `${done} of ${items.length} recorded`;
+  const item = items[index];
+  if (!item) return;
+  $("mood").textContent = item.mood;
+  $("itemId").textContent = (lang === "ref" ? "reference clip, 10 to 20 seconds, " : "") + item.id;
+  $("sentence").textContent = item.text;
+  $("play").disabled = $("del").disabled = !item.done;
+  $("list").replaceChildren(...items.map((it, i) => el("div", {
+    className: "item" + (i === index ? " sel" : ""), onclick: () => go(i) },
+    el("span", { textContent: it.done ? "✓" : "" }), el("span", { textContent: it.text }))));
+  $("list").querySelector(".sel")?.scrollIntoView({ block: "nearest" });
+}
+
+function go(i) { if (rec.on || !items.length) return; index = Math.max(0, Math.min(items.length - 1, i)); $("take").textContent = ""; renderRecord(); }
+
+const takeQuery = () => {
+  const item = items[index], ref = $("set").value === "ref";
+  return { voice: chosen(), kind: ref ? "ref" : "train", mood: item.mood, id: item.id };
+};
+
+const rec = { on: false, busy: false, ctx: null, stream: null, chunks: [] };
+
+async function startRecording() {
+  // the browser's filters are on by default and change the voice
+  rec.stream = await navigator.mediaDevices.getUserMedia({ audio: {
+    channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  rec.ctx = new AudioContext();
+  const code = "class R extends AudioWorkletProcessor{process(i){if(i[0][0])this.port.postMessage(i[0][0].slice());return true}}registerProcessor('rec',R)";
+  await rec.ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "application/javascript" })));
+  const node = new AudioWorkletNode(rec.ctx, "rec"), mute = rec.ctx.createGain();
+  mute.gain.value = 0;
+  rec.chunks = [];
+  node.port.onmessage = e => {
+    rec.chunks.push(e.data);
+    let peak = 0;
+    for (const v of e.data) peak = Math.max(peak, Math.abs(v));
+    const bar = $("meter").firstElementChild;
+    bar.style.width = Math.min(100, Math.max(0, (20 * Math.log10(peak + 1e-6) + 60) / 60 * 100)) + "%";
+    bar.style.background = peak > 0.98 ? "var(--rec)" : "var(--ok)";
+  };
+  rec.ctx.createMediaStreamSource(rec.stream).connect(node);
+  node.connect(mute).connect(rec.ctx.destination);
+  rec.on = true;
+  $("rec").textContent = "Stop"; $("rec").classList.add("on"); $("take").textContent = "recording…"; $("take").className = "err";
+}
+
+function wav(chunks, rate) {
+  const length = chunks.reduce((n, c) => n + c.length, 0), buf = new DataView(new ArrayBuffer(44 + length * 2));
+  const tag = (at, s) => [...s].forEach((c, i) => buf.setUint8(at + i, c.charCodeAt(0)));
+  tag(0, "RIFF"); buf.setUint32(4, 36 + length * 2, true); tag(8, "WAVEfmt "); buf.setUint32(16, 16, true);
+  buf.setUint16(20, 1, true); buf.setUint16(22, 1, true); buf.setUint32(24, rate, true); buf.setUint32(28, rate * 2, true);
+  buf.setUint16(32, 2, true); buf.setUint16(34, 16, true); tag(36, "data"); buf.setUint32(40, length * 2, true);
+  let at = 44;
+  for (const c of chunks) for (const v of c) { buf.setInt16(at, Math.max(-1, Math.min(1, v)) * 32767, true); at += 2; }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+async function stopRecording() {
+  await new Promise(r => setTimeout(r, 250));   // keep the last syllable
+  rec.on = false;
+  rec.stream.getTracks().forEach(t => t.stop());
+  const blob = wav(rec.chunks, rec.ctx.sampleRate);
+  await rec.ctx.close();
+  $("rec").textContent = "Record"; $("rec").classList.remove("on"); $("meter").firstElementChild.style.width = 0;
+  $("take").textContent = "saving…"; $("take").className = "dim";
+  try {
+    const res = await api("/api/record", blob, takeQuery());
+    const fine = !res.warnings.length;
+    $("take").textContent = `${res.seconds} s ${fine ? "saved" : "saved, but: " + res.warnings.join("; ")}`;
+    $("take").className = fine ? "ok" : "warn";
+    const note = $("take").textContent, cls = $("take").className, at = index;
+    await refresh();
+    if (fine && $("auto").checked && at < items.length - 1) go(at + 1);
+    $("take").textContent = note; $("take").className = cls;
+  } catch (e) { $("take").textContent = e.message; $("take").className = "err"; }
+}
+
+async function toggleRecording() {
+  if (rec.busy || !items[index]) return;
+  rec.busy = true;
+  try { await (rec.on ? stopRecording() : startRecording()); }
+  catch (e) { $("take").textContent = "microphone: " + e.message; $("take").className = "err"; }
+  rec.busy = false;
+}
+
+let player = null;
+function play(query) { player?.pause(); player = new Audio("/audio?" + new URLSearchParams(query) + "&t=" + Date.now()); player.play(); }
+
+/* ---------- import ---------- */
+function renderImport() {
+  if (!$("impMood").options.length) $("impMood").replaceChildren(...S.moods.map(m => el("option", { value: m, textContent: m })));
+  const typing = new Map([...document.querySelectorAll("#drafts textarea")].map(t => [t.dataset.key, t.value]));
+  const table = (list, draft) => {
+    if (!list.length) return el("p", { className: "dim", textContent: "none" });
+    const rows = list.map(c => {
+      const key = c.mood + "/" + c.id;
+      const q = { voice: chosen(), kind: "train", mood: c.mood, id: c.id };
+      const text = el("textarea", { value: typing.get(key) || c.text });
+      text.dataset.key = key;
+      const mood = el("select", {}, ...S.moods.map(m => el("option", { value: m, textContent: m })));
+      mood.value = c.mood;
+      return el("tr", {},
+        el("td", {}, el("button", { textContent: "▶ " + c.seconds + " s", onclick: () => play(q) })),
+        el("td", { style: "width:65%" }, draft ? text : c.text),
+        el("td", {}, draft ? mood : c.mood),
+        el("td", {},
+          ...(draft ? [el("button", { textContent: "Keep", onclick: guard(async () => {
+            await post("/api/clip", { ...q, newmood: mood.value, text: text.value }); say(""); await refresh(); }) })] : []),
+          el("button", { textContent: "Delete", onclick: guard(async () => { await post("/api/delete", q); await refresh(); }) })));
+    });
+    return el("table", {}, ...rows);
+  };
+  $("drafts").replaceChildren(el("h2", { textContent: `Waiting for a checked text (${S.drafts.length})` }), table(S.drafts, true));
+  $("imports").replaceChildren(table(S.imports, false));
+}
+
+async function importFiles(files) {
+  const all = [...files], texts = {};
+  for (const f of all.filter(f => f.name.toLowerCase().endsWith(".txt")))
+    texts[f.name.slice(0, -4)] = (await f.text()).trim();
+  const audio = all.filter(f => !f.name.toLowerCase().endsWith(".txt"));
+  let clips = 0, skipped = 0, failed = [];
+  for (const [i, f] of audio.entries()) {
+    say(`importing ${i + 1} of ${audio.length}: ${f.name}`);
+    const stem = f.name.replace(/\.[^.]+$/, "");
+    try {
+      const res = await api("/api/import", f, { voice: chosen(), mood: $("impMood").value, lang: $("impLang").value,
+        name: f.name, ...(texts[stem] ? { text: texts[stem] } : {}) });
+      clips += res.clips; skipped += res.skipped;
+    } catch (e) { failed.push(f.name + ": " + e.message); }
+  }
+  say(`${clips} clip(s) imported` + (skipped ? `, ${skipped} too short or silent` : "") + (failed.length ? ". " + failed.join("; ") : ""),
+    failed.length ? "err" : "ok");
+  $("files").value = "";
+  await refresh();
+}
+
+/* ---------- train ---------- */
+const NOTES = {
+  voxcpm: "LoRA: a small add-on to the model. Default 1000 steps. Recommended first. Mood tags work as instructions here; a tagged take now and then loses its first word (voiceforge render --takes 3 renders several).",
+  chatterbox: "Trains the output layer of its speech model (or all of it with the box). Default 1000 steps. About 2 GB per model. Mood tags are untested beyond a trial run: the base model speaks the tag aloud. The word check on the Listen page shows whether yours still does.",
+  qwen: "Full fine-tune for one speaker; Steps = passes over all clips, default 10. About 5 GB per model. Mood tags are untested beyond a trial run: the base model speaks the tag aloud. The word check on the Listen page shows whether yours still does."
+};
+function renderTrain() {
+  const rows = S.moods.map(m => el("tr", {}, el("td", { textContent: m }), el("td", { textContent: S.stats[m].clips + " clips" }),
+    el("td", { textContent: S.stats[m].minutes + " min" })));
+  const clips = S.moods.reduce((n, m) => n + S.stats[m].clips, 0), minutes = S.moods.reduce((n, m) => n + S.stats[m].minutes, 0);
+  $("stats").replaceChildren(el("table", { style: "max-width:460px" }, ...rows),
+    el("p", { className: clips >= 8 && minutes >= 5 ? "ok" : "warn",
+      textContent: `${clips} clips, ${minutes.toFixed(1)} minutes. ` + (minutes >= 5 ? "Enough to start." : "Aim for at least 5 minutes, better 10 to 30.") }));
+  if (!$("engine").options.length) {
+    $("engine").replaceChildren(...Object.entries(S.engines).map(([k, v]) => el("option", { value: k, textContent: v })));
+    $("layout").replaceChildren(...Object.entries(S.layouts).map(([k, v]) => el("option", { value: k, textContent: v })));
+    engineChanged();
+  }
+  $("models").replaceChildren(S.models.length ? el("table", {},
+    el("tr", {}, ...["engine", "moods", "clips", "steps", "trained"].map(h => el("th", { textContent: h }))),
+    ...S.models.map(m => el("tr", {}, ...[S.engines[m.engine], S.layouts[m.layout] + (m.mood ? ": " + m.mood : ""), m.clips,
+      m.steps, m.trained + (m.smoke ? " (trial run, not usable)" : "")].map(v => el("td", { textContent: v })))))
+    : el("p", { className: "dim", textContent: "none yet" }));
+}
+function engineChanged() {
+  $("engineNote").textContent = NOTES[$("engine").value];
+  $("layout").value = $("engine").value === "voxcpm" ? "tagged" : "plain";  // a suggestion, every choice stays open
+  $("fullBox").classList.toggle("hide", $("engine").value !== "chatterbox");
+}
+
+/* ---------- background job ---------- */
+async function poll() {
+  try {
+    const job = await api("/api/job");
+    if (job.title) {
+      $("jobBox").classList.remove("hide");
+      $("jobTitle").textContent = job.title + (job.running ? " …" : job.code === 0 ? ": finished" : ": failed or stopped");
+      const log = $("log"), bottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+      log.textContent = job.log.join("\n");
+      if (bottom) log.scrollTop = log.scrollHeight;
+      $("stop").disabled = !job.running;
+    }
+    jobRunning = job.running;
+    for (const id of ["train", "compare", "transcribe"]) $(id).disabled = job.running;
+    for (const b of document.querySelectorAll(".setupOne")) b.disabled = job.running;
+    $("setupAll").disabled = job.running || !missing.length;
+    if (wasRunning && !job.running) { await renderSetup(); if (!rec.on && chosen()) await refresh(); }
+    wasRunning = job.running;
+  } catch { /* server gone: nothing to show */ }
+  setTimeout(poll, 1500);
+}
+
+/* ---------- wiring ---------- */
+$("voice").onchange = guard(async () => { localStorage.setItem("voice", chosen()); index = 0; say(""); await refresh(); });
+$("newBtn").onclick = () => $("newBox").classList.toggle("hide");
+$("create").onclick = guard(async () => {
+  const res = await post("/api/voice", { name: $("newName").value, consent: $("newConsent").value });
+  localStorage.setItem("voice", res.voice); $("voice").value = ""; $("newBox").classList.add("hide"); say("");
+  await refresh();
+});
+$("consentSave").onclick = guard(async () => { await post("/api/voice", { name: chosen(), consent: $("consentText").value }); await refresh(); });
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  for (const s of ["record", "import", "train", "listen"]) $("tab-" + s).classList.toggle("hide", s !== b.dataset.tab);
+});
+$("set").onchange = () => { index = 0; const first = (renderRecord(), items.findIndex(i => !i.done)); go(Math.max(0, first)); };
+$("rec").onclick = toggleRecording;
+$("play").onclick = () => play(takeQuery());
+$("del").onclick = guard(async () => { await post("/api/delete", takeQuery()); $("take").textContent = "deleted"; await refresh(); });
+$("prev").onclick = () => go(index - 1);
+$("next").onclick = () => go(index + 1);
+document.addEventListener("keydown", e => {
+  if ($("tab-record").classList.contains("hide") || $("work").classList.contains("hide") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) toggleRecording(); }
+  else if (e.code === "KeyP" && !$("play").disabled) play(takeQuery());
+  else if (e.code === "ArrowLeft") go(index - 1);
+  else if (e.code === "ArrowRight") go(index + 1);
+});
+document.addEventListener("click", e => { if (e.target.tagName === "BUTTON") e.target.blur(); });  // so Space stays "record"
+$("files").onchange = guard(e => importFiles(e.target.files));
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = guard(async e => { e.preventDefault(); $("drop").classList.remove("over"); await importFiles(e.dataTransfer.files); });
+$("transcribe").onclick = guard(async () => { await post("/api/transcribe", { voice: chosen() }); });
+$("engine").onchange = engineChanged;
+$("train").onclick = guard(async () => {
+  say("");
+  await post("/api/train", { voice: chosen(), engine: $("engine").value, layout: $("layout").value,
+    steps: $("steps").value, full: $("full").checked, smoke: $("smoke").checked });
+});
+$("compare").onclick = guard(async () => { say(""); await post("/api/compare", { voice: chosen() }); });
+$("stop").onclick = guard(async () => { await post("/api/stop", {}); });
+
+$("setupBtn").onclick = guard(async () => { $("setupBox").classList.toggle("hide"); await renderSetup(); });
+$("setupAll").onclick = guard(async () => { say(""); await post("/api/setup", { parts: missing.map(p => p.id) }); });
+guard(refresh)();
+guard(renderSetup)(true);
+poll();
+</script>
+</body>
+</html>
