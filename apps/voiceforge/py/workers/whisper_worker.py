@@ -11,6 +11,11 @@ MODEL = os.path.join(os.environ["VOICEFORGE_HOME"], "models", "whisper")
 LANGUAGE = {"de": "german", "en": "english"}
 
 from transformers import pipeline
+from transformers.pipelines import automatic_speech_recognition
+
+# we pass samples, not files: without this transformers imports torchcodec when it is installed (as in VoxCPM's
+# environment), and that fails on Windows without an FFmpeg build
+automatic_speech_recognition.is_torchcodec_available = lambda: False
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))
 asr = pipeline("automatic-speech-recognition", model=MODEL, dtype=torch.float16, device="cuda:0")
