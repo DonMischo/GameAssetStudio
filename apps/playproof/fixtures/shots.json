@@ -1,0 +1,13 @@
+{
+  "game": "./game",
+  "window": [640, 360],
+  "shots": [
+    {"name": "title", "calls": [{"node": "Main", "method": "set_title", "args": ["Hello from the shot file"]}], "wait": {"frames": 5}},
+    {"name": "walk", "wait": {"frames": 10}, "input": [{"at": 0.2, "action": "move_right", "hold": 1.0}], "sample_seconds": 0.5, "budget": {"p95_ms": 50}},
+    {"name": "jump", "input": [{"at": 0.1, "action": "jump"}], "sample_seconds": 0.3},
+    {"name": "night", "args": ["--mode=night"], "wait": {"frames": 3}},
+    {"name": "other_scene", "scene": "res://other.tscn", "wait": {"frames": 3}},
+    {"name": "broken", "calls": [{"node": "/root/Main", "method": "fail_on_purpose"}], "wait": {"frames": 2}},
+    {"name": "runtime_error", "calls": [{"node": "/root/Main", "method": "break_on_purpose"}], "wait": {"frames": 2}}
+  ]
+}

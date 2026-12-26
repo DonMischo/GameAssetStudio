@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // GameAssetStudio MCP gateway (stdio, no dependencies, Node 20+).
-// One server for all four apps: it starts each app's own MCP server as a child process and merges their tools,
+// One server for all the apps: it starts each app's own MCP server as a child process and merges their tools,
 // so an AI can build a whole asset pack in one session (palette -> sprites -> effect -> sound).
 //
 //   { "mcpServers": { "gameassetstudio": { "command": "node", "args": ["<repo>/mcp/server.mjs"] } } }
 //
 // An app that cannot start (dependencies not installed, ...) is left out and explained by `gameassetstudio_status`;
-// the others keep working. Tool names stay unique: pixelweave_*, palettekit_*, wondervfx_*, synthforge_*.
+// the others keep working. Tool names stay unique: pixelweave_*, palettekit_*, wondervfx_*, synthforge_*,
+// dreamweave_*, playproof_*, figureforge_*, balancebench_*.
 // Env: GAS_APPS=pixelweave,palettekit limits the apps; GAS_EXTRA='[{"id","command","args","cwd"}]' adds servers.
 
 import { spawn } from 'node:child_process';
@@ -23,6 +24,10 @@ const APPS = [
   { id: 'palettekit', command: process.execPath, args: [path.join(app('palettekit'), 'src', 'mcp.mjs')], cwd: app('palettekit'), need: 'run `npm install` in apps/palettekit', check: path.join(app('palettekit'), 'node_modules') },
   { id: 'wondervfx', command: process.execPath, args: [path.join(app('wondervfx'), 'mcp', 'server.mjs')], cwd: app('wondervfx'), note: 'talks to the running WonderVFX app: switch on its "Helper" button first' },
   { id: 'synthforge', command: process.execPath, args: ['--import', 'tsx', path.join(app('synthforge'), 'src', 'mcp', 'server.ts')], cwd: app('synthforge'), need: 'run `npm install` in apps/synthforge', check: path.join(app('synthforge'), 'node_modules', 'tsx'), prefix: 'synthforge_' },
+  { id: 'dreamweave', command: process.execPath, args: [path.join(app('dreamweave'), 'src', 'mcp.mjs')], cwd: app('dreamweave'), need: 'run `npm install` in apps/dreamweave', check: path.join(app('dreamweave'), 'node_modules', 'pngjs'), note: 'needs a running ComfyUI to generate images' },
+  { id: 'playproof', command: process.execPath, args: [path.join(app('playproof'), 'src', 'mcp.mjs')], cwd: app('playproof'), need: 'run `npm install` in apps/playproof', check: path.join(app('playproof'), 'node_modules', 'pngjs'), note: 'needs a Godot 4 executable (GODOT or PATH) to take shots' },
+  { id: 'figureforge', command: process.execPath, args: [path.join(app('figureforge'), 'src', 'mcp.mjs')], cwd: app('figureforge'), need: 'run `npm install` in apps/figureforge', check: path.join(app('figureforge'), 'node_modules', 'pngjs'), note: 'needs Blender (BLENDER, PATH or a standard install) to bake' },
+  { id: 'balancebench', command: process.execPath, args: [path.join(app('balancebench'), 'src', 'mcp.mjs')], cwd: app('balancebench'), need: 'run `npm install` in apps/balancebench', check: path.join(app('balancebench'), 'src', 'mcp.mjs') },
 ];
 const only = process.env.GAS_APPS ? new Set(process.env.GAS_APPS.split(',').map((s) => s.trim())) : null;
 let extra = []; try { extra = JSON.parse(process.env.GAS_EXTRA || '[]'); } catch { /* ignore a bad value */ }
@@ -66,7 +71,7 @@ const startAll = (v) => (started ??= Promise.all(children.map((c) => c.start(v))
 // ---------------------------------------------------------------- gateway
 const STATUS = {
   name: 'gameassetstudio_status',
-  description: 'Shows which of the four apps (pixelweave, palettekit, wondervfx, synthforge) are connected, how many tools each offers, and what to do for the ones that are not.',
+  description: 'Shows which apps are connected, how many tools each offers, and what to do for the ones that are not.',
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
 };
 const statusReport = () => children.map((c) => ({ app: c.id, state: c.state, tools: c.tools.length, ...(c.error ? { problem: c.error } : {}), ...(c.cfg.note ? { note: c.cfg.note } : {}) }));
@@ -81,7 +86,7 @@ async function handle(msg) {
       case 'initialize': {
         const v = params?.protocolVersion || '2025-06-18'; void startAll(v);
         return reply({ protocolVersion: v, capabilities: { tools: {} }, serverInfo: { name: 'gameassetstudio', version: VERSION },
-          instructions: 'GameAssetStudio bundles four game-asset tools: pixelweave_* (pixel art, sprite animation, engine atlases), palettekit_* (palette-strip texturing of .glb models), wondervfx_* (visual effects; the WonderVFX app must be open with its Helper switched on) and synthforge_* (sound effects and music). Call gameassetstudio_status if a tool is missing. Keep palettes consistent across apps and look at your work (pixelweave_render, wondervfx_screenshot) before saying you are done.' });
+          instructions: 'GameAssetStudio bundles game-dev tools: pixelweave_* (pixel art, sprite animation, engine atlases), palettekit_* (palette-strip texturing of .glb models), wondervfx_* (visual effects; the WonderVFX app must be open with its Helper switched on) synthforge_* (sound effects and music), dreamweave_* (batch image generation on a local ComfyUI), playproof_* (screenshot and frame-time checks of Godot games), figureforge_* (sprite sheets from animated .glb figures) and balancebench_* (economy and rule simulation). Call gameassetstudio_status if a tool is missing. Keep palettes consistent across apps and look at your work (pixelweave_render, wondervfx_screenshot) before saying you are done.' });
       }
       case 'ping': return reply({});
       case 'tools/list': { await startAll(params?.protocolVersion || '2025-06-18'); return reply({ tools: [STATUS, ...children.filter((c) => c.state === 'running').flatMap((c) => c.tools.map(({ _own, ...t }) => t))] }); }

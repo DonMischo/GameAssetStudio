@@ -1,0 +1,18 @@
+{
+  "name": "dreamweave",
+  "version": "0.1.0",
+  "description": "Batch game-art generation on a local ComfyUI, with pick sheet and finishing",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "DonMischo",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pngjs": "^7.0.0"
+  }
+}

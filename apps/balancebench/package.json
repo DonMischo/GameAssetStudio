@@ -1,0 +1,19 @@
+{
+  "name": "balancebench",
+  "version": "0.1.0",
+  "description": "Simulate a game economy or rule set many times and check it against design targets",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "DonMischo",
+  "bin": {
+    "balancebench": "src/cli.mjs",
+    "balancebench-mcp": "src/mcp.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

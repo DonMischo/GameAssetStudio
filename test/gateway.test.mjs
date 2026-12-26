@@ -36,6 +36,19 @@ test('gateway merges the tools of several apps and routes calls', async () => {
   } finally { s.close(); }
 });
 
+test('the game-dev tools register their own prefixed tools', async () => {
+  const apps = ['dreamweave', 'playproof', 'figureforge', 'balancebench'];
+  const s = session({ GAS_APPS: apps.join(',') });
+  try {
+    await s.call('initialize', { protocolVersion: '2025-06-18' });
+    const names = (await s.call('tools/list', {})).result.tools.map((t) => t.name);
+    const st = JSON.parse((await s.tool('gameassetstudio_status')).content[0].text);
+    assert.deepEqual(st.map((x) => [x.app, x.state]), apps.map((a) => [a, 'running']), 'run `npm run install:all` first');
+    for (const a of apps) assert.ok(names.some((n) => n.startsWith(a + '_')), `no ${a} tools`);
+    assert.ok(names.every((n) => n === 'gameassetstudio_status' || apps.some((a) => n.startsWith(a + '_'))));
+  } finally { s.close(); }
+});
+
 test('an app that cannot start is reported and does not break the others', async () => {
   const s = session({ GAS_APPS: 'pixelweave', GAS_EXTRA: JSON.stringify([{ id: 'broken', command: process.execPath, args: ['does-not-exist.js'] }, { id: 'missing', command: process.execPath, check: '/nope/nowhere', need: 'install it' }]) });
   try {

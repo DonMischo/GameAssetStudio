@@ -1,0 +1,91 @@
+{
+  "name": "Lantern town (invented example)",
+  "description": "Lamplighters burn oil each evening, a chandler restocks it by chance for coins, and the town pays a tax each night.",
+  "params": {
+    "days": 3,
+    "start_oil": 60,
+    "lamplighters": 4,
+    "burn_each": 2,
+    "restock_hour": 6,
+    "restock_chance": 0.7,
+    "restock_amount": 25,
+    "restock_cost": "restock_amount * 0.5",
+    "tax_per_day": 60
+  },
+  "time": {
+    "ticks": "days * 24",
+    "perDay": 24,
+    "hoursPerTick": 1
+  },
+  "state": {
+    "oil": "start_oil",
+    "coins": 0
+  },
+  "derived": {
+    "wealth": "coins + oil"
+  },
+  "rules": [
+    {
+      "name": "lamplighters burn",
+      "when": "hour == 20",
+      "repeat": "lamplighters",
+      "do": ["oil = max(0, oil - burn_each)"]
+    },
+    {
+      "name": "chandler restocks",
+      "when": "hour == restock_hour",
+      "chance": "restock_chance",
+      "do": ["oil += restock_amount", "coins -= restock_cost"]
+    },
+    {
+      "name": "town pays tax",
+      "when": "hour == 22",
+      "do": ["coins += tax_per_day"]
+    }
+  ],
+  "marks": {
+    "oil_low": { "when": "oil < 20" },
+    "rich": { "when": "coins >= 100", "value": "coins" }
+  },
+  "measures": {
+    "final_coins": "coins",
+    "final_oil": "oil"
+  },
+  "record": {
+    "oil": "oil",
+    "coins": "coins"
+  },
+  "recordEvery": 6,
+  "strategies": {
+    "hoarder": { "set": { "restock_amount": 40 } },
+    "fewer_lamps": { "set": { "lamplighters": 2 } }
+  },
+  "targets": [
+    {
+      "name": "after two days the median oil is 60 to 120",
+      "metric": "at:oil",
+      "at": 47,
+      "stat": "median",
+      "between": [60, 120]
+    },
+    {
+      "name": "oil runs low in at most 10% of runs",
+      "metric": "mark:oil_low",
+      "stat": "reached",
+      "between": [0, 0.1]
+    },
+    {
+      "name": "the town has 100 coins within 3 days (median hours)",
+      "metric": "mark:rich",
+      "stat": "median",
+      "between": [0, 72]
+    },
+    {
+      "name": "hoarder: final oil median is 50 to 200",
+      "strategy": "hoarder",
+      "metric": "measure:final_oil",
+      "stat": "median",
+      "between": [50, 200]
+    }
+  ]
+}

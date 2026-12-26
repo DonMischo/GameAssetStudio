@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* Four new tools, as command line and MCP (not yet tabs in the desktop app), all in the MCP gateway:
+  DreamWeave (batch art on a local ComfyUI), PlayProof (Godot screenshot and frame-time checks),
+  FigureForge (sprite sheets from animated `.glb` figures) and BalanceBench (economy and rule simulation).
 * The studio lets PixelWeave save the last strokes before the window closes.
 * PaletteKit tab: a renamed strip keeps colouring the material it came from (before, Apply failed with "no strip for material"), and the preview shows the bottom colour at the bottom.
 * `npm run electron`, `smoke` and `pack` rebuild an app whose sources are newer than its last build.

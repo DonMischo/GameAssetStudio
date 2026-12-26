@@ -1,0 +1,22 @@
+{
+  "name": "figureforge",
+  "version": "0.1.0",
+  "description": "Turns a rigged, animated .glb into game-ready sprite sheets per animation, direction and camera preset (headless Blender)",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "DonMischo",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "figureforge": "src/cli.mjs",
+    "figureforge-mcp": "src/mcp.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/units.test.mjs test/bake.test.mjs test/mcp.test.mjs test/blender.integration.test.mjs"
+  },
+  "dependencies": {
+    "pngjs": "^7.0.0"
+  }
+}

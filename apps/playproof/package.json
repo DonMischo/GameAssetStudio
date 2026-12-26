@@ -1,0 +1,32 @@
+{
+  "name": "playproof",
+  "version": "0.1.0",
+  "description": "Screenshot and frame-time checks for Godot 4 games: shot lists, baseline comparison, contact sheets, MCP",
+  "keywords": [
+    "godot",
+    "gamedev",
+    "screenshot",
+    "regression",
+    "performance",
+    "frame-time",
+    "mcp",
+    "cli"
+  ],
+  "author": "DonMischo",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "playproof": "src/cli.mjs",
+    "playproof-mcp": "src/mcp.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pngjs": "^7.0.0"
+  }
+}
