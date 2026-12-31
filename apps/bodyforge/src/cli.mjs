@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { build, probe, readRecipe, VERSION } from './build.mjs';
 import { DETAIL, FREE, lint } from './recipe.mjs';
 import { describe, GROUPS, SLIDERS } from './sliders.mjs';
-import { catalogue, FABRICS, FITS, MEASURES } from './wear.mjs';
+import { catalogue, EDGES, FABRICS, FITS, MEASURES, PATTERNS, PLACES, SEAMS, STITCHES } from './wear.mjs';
 
 const HELP = `BodyForge ${VERSION}: a tunable human body from a recipe -> one small rigged .glb.
 
@@ -60,6 +60,12 @@ export async function main(argv, print = console.log) {
     print('\nFits (how far the cloth stands off the skin)');
     for (const [k, f] of Object.entries(FITS)) print(`  ${k.padEnd(13)} ${f.ease * 1000} mm`);
     print(`\nFabrics\n  ${Object.keys(FABRICS).join(', ')}`);
+    print('\nFinish (optional per piece; every garment has its own to start with)');
+    print(`  edge          ${Object.keys(EDGES).join(', ')}`);
+    print(`  seams         ${Object.keys(SEAMS).join(', ')}, each stitched ${Object.keys(STITCHES).join(', ')}`);
+    print('  closure       how a front that opens is shut, e.g. zip, buttons, lacing');
+    print('  folds 0..2, worn 0..1, studs 0..3 rows, stitch and trim as colours');
+    print(`  lights        fields of small lights: at ${Object.keys(PLACES).join(', ')}; pattern ${Object.keys(PATTERNS).join(', ')}`);
     print('\nWhat the numbers measure');
     for (const [k, text] of Object.entries(MEASURES)) print(`  ${k.padEnd(13)} ${text}`);
     if (flags.assets) {

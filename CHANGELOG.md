@@ -7,6 +7,14 @@
   bones and picture size (from about 110 kB). A local slider page, a command line, and MCP tools with a recipe lint
   written for language models. Builds run in Blender with the MPFB add-on. Adults only. Not yet a desktop tab.
   The page has a live 3D view that reshapes the body while a slider moves, computed in the browser.
+* BodyForge 0.3: clothes that look made. All garments of a figure are painted on one sheet and share one material
+  (colour, relief, roughness with metal, light), where each piece had a flat colour and a material of its own: shade
+  in hollows and under the piece worn on top, hems, ribbed cuffs and waistbands that pull the cloth in, seams with
+  stitches, zips, buttons and laces, folds where cloth gathers, studs, and fields of small lights set into the cloth.
+  A jacket can be worn open. Hard pieces (loudspeakers at the knees, headphones around the neck, a belt buckle) are
+  made as small rigid meshes and set on whatever is worn. Garments are thinned before they are painted, without
+  moving a point. The preview is lit. New: `docs/outfits.md`, the way from a reference picture to a recipe, and the
+  example `rider`. An example outfit is 670 to 790 kB at the `game` level, with four materials at most.
 * BodyForge 0.2: clothes and hair. 21 garments that are cut from the body's own surface, so each fits every body
   (T-shirt, pullover, jeans, leggings, lingerie, jacket, armour plates, a cape ...), with four fits from tight to
   oversized and eleven fabrics; MakeHuman's clothes, shoes and hair models from the installed asset packs. Skin under

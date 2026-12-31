@@ -12,7 +12,7 @@ import { catalogue, FABRICS, FITS } from './wear.mjs';
 const UI = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'ui', 'index.html');
 const RECIPES = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'recipes');
 // the page computes the live view itself, with the same modules the build uses
-const MODULES = { '/live.mjs': join(dirname(UI), 'live.mjs'), ...Object.fromEntries(['shape', 'recipe', 'sliders', 'targets', 'wear'].map((n) => [`/src/${n}.mjs`, resolve(dirname(fileURLToPath(import.meta.url)), `${n}.mjs`)])) };
+const MODULES = { '/live.mjs': join(dirname(UI), 'live.mjs'), ...Object.fromEntries(['shape', 'recipe', 'sliders', 'targets', 'wear', 'props'].map((n) => [`/src/${n}.mjs`, resolve(dirname(fileURLToPath(import.meta.url)), `${n}.mjs`)])) };
 
 function body(req, limit = 1 << 20) {
   return new Promise((done, reject) => {
@@ -80,7 +80,7 @@ export function startPage({ port = 4707, out, blender, launcher } = {}) {
           fabrics: Object.keys(FABRICS),
           assets: assets?.mpfb ? { skins: assets.skins, eyes: assets.eyes, brows: assets.brows, clothes: assets.clothes, hair: assets.hair, blender: assets.version } : null,
           problem: assetsError ?? (assets && !assets.mpfb ? 'The MPFB add-on is not installed in Blender. Install it with the asset packs "makehuman system assets" and "skins", then start BodyForge again.' : null),
-          examples: ['lean', 'heavy', 'muscular', 'old', 'woman', 'pullover', 'tshirt', 'leggings', 'lingerie', 'caped'].filter((n) => existsSync(join(RECIPES, `${n}.json`))).map((n) => example(n)),
+          examples: ['lean', 'heavy', 'muscular', 'old', 'woman', 'pullover', 'tshirt', 'leggings', 'lingerie', 'caped', 'rider'].filter((n) => existsSync(join(RECIPES, `${n}.json`))).map((n) => example(n)),
         });
       }
       if (req.method === 'GET' && MODULES[url.pathname]) {

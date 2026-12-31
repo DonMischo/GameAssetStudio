@@ -1,6 +1,6 @@
 {
   "name": "bodyforge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tunable human bodies for games: fat, muscle, body features and face as sliders, exported as one small rigged .glb at a chosen detail level (headless Blender with MPFB)",
   "type": "module",
   "private": true,

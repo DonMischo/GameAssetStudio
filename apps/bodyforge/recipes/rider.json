@@ -1,0 +1,18 @@
+{
+  "name": "rider",
+  "notes": "a leather jacket worn open, lights on chest and sleeves, a studded belt and hard pieces",
+  "height": 1.74,
+  "sliders": { "body.sex": 0.15, "body.age": 29, "muscle.overall": 0.55, "fat.overall": 0.4 },
+  "look": { "hair": "bob01", "eyes": "brown" },
+  "wear": [
+    { "garment": "tshirt", "colour": "#d8d4cc", "lights": [{ "at": "chest", "pattern": "bars", "colour": "#39c5ff" }] },
+    { "garment": "jacket", "open": 0.12, "colour": "#3b2417", "worn": 0.5, "lights": [{ "at": "upperarm", "pattern": "dots", "colour": "#39c5ff" }] },
+    { "garment": "jeans", "colour": "#2a3d5c" },
+    { "garment": "belt", "at": 0.3, "top": 0.355, "colour": "#1a1512", "studs": 1 },
+    { "garment": "buckle", "at": 0.33 },
+    { "garment": "boots", "height": 0.7, "colour": "#241812" },
+    { "garment": "speakers", "trim": "#39c5ff" },
+    { "garment": "headphones", "colour": "#e8e4dc", "trim": "#39c5ff" }
+  ],
+  "detail": "game"
+}

@@ -2,7 +2,7 @@
 // language model can fix it without reading the code; resolve() turns a clean recipe into the job
 // the Blender script runs.
 import { BY_ID, ETHNICITIES, SLIDERS, resolveSliders } from './sliders.mjs';
-import { describe, FABRICS, FITS, GARMENTS } from './wear.mjs';
+import { describe, EDGES, FABRICS, FITS, GARMENTS, PATTERNS, PLACES, SEAMS, STITCHES } from './wear.mjs';
 
 export const FULL_TRIANGLES = 26928; // MakeHuman's body with the low-poly eyes, triangulated
 export const BONES = { game: 29, tiny: 19 };
@@ -16,7 +16,7 @@ export const HAIR = ['cropped', 'none']; // or the name of an installed hair ass
 export const FREE = ['CC0', 'CC-BY']; // the licences BodyForge puts into a build; CC-BY must be credited
 export const UNDERWEAR = ['auto', 'none', 'briefs', 'briefs+top'];
 const TOP = ['name', 'height', 'sliders', 'ethnicity', 'look', 'wear', 'detail', 'notes'];
-const WEAR = ['garment', 'asset', 'fit', 'ease', 'fabric', 'colour', 'emission'];
+const WEAR = ['garment', 'asset', 'fit', 'ease', 'fabric', 'colour', 'emission', 'edge', 'seams', 'closure', 'stitch', 'trim', 'folds', 'worn', 'studs', 'pattern', 'lights'];
 const LOOK = ['skin', 'skinTone', 'roughness', 'definition', 'eyes', 'brows', 'browColour', 'hair', 'hairColour', 'underwear', 'underwearColour'];
 const DETAIL_KEYS = ['triangles', 'texture', 'bones', 'influences'];
 
@@ -185,8 +185,37 @@ export function lint(input, { assets } = {}) {
       else if (k === 'fabric' && !FABRICS[v]) add('error', at, `no fabric "${v}"`, `the fabrics are ${Object.keys(FABRICS).join(', ')}`);
       else if (k === 'ease' && (!isNum(v) || v < 0.001 || v > 0.1)) add('error', at, 'ease is the distance from the skin in metres, 0.001 to 0.1', Object.entries(FITS).map(([name, f]) => `${name} is ${f.ease}`).join(', '));
       else if (k === 'emission' && (!isNum(v) || v < 0 || v > 20)) add('error', at, 'emission is how strongly the cloth lights up, 0 to 20');
-      else if (k === 'colour' && !colour(v)) add('error', at, 'a colour is "#rrggbb" or [r, g, b] with numbers from 0 to 1', 'e.g. "#3a2a1c"');
-      else item[k] = v;
+      else if (['colour', 'stitch', 'trim'].includes(k) && !colour(v)) add('error', at, 'a colour is "#rrggbb" or [r, g, b] with numbers from 0 to 1', 'e.g. "#3a2a1c"');
+      else if (k === 'edge' && !EDGES[v]) add('error', at, `no edge "${v}"`, `an edge is finished as one of ${Object.keys(EDGES).join(', ')}`);
+      else if (k === 'pattern' && !PATTERNS[v]) add('error', at, `no pattern "${v}"`, `lights are laid out as one of ${Object.keys(PATTERNS).join(', ')}`);
+      else if (k === 'closure' && !STITCHES[v]) add('error', at, `no closure "${v}"`, `the front is shut with one of ${Object.keys(STITCHES).join(', ')}`);
+      else if (k === 'closure' && !(spec.seams ?? []).some(([seam]) => seam === 'front')) add('error', at, `${it.garment} has no front that opens`, 'a closure is for garments with a seam down the front, such as the jacket');
+      else if (k === 'folds' && (!isNum(v) || v < 0 || v > 2)) add('error', at, 'folds is how much the garment creases, 0 to 2', '1 is as its fabric does, 0 is smooth');
+      else if (k === 'worn' && (!isNum(v) || v < 0 || v > 1)) add('error', at, 'worn is how much edges and folds are rubbed light, 0 to 1');
+      else if (k === 'studs' && ![0, 1, 2, 3].includes(v)) add('error', at, 'studs is the number of rows of metal studs, 0 to 3');
+      else if (k === 'seams') {
+        const list = Array.isArray(v) ? v.map((s) => (typeof s === 'string' ? [s, 'plain'] : s)) : null;
+        if (!list || list.some((s) => !Array.isArray(s) || !SEAMS[s[0]] || !STITCHES[s[1]])) add('error', at, 'seams is a list of seams, each a name or [name, how it is stitched]', `seams: ${Object.keys(SEAMS).join(', ')}; stitched: ${Object.keys(STITCHES).join(', ')}`);
+        else item[k] = list;
+      } else if (k === 'lights') {
+        const keys = ['at', 'pattern', 'colour', 'emission', 'from', 'to', 'around', 'half', 'pitch'];
+        if (!Array.isArray(v) || !v.length) add('error', at, 'lights is a list of fields of light set into the garment', '[{"at": "chest", "pattern": "bars", "colour": "#9a45ff"}]');
+        else {
+          let fine = true;
+          v.forEach((l, j) => {
+            const here = `${at}[${j}]`, bad = (message, fix) => { fine = false; add('error', here, message, fix); };
+            if (!isObj(l) || !PLACES[l.at]) return bad('a light names where it sits', `"at" is one of ${Object.keys(PLACES).join(', ')}`);
+            for (const key of Object.keys(l)) if (!keys.includes(key)) bad(`unknown key "${key}"`, `a light takes ${keys.join(', ')}`);
+            if (l.pattern !== undefined && !PATTERNS[l.pattern]) bad(`no pattern "${l.pattern}"`, `one of ${Object.keys(PATTERNS).join(', ')}`);
+            if (l.colour !== undefined && !colour(l.colour)) bad('a colour is "#rrggbb" or [r, g, b] with numbers from 0 to 1');
+            if (l.emission !== undefined && (!isNum(l.emission) || l.emission < 0 || l.emission > 20)) bad('emission is how strongly it lights up, 0 to 20');
+            for (const key of ['from', 'to', 'around', 'half', 'pitch']) if (l[key] !== undefined && !isNum(l[key])) bad(`${key} is a number`, 'from and to are measured along the part, around and half are angles in radians, pitch is the distance between two lights in metres');
+            const part = PLACES[l.at].part;
+            if (!spec.cover?.[part]) bad(`${it.garment} does not cover the ${part}`, 'set the light into a garment that does');
+          });
+          if (fine) item[k] = v;
+        }
+      } else item[k] = v;
     }
     const range = (part) => { const c = describe(item).cover[part]; return c && c[0] !== null && c[1] !== null && c[1] - c[0] < 0.02; };
     if (['torso', 'neck', 'arm', 'leg'].some(range)) add('error', path, `${it.garment} ends before it begins: its two ends are closer than 0.02`, `the ends are ${Object.keys(params).join(', ')}`);
@@ -195,7 +224,8 @@ export function lint(input, { assets } = {}) {
   for (const [a, b] of [['jeans', 'leggings'], ['jeans', 'trousers'], ['trousers', 'leggings'], ['bra', 'bandeau']]) {
     if (wear.some((w) => w.garment === a) && wear.some((w) => w.garment === b)) add('warning', 'wear', `${a} and ${b} are worn in the same place: the later one in the list lies on top and hides the other`, 'keep one of them');
   }
-  if (wear.length > 6) add('hint', 'wear', `${wear.length} pieces: each piece is one material, and a game draws a figure once per material`, 'on weak machines keep an outfit to a few pieces');
+  const packed = wear.filter((w) => w.asset).length;
+  if (packed > 3) add('hint', 'wear', `${packed} pieces from the MakeHuman packs: each of them is one material, and a game draws a figure once per material`, 'garments share one material however many there are; on weak machines keep pieces from the packs to a few');
   const twice = wear.map((w) => w.garment).filter((g, i, all) => g && all.indexOf(g) !== i);
   if (twice.length) add('warning', 'wear', `${[...new Set(twice)].join(', ')} is listed more than once`);
 
@@ -276,15 +306,16 @@ export function lint(input, { assets } = {}) {
 export function estimate(recipe) {
   const triangles = recipe.detail.triangles && recipe.detail.triangles < FULL_TRIANGLES ? recipe.detail.triangles : FULL_TRIANGLES;
   const px = recipe.detail.texture ** 2;
-  // measured on the example outfits: a garment adds its points and a small weave picture, an asset or a hair model its own picture
-  const worn = (recipe.wear ?? []).reduce((sum, w) => sum + (w.asset ? 45000 : 8000), 0) + (HAIR.includes(recipe.look?.hair ?? 'cropped') ? 0 : 60000);
+  // measured on the example outfits: garments share one painted sheet that grows with the outfit, an asset or a hair model has its own picture
+  const sewn = (recipe.wear ?? []).filter((w) => !w.asset).length;
+  const worn = (recipe.wear ?? []).reduce((sum, w) => sum + (w.asset ? 45000 : 6000), 0) + (sewn ? Math.min(210000, 50000 + sewn * 25000) : 0) + (HAIR.includes(recipe.look?.hair ?? 'cropped') ? 0 : 60000);
   return {
     triangles,
     bones: BONES[recipe.detail.bones] ?? null,
     influences: recipe.detail.influences,
     texture: recipe.detail.texture,
     approxKB: Math.round((triangles * 30 + px * 0.14 + px * 0.01 + 20000 + worn) / 1024),
-    materials: 1 + (recipe.wear ?? []).length + (HAIR.includes(recipe.look?.hair ?? 'cropped') ? 0 : 1),
+    materials: 1 + (sewn ? 1 : 0) + (recipe.wear ?? []).length - sewn + (HAIR.includes(recipe.look?.hair ?? 'cropped') ? 0 : 1),
     note: 'approxKB is an estimate of the .glb with its pictures; the build reports the real size. A game draws the figure once per material',
   };
 }

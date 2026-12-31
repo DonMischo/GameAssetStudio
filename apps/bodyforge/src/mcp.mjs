@@ -11,7 +11,7 @@ import { probe, readRecipe, VERSION } from './build.mjs';
 import { allJobs, getJob, startBuild, summary } from './jobs.mjs';
 import { BONES, DETAIL, FREE, HAIR, lint, UNDERWEAR } from './recipe.mjs';
 import { describe, ETHNICITIES, GROUPS, SLIDERS } from './sliders.mjs';
-import { catalogue, FABRICS, FITS, MEASURES } from './wear.mjs';
+import { catalogue, EDGES, FABRICS, FITS, MEASURES, PATTERNS, PLACES, SEAMS, STITCHES } from './wear.mjs';
 
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const absPath = (p, what) => {
@@ -81,6 +81,16 @@ const TOOLS = [
         fabrics: Object.fromEntries(Object.entries(FABRICS).map(([k, f]) => [k, { roughness: f.roughness, metallic: f.metallic, weave: f.pattern, ...(f.emission ? { emission: f.emission } : {}) }])),
         measures: MEASURES,
         piece: { garment: 'a garment name', fit: Object.keys(FITS).join(' | '), ease: 'instead of fit: metres off the skin, 0.001..0.1', fabric: Object.keys(FABRICS).join(' | '), colour: '#rrggbb', emission: '0..20, cloth that lights up', '...': 'the garment\'s own numbers, see garments[].params' },
+        finish: {
+          about: 'optional per piece; every garment comes with edges, seams and folds of its own (garments[].edge, garments[].seams), so set these only to change them',
+          edge: EDGES, seams: SEAMS, stitched: STITCHES,
+          closure: 'how a front that opens is shut: one of stitched. A jacket with "open" above 0 hangs open and has no closure',
+          folds: '0..2, how much the cloth creases (1: as its fabric does)', worn: '0..1, edges and fold crests rubbed light', studs: '0..3 rows of metal studs along a band such as the belt',
+          stitch: '#rrggbb of the thread', trim: '#rrggbb of rims and piping, and of the lit ring on hard pieces',
+          lights: { about: 'fields of small lights set into a garment: [{ at, pattern, colour, emission }]', at: Object.fromEntries(Object.entries(PLACES).map(([k, v]) => [k, `on the ${v.part}`])), pattern: PATTERNS },
+          hardPieces: 'garments marked "made" (speakers, headphones, buckle) are small rigid meshes set on top of what is worn; each follows one bone',
+        },
+        sheet: 'all garments of a figure share one painted sheet (colour, relief, roughness and metal, light) and one material. Pieces of the MakeHuman packs and hair models keep a material each',
         layers: 'pieces lie over each other by kind, not by their order in the list: underwear, tops and trousers, pullover, jacket, belts and lit panels, plates, cape. Skin and cloth that is covered is left out of the file',
         example: DRESSED,
         licences: `installed assets are used when their licence is ${FREE.join(' or ')}; every build writes <name>.credits.txt with author, licence and source of what it used`,

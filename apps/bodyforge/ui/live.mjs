@@ -332,7 +332,7 @@ export async function createLive(canvas, { onBusy = () => {} } = {}) {
       for (let c = 0; c < corners; c++) for (let j = 0; j < 3; j++) { pos[c * 3 + j] = at[piece.tri[c] * 3 + j]; nor[c * 3 + j] = smooth[piece.tri[c] * 3 + j]; }
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
-      const buffers = [buffer('aPos', 3, pos, gl.DYNAMIC_DRAW, clothProgram), buffer('aNormal', 3, nor, gl.DYNAMIC_DRAW, clothProgram), buffer('aUv', 2, piece.cuv, gl.DYNAMIC_DRAW, clothProgram)];
+      const buffers = [buffer('aPos', 3, pos, gl.DYNAMIC_DRAW, clothProgram), buffer('aNormal', 3, nor, gl.DYNAMIC_DRAW, clothProgram), buffer('aUv', 2, piece.cuv ?? piece.puv, gl.DYNAMIC_DRAW, clothProgram)];
       const it = piece.item;
       pieces.push(it.kind === 'shell'
         ? { vao, buffers, count: corners, texture: () => weave(it.fabric.pattern), mode: 0, colour: it.colour, rough: it.fabric.roughness, metal: it.fabric.metallic, emit: it.fabric.emission ?? 0 }

@@ -67,14 +67,22 @@ test('every garment is cut from a shaped body and stands off its skin', { skip: 
       const alone = dress(m, p, resolve(lint({ sliders, wear: [name] }).recipe, {}).wear, cuts);
       assert.equal(alone.pieces.length, 1, name);
       const { item, cut, positions, tri, cuv } = alone.pieces[0];
+      assert.ok(positions.every(Number.isFinite), `${item.garment}: a point is not a number`);
+      if (item.shape) {
+        // a hard piece: a small mesh of its own with a place on the sheet, a zone and a bone for every part of it
+        const q = alone.pieces[0];
+        assert.ok(tri.length >= 12 * 3 && q.puv.length === tri.length * 2 && q.zone.length === tri.length / 3 && q.bones.length === positions.length / 3, item.garment);
+        assert.ok(q.zone.every((z) => item.zones[z]) && q.bones.every((b) => typeof b === 'string' && b), item.garment);
+        continue;
+      }
       assert.ok(tri.length >= 60 * 3, `${item.garment}: ${tri.length / 3} triangles`);
       assert.equal(cuv.length, tri.length * 2, item.garment);
-      assert.ok(positions.every(Number.isFinite), `${item.garment}: a point is not a number`);
       if (item.drape) continue;
+      assert.equal(alone.pieces[0].luv.length, tri.length * 2, `${item.garment}: a place on the skin's layout per corner`);
       // away from its hem, the cloth lies at least its ease off the skin it was cut from
       let inner = 0, close = 0;
       for (let i = 0; i < cut.count; i++) {
-        if (cut.t[i] !== 0) continue;
+        if (cut.t[i] !== 0 || cut.grip[i] < 0.99) continue;      // a ribbed cuff grips: there the cloth lies on the skin
         inner++;
         const a = cut.a[i] * 3;
         if (Math.hypot(positions[i * 3] - p[a], positions[i * 3 + 1] - p[a + 1], positions[i * 3 + 2] - p[a + 2]) < item.fit.ease * 10 * 0.9) close++;
@@ -112,7 +120,9 @@ test('a dressed recipe builds: clothes and hair in the file, the budget kept, th
     assert.ok(report.wear.every((w) => w.triangles > 20), JSON.stringify(report.wear));
     assert.ok(report.triangles <= 5000, `${report.triangles} triangles`);
     assert.ok(report.skinFacesLeftOut > 2000, 'skin under the clothes is left out');
-    assert.equal(report.materials, 1 + report.wear.length);
+    // all garments share one painted sheet and one material; a piece from the packs and a hair model have their own
+    assert.equal(report.materials, 2 + (shoes ? 1 : 0) + (hair ? 1 : 0));
+    assert.ok(report.sheet.size >= 256 && report.sheet.density > 200, JSON.stringify(report.sheet));
     const glb = readFileSync(files.glb);
     const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8'));
     assert.equal(json.meshes.length, 1);

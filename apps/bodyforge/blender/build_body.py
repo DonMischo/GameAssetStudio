@@ -101,7 +101,7 @@ bpy.context.view_layer.update()
 
 # ---- what is worn: fitted outside Blender, on the same body, before it is posed -----------------
 
-WEAR, HIDE, BODY_POINTS = [], np.zeros(0, np.int64), 0
+WEAR, HIDE, BODY_POINTS, SHEET, SHEET_PIX = [], np.zeros(0, np.int64), 0, None, {}
 if JOB.get("wearFile"):
     raw = open(JOB["wearFile"], "rb").read()
     n = int(np.frombuffer(raw, np.uint32, 1)[0])
@@ -120,6 +120,9 @@ if JOB.get("wearFile"):
     if np.abs(off - place).max() > 0.0005:
         stop("BodyForge shaped the body differently from MPFB (by up to %.1f mm): the clothes would not fit. Is this MPFB version newer than BodyForge knows?" % (np.abs(off - place).max() * 1000))
     HIDE, BODY_POINTS = get("hide").astype(np.int64), int(head["bodyPoints"])
+    SHEET = head.get("sheet")
+    if SHEET:
+        SHEET_PIX = {k_: get("sheet" + k_).copy() for k_ in ("Colour", "Normal", "Rough", "Light") if "sheet" + k_ in head["arrays"]}
     for pc in head["pieces"]:
         k = str(pc["key"])
         me = bpy.data.meshes.new(pc["name"])
@@ -133,7 +136,6 @@ if JOB.get("wearFile"):
             g.add([v], w_, "REPLACE")
         o.modifiers.new("rig", "ARMATURE").object = rig_src
         pc["object"] = o
-        pc["weave"] = get("x" + k).copy() if pc["kind"] == "garment" else None
         WEAR.append(pc)
     log("wears", ", ".join(pc["name"] for pc in WEAR))
 
@@ -550,8 +552,36 @@ links.new(split.outputs["Blue"], bsdf.inputs["Metallic"])
 
 
 
+def sewn():
+    """One material for all that BodyForge cuts and sews itself: the sheet src/tailor.mjs painted - colour, relief, roughness with metal, light."""
+    cm = bpy.data.materials.new(JOB["name"] + "_cloth")
+    cm.use_nodes = True
+    cm.use_backface_culling = False          # cloth is seen from inside at every hem
+    ns, ls = cm.node_tree.nodes, cm.node_tree.links
+    shader = next(n for n in ns if n.type == "BSDF_PRINCIPLED")
+    side = int(SHEET["size"])
+
+    def sheet(key, s, colour):
+        n = ns.new("ShaderNodeTexImage")
+        n.image = new_image(cm.name + "_" + key.lower(), SHEET_PIX[key].astype(np.float32).reshape(s, s, 4) / 255.0, colour)
+        return n
+
+    ls.new(sheet("Colour", side, True).outputs["Color"], shader.inputs["Base Color"])
+    relief = ns.new("ShaderNodeNormalMap")
+    ls.new(sheet("Normal", side, False).outputs["Color"], relief.inputs["Color"])
+    ls.new(relief.outputs["Normal"], shader.inputs["Normal"])
+    parts = ns.new("ShaderNodeSeparateColor")
+    ls.new(sheet("Rough", side // 2, False).outputs["Color"], parts.inputs["Color"])
+    ls.new(parts.outputs["Green"], shader.inputs["Roughness"])
+    ls.new(parts.outputs["Blue"], shader.inputs["Metallic"])
+    if "Light" in SHEET_PIX and SHEET.get("strength"):
+        ls.new(sheet("Light", side // 2, True).outputs["Color"], shader.inputs["Emission Color"])
+        shader.inputs["Emission Strength"].default_value = float(SHEET["strength"])
+    return cm
+
+
 def cloth(pc):
-    """The material of a garment (its colour times the weave, as a small picture that repeats) or of a MakeHuman asset (its own picture, made smaller)."""
+    """The material of a MakeHuman asset: its own picture, made smaller."""
     m_ = pc["material"]
     cm = bpy.data.materials.new(JOB["name"] + "_" + pc["name"])
     cm.use_nodes = True
@@ -559,33 +589,26 @@ def cloth(pc):
     ns, ls = cm.node_tree.nodes, cm.node_tree.links
     shader = next(n for n in ns if n.type == "BSDF_PRINCIPLED")
     picture = ns.new("ShaderNodeTexImage")
-    if pc["weave"] is not None:
-        side = int(m_["weave"])
-        a = np.ones((side, side, 4), np.float32)
-        a[..., :3] = np.array(m_["colour"], np.float32) * (pc["weave"].reshape(side, side, 1) / 255.0)
-        picture.image = new_image(cm.name, a, True)
-        tone = np.array(m_["colour"], np.float32)
+    if not m_.get("texture") or not os.path.isfile(m_["texture"]):
+        stop("%s has no picture" % pc["name"])
+    a = pixels(bpy.data.images.load(m_["texture"]), max(128, min(1024, T // 2)))
+    clear = bool(m_.get("transparent")) or float((a[..., 3] < 0.5).mean()) > 0.01      # some pictures are see-through without saying so
+    solid = a[..., 3] > 0.5 if clear else np.ones(a.shape[:2], bool)
+    if m_.get("tint"):
+        # dyed: the picture keeps its light and dark, the colour is the given one
+        light = a[..., :3].max(-1)
+        light = light / max(float(np.percentile(light[solid], 85)) if solid.any() else 1.0, 1e-3)
+        a[..., :3] = np.clip(np.array(m_["tint"], np.float32) * light[..., None], 0, 1)
+    tone = a[..., :3][solid].mean(0) if solid.any() else np.array([0.5, 0.5, 0.5])
+    if clear:
+        # strands of hair are see-through in the picture: the engine cuts them out, it does not blend them
+        round_ = ns.new("ShaderNodeMath")
+        round_.operation = "ROUND"
+        ls.new(picture.outputs["Alpha"], round_.inputs[0])
+        ls.new(round_.outputs[0], shader.inputs["Alpha"])
     else:
-        if not m_.get("texture") or not os.path.isfile(m_["texture"]):
-            stop("%s has no picture" % pc["name"])
-        a = pixels(bpy.data.images.load(m_["texture"]), max(128, min(1024, T // 2)))
-        clear = bool(m_.get("transparent")) or float((a[..., 3] < 0.5).mean()) > 0.01      # some pictures are see-through without saying so
-        solid = a[..., 3] > 0.5 if clear else np.ones(a.shape[:2], bool)
-        if m_.get("tint"):
-            # dyed: the picture keeps its light and dark, the colour is the given one
-            light = a[..., :3].max(-1)
-            light = light / max(float(np.percentile(light[solid], 85)) if solid.any() else 1.0, 1e-3)
-            a[..., :3] = np.clip(np.array(m_["tint"], np.float32) * light[..., None], 0, 1)
-        tone = a[..., :3][solid].mean(0) if solid.any() else np.array([0.5, 0.5, 0.5])
-        if clear:
-            # strands of hair are see-through in the picture: the engine cuts them out, it does not blend them
-            round_ = ns.new("ShaderNodeMath")
-            round_.operation = "ROUND"
-            ls.new(picture.outputs["Alpha"], round_.inputs[0])
-            ls.new(round_.outputs[0], shader.inputs["Alpha"])
-        else:
-            a[..., 3] = 1
-        picture.image = new_image(cm.name, a, True, alpha=clear)
+        a[..., 3] = 1
+    picture.image = new_image(cm.name, a, True, alpha=clear)
     ls.new(picture.outputs["Color"], shader.inputs["Base Color"])
     shader.inputs["Roughness"].default_value = float(m_["roughness"])
     shader.inputs["Metallic"].default_value = float(m_["metallic"])
@@ -606,9 +629,12 @@ for o in (body, eyes):
 if brows:
     bpy.data.objects.remove(brows)
 skinned(body, W)
+SEWN = sewn() if SHEET else None
 for pc in WEAR:
     pc["object"].data.materials.clear()
-    pc["object"].data.materials.append(cloth(pc))
+    if pc["material"].get("sheet") and SEWN is None:
+        stop("%s came without its picture" % pc["name"])
+    pc["object"].data.materials.append(SEWN if pc["material"].get("sheet") else cloth(pc))
     skinned(pc["object"], pc["W"])
 # skin that lies under clothes is left out: nobody sees it, and it would poke through in motion
 hidden_faces = 0
@@ -629,14 +655,12 @@ for o in (body, eyes, *WORN):
     bm_ = bmesh.new()
     bm_.from_mesh(o.data)
     bmesh.ops.triangulate(bm_, faces=bm_.faces)
-    rim = sorted({v.index for e in bm_.edges if len(e.link_faces) == 1 for v in e.verts})
     bm_.to_mesh(o.data)
     bm_.free()
-    if rim and any(pc["object"] == o and pc["kind"] == "garment" for pc in WEAR):
-        o.vertex_groups.new(name="rim").add(rim, 1.0, "REPLACE")       # a hem keeps its line when the mesh is thinned
-# body and clothes share the triangles. Small pieces (a belt, a plate, a lit panel) stay as they are: thinned,
-# they cut into what lies under them. The eyes join later: thinned with the body, they break apart first.
-thin = [body, *[o for o in WORN if len(o.data.polygons) >= 500]]
+# body and clothes share the triangles. What BodyForge cut and sewed arrives thinned already (src/thin.mjs: thinned
+# here, its picture would be pulled askew); MakeHuman's own clothes and hair are thinned with the body.
+# The eyes join later: thinned with the body, they break apart first.
+thin = [body, *[pc["object"] for pc in WEAR if pc["kind"] != "garment" and len(pc["object"].data.polygons) >= 500]]
 full = sum(len(o.data.polygons) for o in (body, eyes, *WORN))
 kept = full - sum(len(o.data.polygons) for o in thin)
 def thinned(o, ratio):
@@ -647,8 +671,6 @@ def thinned(o, ratio):
     mod.ratio = ratio
     mod.use_symmetry = True
     mod.symmetry_axis = "X"
-    if "rim" in o.vertex_groups:
-        mod.vertex_group, mod.invert_vertex_group, mod.vertex_group_factor = "rim", True, 1.5
     bpy.ops.object.modifier_apply(modifier="less")
 
 
@@ -662,9 +684,6 @@ if TRIS and TRIS < full:
         if over <= 0 or len(body.data.polygons) < 2 * over + 200:
             break
         thinned(body, 1.0 - (over + 12) / len(body.data.polygons))
-for o in WORN:
-    if "rim" in o.vertex_groups:
-        o.vertex_groups.remove(o.vertex_groups["rim"])
 
 
 def unfolded(o):
@@ -743,6 +762,8 @@ for k, pc in enumerate(WEAR):
         LIFTED += lifted(pc["object"], under)
         for u in under:
             LIFTED += tucked(u, pc["object"])
+for pc in WEAR:
+    pc["triangles"] = len(pc["object"].data.polygons)
 bpy.ops.object.select_all(action="DESELECT")
 body.select_set(True)
 bpy.context.view_layer.objects.active = body
@@ -811,11 +832,27 @@ bpy.ops.export_scene.gltf(filepath=JOB["out"], export_format="GLB", use_selectio
 
 if JOB.get("preview"):
     sc = bpy.context.scene
-    sc.render.engine = "BLENDER_WORKBENCH"
     sc.display.shading.light = "STUDIO"
     sc.display.shading.color_type = "TEXTURE"
     sc.display.shading.show_specular_highlight = not WEAR      # the workbench would draw every cloth as wet
+    sc.render.engine = "BLENDER_WORKBENCH"
     sc.render.film_transparent = True
+    # lit like in a game, so that relief, shine and lights of the clothes show; the workbench stays as the fallback
+    LIT = False
+    for engine in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
+        try:
+            sc.render.engine = engine
+            LIT = True
+            break
+        except TypeError:
+            pass
+    if LIT:
+        sc.view_settings.view_transform = "Standard"
+        world = bpy.data.worlds.new("w")
+        world.use_nodes = True
+        world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.5, 0.52, 0.56, 1)
+        world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.55
+        sc.world = world
     sc.render.resolution_x, sc.render.resolution_y = 420, 600
     sc.render.image_settings.file_format = "PNG"
     cam = bpy.data.cameras.new("c")
@@ -823,6 +860,15 @@ if JOB.get("preview"):
     eye = bpy.data.objects.new("c", cam)
     sc.collection.objects.link(eye)
     sc.camera = eye
+    if LIT:
+        # the lamps turn with the camera: one from the upper left, a weaker one from the right, one from behind
+        for tag, power, rot in (("key", 3.2, (-38, -32, 0)), ("fill", 0.9, (-10, 50, 0)), ("rim", 2.2, (-150, 25, 0))):
+            lamp = bpy.data.objects.new(tag, bpy.data.lights.new(tag, "SUN"))
+            lamp.data.energy = power
+            lamp.data.angle = math.radians(12)
+            lamp.parent = eye
+            lamp.rotation_euler = [math.radians(a) for a in rot]
+            sc.collection.objects.link(lamp)
     tiles = []
     tmp = tempfile.mkdtemp(prefix="bodyforge-")
     views = (("front", H * 1.06, (0, -5, H / 2), (90, 0, 0)), ("side", H * 1.06, (5, 0, H / 2), (90, 0, 90)),
@@ -854,7 +900,8 @@ report = {
     "vertices": len(me.vertices),
     "triangles": len(me.polygons),
     "fullTriangles": full,
-    "wear": [{"name": pc["name"], "kind": pc["kind"], "triangles": sum(1 for p in me.polygons if p.material_index == i + 1)} for i, pc in enumerate(WEAR)],
+    "wear": [{"name": pc["name"], "kind": pc["kind"], "triangles": pc["triangles"]} for pc in WEAR],
+    "sheet": SHEET,
     "skinFacesLeftOut": hidden_faces,
     "clothPointsLifted": LIFTED,
     "materials": len(me.materials),

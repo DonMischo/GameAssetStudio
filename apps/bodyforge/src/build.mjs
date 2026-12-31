@@ -7,7 +7,7 @@ import { creditsText, wardrobe } from './dress.mjs';
 import { openKit } from './kit.mjs';
 import { DETAIL, lint, resolve } from './recipe.mjs';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 const MARK = '[bodyforge] ';
 let probed = null;
 let kit = null;

@@ -112,9 +112,10 @@ skeleton and the same animations.
 |---|---|
 | underwear | `briefs`, `bra`, `bandeau`, `socks` |
 | legs | `leggings`, `jeans`, `trousers`, `shorts` |
-| tops | `tanktop`, `tshirt`, `turtleneck`, `pullover`, `jacket` |
+| tops | `tanktop`, `tshirt`, `turtleneck`, `pullover`, `jacket` (`open` above 0: worn open at the front) |
 | small pieces | `gloves`, `belt`, `boots` (a sleeve over foot and shin), `armbands` and `panel` (they light up) |
 | armour | `shoulderpads`, `kneepads`: stiff plates around a joint, bound to one bone, with a `size` |
+| hard pieces | `speakers` (a loudspeaker below each knee), `headphones` (around the neck), `buckle` (on a belt): small rigid meshes, made and set on top of whatever is worn there, each following one bone |
 | `cape` | not cut from the skin: a sheet pinned along the shoulders that hangs down the back over whatever is worn, with `length`, `width` and `flare` |
 
 Every garment has its own numbers (`hem`, `sleeve`, `neck`, `rise`, `leg`, `height` ...), measured along the body:
@@ -122,9 +123,30 @@ on the trunk 0 is the hip joints and 1 the base of the neck (navel 0.26, under t
 shoulder, 0.5 the elbow, 1 the wrist; on a leg 0 is the hip, 0.5 the knee, 1 the ankle. `node src/cli.mjs wardrobe`
 prints all garments with their numbers and ranges.
 
-**Fabrics** are materials: `cotton`, `jersey`, `knit`, `denim`, `satin`, `lace`, `leather`, `rubber`, `metal`,
-`pearl`, `light`. A fabric is a roughness, a metal value, a small repeating weave picture (64 px, about 1 kB in the
-file) and, for `light`, a glow. `colour` tints it; `emission` makes any cloth light up.
+**Fabrics** are materials: `cotton`, `jersey`, `knit`, `denim`, `satin`, `lace`, `leather`, `rubber`, `plastic`,
+`metal`, `pearl`, `light`. A fabric is a roughness, a metal value, a surface (ribs of a knit, the diagonal of denim,
+the grain of leather, the scales of pearl), how deeply it creases and, for `light`, a glow. `colour` tints it;
+`emission` makes any cloth light up.
+
+**All garments of a figure are painted on one sheet.** Cloth in games looks made, not coloured in, because the
+light is painted into it: shade in the folds and under what is worn on top, a hem with its row of stitches, seams
+where a tailor would sew them. BodyForge paints this for every outfit ([src/tailor.mjs](src/tailor.mjs)): one
+picture for colour, one for relief (folds, ribs, stitches, studs as a normal map), one for roughness and metal, and
+one for light where something glows. All garments share them and one material.
+
+| A piece can say | |
+|---|---|
+| `edge` | how it ends: `raw`, `hem`, `rib`, `waistband`, `elastic`, `roll`, `trim`, `frame` |
+| `seams` | which seams it has, each `plain`, `top` (a row of stitches), `double`, `piping`, `zip`, `buttons` or `lacing`: `[["outseam", "double"], "inseam"]` |
+| `closure` | how a closed front is shut: `zip`, `buttons`, `lacing` |
+| `folds`, `worn` | how much it creases (0 to 2), how far edges and fold crests are rubbed light (0 to 1) |
+| `stitch`, `trim` | the colour of the thread; of rims, piping and the lit ring of a hard piece |
+| `studs` | rows of metal studs along a band such as the belt (0 to 3) |
+| `lights` | fields of small lights set into the cloth: `[{ "at": "chest", "pattern": "bars", "colour": "#39c5ff" }]`, at `chest`, `belly`, `back`, `upperarm`, `forearm`, `thigh`, `shin`; patterns `bars`, `dots`, `lines`, `solid` |
+
+Every garment starts with a finish of its own (jeans: a waistband, doubled seams in a thread of another colour, a
+fly; a pullover: ribbed cuffs and hem that pull it in, so it blouses over them), so a recipe says only what it
+wants different. **[docs/outfits.md](docs/outfits.md) is the way from a reference picture to a recipe.**
 
 **Layers.** What lies over what is decided by the kind of garment, not by the order in the list: underwear, tops
 and trousers, pullover, jacket, belts and lit pieces, plates, cape. Skin that clothes cover is left out of the file,
@@ -137,13 +159,22 @@ the way MakeHuman fits them, keep their own picture, and `colour` dyes it. `node
 what is installed, with licence and author. BodyForge uses assets under CC0 and CC-BY, warns that CC-BY must be
 credited, and refuses anything else. Every build writes the credits: see [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
 
-**What it costs.** The triangle budget of the detail level is shared by body and clothes. Each piece is one
-material, and a game draws a figure once per material: an outfit of four pieces is five draws. The example
-outfits measure 540 to 650 kB at the `game` level (the body alone: 459 kB).
+**What it costs.** The triangle budget of the detail level is shared by body and clothes. A game draws a figure
+once per material: the skin is one, all garments together are one, and every piece from the MakeHuman packs and
+every hair model is one more. The sheet is as large as the picture size of the detail level, and smaller when a
+small outfit is sharp on less. The example outfits measure 670 to 790 kB at the `game` level (the body alone:
+459 kB); about 200 kB of that is the sheet of a full outfit.
 
 **What clothes cannot do yet.**
 
-* They are closed shells shaped by the body: no open jackets, collars, pockets, buttons, no skirts or dresses.
+* They are shells shaped by the body. Zips, buttons, laces, seams and pockets' stitches are painted, not modelled;
+  an open jacket is the one open shape. No collars that stand, no skirts or dresses.
+* Folds are painted relief. They do not change the outline, and they do not move when a joint bends.
+* What is painted is as sharp as the sheet: on a full outfit at 1024 px a pixel is about 2 mm. Rows of small lights
+  and laces are at that limit; they are drawn larger so they survive, and they blur when seen very close.
+* The live view in the slider page shows shape, fit and colour of the clothes, not the painted sheet. Build to see it.
+* Hard pieces do not know about hair: headphones can cut through long hair at the back of the neck.
+* A belt's mesh is creased a few centimetres to each side of the front middle; studs there are pulled long.
 * Nothing swings. A cape is bound to the trunk; cloth that moves is the game's work (extra bones or a cloth solver).
 * `boots` have no sole; shoes with soles are MakeHuman assets. Shoulder plates sit on the collarbone, so a sleeve can
   show through when the arm is raised high.
@@ -175,8 +206,9 @@ The body stands on the origin, y up, facing +z, arms held away from the body wit
 joints in metres, what is worn with its triangles, the credits, warnings), `<name>.recipe.json` (the checked recipe
 with every default filled in, to build the same body again) and `<name>.credits.txt` (author, licence and source of
 every asset in the file). The `.glb` holds two WebP pictures for the body: the skin, and a small one with the shade
-of the hollows in red and the roughness in green; plus one small picture per garment and the own picture of each
-MakeHuman asset. Hair is cut out along its strands (alpha mask, no blending).
+of the hollows in red and the roughness in green; plus the sheet of the garments (colour, relief, roughness with
+metal, and light if something glows) and the own picture of each MakeHuman asset. The report's `sheet` says how
+large the sheet is and how many pixels a metre of cloth gets. Hair is cut out along its strands (alpha mask, no blending).
 
 ## MCP: for a language model writing recipes
 
@@ -190,7 +222,7 @@ MakeHuman asset. Hair is cut out along its strands (alpha mask, no blending).
 |---|---|
 | `bodyforge_status` | Blender found? MPFB installed? Which skins, eyes, brows, clothes and hair exist; state of the builds |
 | `bodyforge_sliders` | the catalogue: an overview with an example recipe, or the sliders of a group, a region or a search |
-| `bodyforge_wardrobe` | clothes and hair: the garments with their numbers and ranges, fits, fabrics, an example; with `installed` also the MakeHuman clothes, shoes and hair on this machine with licence and author |
+| `bodyforge_wardrobe` | clothes and hair: the garments with their numbers and ranges, fits, fabrics, the finish (edges, seams, stitches, lights, hard pieces), an example; with `installed` also the MakeHuman clothes, shoes and hair on this machine with licence and author |
 | `bodyforge_lint` | checks a recipe without building: errors, warnings and hints, each with the field's path and a fix; the recipe with defaults filled in; the size it will have |
 | `bodyforge_build` | starts a build and returns a job id; a recipe with errors is refused with its findings |
 | `bodyforge_job` | queued, running, done (with the report) or failed (with the reason) |
@@ -223,10 +255,11 @@ Nothing in this section is built yet.
 
 * **Measurements.** The report gains chest, waist, hip and inseam of the built body, from which a game can read a
   size label.
-* **One draw per figure.** Bake all cloth of an outfit into the body's picture space, so an outfit costs one
-  material instead of one per piece.
-* **Open and hanging shapes.** Skirts and dresses on MakeHuman's skirt helper; jackets that open at the front;
-  capes and coat tails on bones of their own, so they can swing.
+* **Sewn shapes.** Cloth that is cut as flat panels, sewn and dropped onto the body by a cloth solver: skirts,
+  dresses, coats, collars, real folds in the outline. This is how the large games make loose clothes.
+* **The sheet in the live view**, and painted shade of the clothes on the skin next to them.
+* **More hard pieces** (soles, pauldrons, holsters, bags) and hard pieces of your own from a small description.
+* **Hanging shapes that swing.** Capes and coat tails on bones of their own.
 * **Your own garments.** A garment modelled in Blender, bound to the body with a script and stored the way MakeHuman
   stores clothes, so it refits like the built-in ones.
 

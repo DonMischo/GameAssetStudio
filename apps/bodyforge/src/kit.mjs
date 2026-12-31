@@ -89,8 +89,21 @@ function readMesh(dir) {
   if (vmap.length > 65535 || points > 65535) throw new Error('the base mesh is larger than BodyForge expects');
   const bodyPoints = Math.max(...faces.body.flat().map(([v]) => v)) + 1;
   // the body's faces by point, for the garments cut from them
-  const btri = [];
-  for (const face of faces.body) for (let i = 2; i < face.length; i++) btri.push(face[0][0], face[i - 1][0], face[i][0]);
+  // and where each of their corners lies in MakeHuman's layout of the skin: garments are laid out the same way
+  const btri = [], buv = [], bisl = [];
+  const root = uvs.map((_, i) => i).slice(0, uvs.length / 2);
+  const top = (x) => { while (root[x] !== x) x = root[x] = root[root[x]]; return x; };
+  for (const face of faces.body) for (let i = 1; i < face.length; i++) root[top(face[i][1])] = top(face[0][1]);
+  const islands = new Map();
+  for (const face of faces.body) {
+    const island = top(face[0][1]);
+    if (!islands.has(island)) islands.set(island, islands.size);
+    for (let i = 2; i < face.length; i++) {
+      btri.push(face[0][0], face[i - 1][0], face[i][0]);
+      for (const c of [face[0], face[i - 1], face[i]]) buv.push(uvs[c[1] * 2], uvs[c[1] * 2 + 1]);
+      bisl.push(islands.get(island));
+    }
+  }
 
   // which part of the body a point belongs to, from MakeHuman's own bone weights
   const trunk = new Float32Array(bodyPoints);
@@ -125,7 +138,7 @@ function readMesh(dir) {
   }
   return pack(
     { points, bodyPoints, drawn: vmap.length, triangles: tri.length / 3, joints, parts: weights ? PARTS : [] },
-    { base: new Float32Array(position), vmap: new Uint16Array(vmap), uv: new Float32Array(uv), kind: new Uint8Array(kind), tri: new Uint16Array(tri), trunk, chest, parts, btri: new Uint16Array(btri) },
+    { base: new Float32Array(position), vmap: new Uint16Array(vmap), uv: new Float32Array(uv), kind: new Uint8Array(kind), tri: new Uint16Array(tri), trunk, chest, parts, btri: new Uint16Array(btri), buv: new Float32Array(buv), bisl: new Uint8Array(bisl) },
   );
 }
 

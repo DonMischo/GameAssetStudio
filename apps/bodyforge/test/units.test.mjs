@@ -6,7 +6,9 @@ import { ageToMacro, BY_ID, GROUPS, resolveSliders, SLIDERS } from '../src/slide
 import { components, macroStack, morph, readShape, shapeStack } from '../src/shape.mjs';
 import { TARGETS } from '../src/targets.mjs';
 import { creditsText } from '../src/dress.mjs';
-import { catalogue, describe as garment, FABRICS, FITS, GARMENTS, pattern } from '../src/wear.mjs';
+import { catalogue, describe as garment, EDGES, FABRICS, FITS, GARMENTS, pattern, PATTERNS, PLACES, SEAMS, STITCHES } from '../src/wear.mjs';
+import { SHAPES } from '../src/props.mjs';
+import { thin } from '../src/thin.mjs';
 
 const levels = (r, level) => r.findings.filter((f) => f.level === level);
 const at = (r, path) => r.findings.find((f) => f.path === path);
@@ -252,4 +254,72 @@ test('every fabric has a weave picture that repeats', () => {
     assert.ok(f.roughness >= 0 && f.roughness <= 1 && f.tile > 0, name);
   }
   assert.ok(new Set(pattern('knit').pixels).size > 2, 'a weave is not one flat colour');
+});
+
+test('a garment carries its finish: edge, bands that grip, seams, a closure, lights', () => {
+  const jacket = garment({ garment: 'jacket' });
+  assert.equal(jacket.seams.find(([seam]) => seam === 'front')[1], 'zip');
+  assert.ok(jacket.bands.some((b) => b.grips), 'a ribbed hem pulls the jacket in');
+  assert.equal(garment({ garment: 'jacket', open: 0.1 }).seams.some(([seam]) => seam === 'front'), false, 'an open front has two edges and no seam');
+  assert.equal(garment({ garment: 'jacket', closure: 'buttons' }).seams.find(([seam]) => seam === 'front')[1], 'buttons');
+  for (const g of Object.keys(GARMENTS)) {
+    const d = garment({ garment: g });
+    assert.ok(EDGES[d.edge], g + ': edge');
+    for (const [seam, style] of d.seams) assert.ok(SEAMS[seam] && STITCHES[style], g + ': seam ' + seam + ' ' + style);
+    for (const b of d.bands) assert.ok(EDGES[b.style] && b.width > 0, g + ': band');
+  }
+  const lit = garment({ garment: 'tshirt', lights: [{ at: 'chest', pattern: 'bars', colour: '#ff0000' }] }).lights[0];
+  assert.equal(lit.part, PLACES.chest.part);
+  assert.ok(lit.to > lit.from && lit.emission > 0 && PATTERNS[lit.pattern]);
+});
+
+test('lint checks the finish of a piece', () => {
+  const fine = lint({ wear: [{ garment: 'jeans', stitch: '#c58a3c', seams: ['outseam', ['inseam', 'double']], folds: 1.5, worn: 0.4, edge: 'hem' }, { garment: 'belt', studs: 2 }, { garment: 'tshirt', lights: [{ at: 'chest' }] }, { garment: 'jacket', open: 0.1, closure: 'buttons' }, 'buckle'] });
+  assert.equal(fine.ok, true, JSON.stringify(fine.findings));
+  assert.equal(fine.estimate.materials, 2, 'however many garments: the skin and one sheet of cloth');
+  const r = lint({ wear: [{ garment: 'jeans', edge: 'frilly' }, { garment: 'tshirt', seams: ['nowhere'] }, { garment: 'pullover', closure: 'zip' }, { garment: 'gloves', lights: [{ at: 'chest' }] }, { garment: 'belt', studs: 9 }, { garment: 'jacket', lights: [{ at: 'moon' }] }] });
+  assert.equal(r.ok, false);
+  assert.match(at(r, 'wear[0].edge').fix, /hem/);
+  assert.match(at(r, 'wear[1].seams').fix, /outseam/);
+  assert.match(at(r, 'wear[2].closure').message, /no front that opens/);
+  assert.match(at(r, 'wear[3].lights[0]').message, /does not cover the torso/);
+  assert.ok(at(r, 'wear[4].studs'));
+  assert.match(at(r, 'wear[5].lights[0]').fix, /chest/);
+});
+
+test('hard pieces are made on the body: points, faces, zones and a bone for each', () => {
+  const J = { kneeL: [0.09, 0.5, 0], kneeR: [-0.09, 0.5, 0], ankleL: [0.09, 0.08, -0.02], ankleR: [-0.09, 0.08, -0.02], neck: [0, 1.45, -0.02], hipL: [0.09, 0.95, 0], hipR: [-0.09, 0.95, 0] };
+  const body = { J: (name) => J[name], surface: () => 0.06 };
+  const made = catalogue().filter((g) => g.made).map((g) => g.name);
+  assert.deepEqual(made.sort(), Object.keys(SHAPES).sort());
+  for (const name of made) {
+    const item = garment({ garment: name, trim: '#9a45ff' }), part = SHAPES[item.shape.kind](item, body), points = part.positions.length / 3;
+    assert.ok(points > 8 && part.positions.every(Number.isFinite), name);
+    assert.ok(part.tri.every((v) => v < points), name);
+    assert.equal(part.puv.length, part.tri.length * 2, name);
+    assert.equal(part.pv.length, points * 2, name);
+    assert.ok(part.zone.length === part.tri.length / 3 && part.zone.every((z) => part.zones[z]), name);
+    assert.ok(part.bones.length === points && part.bones.every((b) => /^[a-z_0-9]+$/.test(b)), name);
+  }
+  // a pair is made on both sides, each side following its own bone
+  const pair = SHAPES.speakers(garment({ garment: 'speakers' }), body);
+  assert.deepEqual([...new Set(pair.bones)].sort(), ['calf_l', 'calf_r']);
+  assert.ok(SHAPES.speakers(garment({ garment: 'speakers', size: 0.06 }), body).positions.some((x, i) => Math.abs(x - pair.positions[i]) > 0.005), 'size is taken');
+});
+
+test('thinning takes points away and moves none', () => {
+  const n = 14, positions = [], puv = [], tri = [], at = [];
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { positions.push(i, j, Math.sin(i * 0.4) * 0.3); at.push([i / n, j / n]); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1;
+    for (const v of [a, b, d, a, d, c]) { tri.push(v); puv.push(...at[v]); }
+  }
+  const piece = { positions: new Float32Array(positions), tri: new Uint32Array(tri), puv: new Float32Array(puv) }, before = Float32Array.from(piece.positions);
+  const left = thin(piece, 120);
+  assert.ok(left <= 130 && left >= 100 && piece.tri.length === left * 3, left + ' faces');
+  assert.deepEqual(piece.positions, before);
+  piece.tri.forEach((v, k) => { assert.ok(Math.abs(piece.puv[k * 2] - at[v][0]) < 1e-6 && Math.abs(piece.puv[k * 2 + 1] - at[v][1]) < 1e-6, 'a corner keeps the place of its point on the sheet'); });
+  const used = new Set(piece.tri);
+  for (const corner of [0, n, n * (n + 1), (n + 1) * (n + 1) - 1]) assert.ok(used.has(corner), 'the corners of the cloth stay');
+  assert.equal(thin(piece, 1000), left, 'nothing to do when there are few enough');
 });
