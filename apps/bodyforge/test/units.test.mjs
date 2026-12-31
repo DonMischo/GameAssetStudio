@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { colour, DETAIL, estimate, lint, resolve } from '../src/recipe.mjs';
 import { ageToMacro, BY_ID, GROUPS, resolveSliders, SLIDERS } from '../src/sliders.mjs';
+import { components, macroStack, morph, readShape, shapeStack } from '../src/shape.mjs';
 import { TARGETS } from '../src/targets.mjs';
 
 const levels = (r, level) => r.findings.filter((f) => f.level === level);
@@ -96,6 +97,51 @@ test('a checked recipe resolves to the job the Blender script reads', () => {
   assert.equal(job.brows, null);
   assert.deepEqual(job.skinGain, [0.6, 0.6, 0.6]);
   assert.deepEqual([job.triangles, job.texture, job.bones, job.influences, job.out], [2500, 256, 'tiny', 2, 'o.glb']);
+});
+
+// MakeHuman's own description of its big sliders, cut down to what the test needs
+const MACRO = { macrotargets: Object.fromEntries(Object.entries({
+  gender: [[-0.01, 1.01, 'female', 'male']],
+  age: [[-0.01, 0.1874998, 'baby', 'child'], [0.1874999, 0.49998, 'child', 'young'], [0.49999, 1.01, 'young', 'old']],
+  muscle: [[-0.01, 0.49998, 'minmuscle', 'averagemuscle'], [0.49999, 1.01, 'averagemuscle', 'maxmuscle']],
+  weight: [[-0.01, 0.49998, 'minweight', 'averageweight'], [0.49999, 1.01, 'averageweight', 'maxweight']],
+  proportions: [[-0.01, 0.4999, 'uncommonproportions', ''], [0.5, 1.01, '', 'idealproportions']],
+  height: [[-0.01, 0.49, 'minheight', ''], [0.51, 1.01, '', 'maxheight']],
+  cupsize: [[-0.01, 0.49998, 'mincup', 'averagecup'], [0.49999, 1.01, 'averagecup', 'maxcup']],
+  firmness: [[-0.01, 0.4998, 'minfirmness', 'averagefirmness'], [0.4999, 1.01, 'averagefirmness', 'maxfirmness']],
+}).map(([k, parts]) => [k, { parts: parts.map(([lowest, highest, low, high]) => ({ lowest, highest, low, high })) }])) };
+
+test('the live view weighs MakeHuman\'s macro shapes as MPFB does', () => {
+  // the numbers are MPFB's own answers for these values (TargetService.calculate_target_stack_from_macro_info_dict)
+  const near = (stack, key, weight) => assert.ok(Math.abs((stack.find((s) => s.key === key)?.weight ?? 0) - weight) < 2e-4, `${key}: ${stack.find((s) => s.key === key)?.weight} is not ${weight}`);
+  const female = macroStack({ gender: 0, age: 0.5, muscle: 0.5, weight: 0.5, proportions: 0.5, height: 0.5, cupsize: 0.5, firmness: 0.5, race: { african: 0.3333, asian: 0.3333, caucasian: 0.3333 } }, MACRO, (k) => !k.endsWith('averagecup-averagefirmness'));
+  assert.deepEqual(female.map((s) => s.key), ['macrodetails/african-female-young', 'macrodetails/asian-female-young', 'macrodetails/caucasian-female-young', 'macrodetails/universal-female-young-averagemuscle-averageweight']);
+  near(female, 'macrodetails/universal-female-young-averagemuscle-averageweight', 0.9902);
+  near(female, 'macrodetails/asian-female-young', 0.33);
+  const old = macroStack({ gender: 1, age: 1, muscle: 1, weight: 0, proportions: 0, height: 1, cupsize: 1, firmness: 0, race: { african: 1, asian: 0, caucasian: 0 } }, MACRO);
+  near(old, 'macrodetails/african-male-old', 0.9708);
+  near(old, 'macrodetails/universal-male-old-maxmuscle-minweight', 0.9331);
+  near(old, 'macrodetails/height/male-old-maxmuscle-minweight-maxheight', 0.9144);
+  near(old, 'macrodetails/proportions/male-old-maxmuscle-minweight-uncommonproportions', 0.9148);
+  near(old, 'breast/female-old-maxmuscle-minweight-maxcup-minfirmness', 0.9058); // not scaled by the sex slider
+  assert.equal(old.length, 20);
+  assert.deepEqual(components(MACRO, 'height', 0.5), [], 'between two parts there is no shape');
+});
+
+test('a job becomes shapes on the base mesh, both sides of a sided shape included', () => {
+  const keys = ['nose/nose-hump-incr', 'arms/l-upperarm-fat-incr', 'arms/r-upperarm-fat-incr', 'macrodetails/universal-female-young-averagemuscle-averageweight'];
+  const stack = shapeStack({ macro: { gender: 0, age: 0.5, race: {} }, targets: [{ name: 'nose-hump-incr', weight: 0.5 }, { name: 'upperarm-fat-incr', weight: 0.25 }, { name: 'not-installed', weight: 1 }] }, MACRO, keys);
+  assert.deepEqual(stack.map((s) => [s.key, +s.weight.toFixed(3)]), [[keys[3], 0.99], [keys[0], 0.5], [keys[1], 0.25], [keys[2], 0.25]]);
+  // a shape file as the page server sends it: count, points (padded to four bytes), x y z each
+  const file = Buffer.alloc(4 + 8 + 36);
+  file.writeUInt32LE(3);
+  [0, 2, 3].forEach((p, i) => file.writeUInt16LE(p, 4 + i * 2));
+  [1, 0, 0, 0, 2, 0, 0, 0, -4].forEach((x, i) => file.writeFloatLE(x, 12 + i * 4));
+  const shape = readShape(file);
+  assert.deepEqual([...shape.index], [0, 2, 3]);
+  const base = new Float32Array(12).fill(1);
+  assert.deepEqual([...morph(base, [{ shape, weight: 0.5 }, { shape, weight: 0.5 }])], [2, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, -3]);
+  assert.deepEqual([...base], new Array(12).fill(1), 'the base mesh is left as it is');
 });
 
 test('the example recipes are clean', () => {

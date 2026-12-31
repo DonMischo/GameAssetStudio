@@ -68,12 +68,13 @@ const DETAIL = detailSliders();
 const DETAIL_BY_ID = new Map(DETAIL.map((s) => [s.id, s]));
 
 // group, id, label, min, max, default, what it drives, help
-const P = (group, id, lab, min, max, def, drives, help) => ({ id, group, region: group, label: lab, min, max, default: def, ...drives, help });
+// `ends` names the two ends of a slider; the page shows them left and right of it
+const P = (group, id, lab, min, max, def, drives, help, ends) => ({ id, group, region: group, label: lab, min, max, default: def, ...drives, help, ...(ends ? { ends } : {}) });
 const macro = (name) => ({ macro: name });
 const shapes = (...pairs) => ({ shapes: pairs.map(([id, factor = 1]) => ({ id, factor })) });
 
 const PLAIN = [
-  P('body', 'body.sex', 'sex', 0, 1, 0.5, macro('gender'), '0 female, 1 male; values between blend the two'),
+  P('body', 'body.sex', 'sex', 0, 1, 0.5, macro('gender'), '0 female, 1 male; values between blend the two', ['female', 'male']),
   P('body', 'body.age', 'age in years', 18, 90, 30, macro('age'), 'adults only: 18 to 90'),
   P('body', 'body.proportions', 'proportions', 0, 1, 0.5, macro('proportions'), '0 uncommon, 1 idealised'),
 
@@ -102,8 +103,8 @@ const PLAIN = [
   P('muscle', 'muscle.calves', 'calves', -1, 1, 0, shapes(['legs.lowerleg-muscle'])),
   P('muscle', 'muscle.v_shape', 'V shape', -1, 1, 0, shapes(['torso.vshape']), 'broad shoulders over a narrow waist'),
 
-  P('breasts', 'breasts.size', 'size', 0, 1, 0.5, macro('cupsize'), 'shows in proportion to the female share of body.sex'),
-  P('breasts', 'breasts.firmness', 'firmness', 0, 1, 0.5, macro('firmness'), 'shows in proportion to the female share of body.sex'),
+  P('breasts', 'breasts.size', 'size', 0, 1, 0.5, macro('cupsize'), 'works on any body, male ones too; 0.5 with firmness 0.5 leaves the chest as the sex slider shapes it'),
+  P('breasts', 'breasts.firmness', 'firmness', 0, 1, 0.5, macro('firmness'), 'works on any body, male ones too'),
   P('breasts', 'breasts.spacing', 'spacing', -1, 1, 0, shapes(['breast.dist'])),
   P('breasts', 'breasts.point', 'point', -1, 1, 0, shapes(['breast.point'])),
   P('breasts', 'breasts.height', 'height', -1, 1, 0, shapes(['breast.trans-up'])),
@@ -133,7 +134,7 @@ export const ETHNICITIES = ['african', 'asian', 'caucasian'];
 
 /** The catalogue as the page and the MCP tool show it: a slider without its file names. */
 export function describe(s) {
-  return { id: s.id, group: s.group, region: s.region, label: s.label, min: s.min, max: s.max, default: s.default, ...(s.help ? { help: s.help } : {}), ...(s.shapes ? { drives: s.shapes.map((d) => d.id) } : {}) };
+  return { id: s.id, group: s.group, region: s.region, label: s.label, min: s.min, max: s.max, default: s.default, ...(s.help ? { help: s.help } : {}), ...(s.ends ? { ends: s.ends } : {}), ...(s.shapes ? { drives: s.shapes.map((d) => d.id) } : {}) };
 }
 
 /** MakeHuman's age slider (0..1) for an age in years: 0.1875 is 10, 0.5 is 25, 1 is 90. */

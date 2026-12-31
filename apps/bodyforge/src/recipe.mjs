@@ -102,7 +102,7 @@ export function lint(input, { assets } = {}) {
   const val = (id) => sliders[id] ?? BY_ID.get(id).default;
   if (isObj(input.sliders) && sliders['body.sex'] === undefined) add('hint', 'sliders.body.sex', 'body.sex is not set: the body is built half way between female and male (0.5)', 'set 0 for female or 1 for male');
   const breastSet = Object.keys(sliders).filter((id) => (id.startsWith('breasts.') || id.startsWith('breast.')) && sliders[id] !== BY_ID.get(id).default);
-  if (breastSet.length && val('body.sex') > 0.85) add('warning', `sliders.${breastSet[0]}`, `breast sliders (${breastSet.join(', ')}) barely show on a body with body.sex ${val('body.sex')}: they follow the female share`, 'lower body.sex, or drop them');
+  if (breastSet.length && val('body.sex') > 0.85) add('warning', `sliders.${breastSet[0]}`, `breast sliders (${breastSet.join(', ')}) give a body with body.sex ${val('body.sex')} female breasts: MakeHuman does not scale them by the sex slider`, 'drop them for a male chest, or keep them if that is the body you want');
   if (val('muscle.abs') > 0.5 && val('fat.belly') > 0.5) add('warning', 'sliders.muscle.abs', 'a toned stomach (muscle.abs) and a belly (fat.belly) pull against each other', 'keep one of them');
   if (val('fat.overall') > 0.8 && val('muscle.overall') > 0.8) add('hint', 'sliders.fat.overall', 'very heavy and very muscular together gives a very wide body');
   const strong = Object.entries(sliders).filter(([id, v]) => !BY_ID.get(id).macro && Math.abs(v) >= 0.95);

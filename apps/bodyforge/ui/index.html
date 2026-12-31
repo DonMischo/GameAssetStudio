@@ -35,11 +35,21 @@
   .row.set .name { color: var(--accent); }
   .row .name small { color: var(--dim); display: block; font-size: 11px; }
   .row input[type=number] { width: 64px; padding: 3px 6px; }
+  .row .ends { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .row .ends input { flex: 1; min-width: 0; }
+  .row .ends small { color: var(--dim); font-size: 11px; }
   .look { display: grid; grid-template-columns: 150px 1fr; gap: 8px; align-items: center; padding: 4px 0; }
-  #right { overflow-y: auto; padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
-  #stage { background: #23272e; border: 1px solid var(--line); border-radius: 10px; min-height: 260px; display: grid; place-items: center; overflow: hidden; }
-  #stage img { max-width: 100%; display: block; }
+  #right { overflow-y: auto; padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 14px; align-content: start; }
+  #stage { position: relative; background: #23272e; border: 1px solid var(--line); border-radius: 10px; min-height: 260px; display: grid; place-items: center; overflow: hidden; }
   #stage p { color: var(--dim); padding: 30px; text-align: center; max-width: 60ch; }
+  #live { width: 100%; height: min(66vh, 720px); display: block; touch-action: none; cursor: grab; }
+  #live:active { cursor: grabbing; }
+  #views { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; }
+  #views button { padding: 3px 10px; border-radius: 999px; }
+  #views button.on { background: var(--accent); color: #1a1408; border-color: var(--accent); }
+  #stage small { position: absolute; left: 12px; bottom: 8px; color: var(--dim); font-size: 12px; pointer-events: none; }
+  #stage.busy small::after { content: ' Loading shapes …'; color: var(--accent); }
+  #built img { max-width: 100%; display: block; border: 1px solid var(--line); border-radius: 10px; background: #23272e; }
   #stats { display: flex; gap: 22px; flex-wrap: wrap; }
   #stats div b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
   #stats div span { color: var(--dim); font-size: 12px; }
@@ -76,8 +86,14 @@
   </section>
   <section id="right">
     <div id="problem" hidden></div>
-    <div id="stage"><p>Move some sliders, then press Build. A build takes about twenty seconds and shows the body from the front, the side, the back, and the face.</p></div>
+    <div id="stage">
+      <canvas id="live" hidden></canvas>
+      <div id="views" hidden><button data-view="body" class="on">Body</button><button data-view="face">Face</button></div>
+      <small id="liveNote" hidden>Live sketch: drag to turn, wheel to zoom, double-click to reset. Build makes the file.</small>
+      <p id="noLive">Move some sliders, then press Build. A build takes about twenty seconds and shows the body from the front, the side, the back, and the face.</p>
+    </div>
     <div id="state"></div>
+    <div id="built"></div>
     <div id="stats"></div>
     <div id="findings"></div>
   </section>
@@ -92,6 +108,7 @@ let look = {};                // only what was chosen
 let tab = 'body';
 let built = null;             // report of the last build
 let timer = 0, autoTimer = 0, running = false, again = false;
+let live = null, R = null;   // the live view and the recipe module it needs
 
 const hex = (c) => Array.isArray(c) ? '#' + c.map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : c;
 
@@ -122,7 +139,8 @@ function sliderRow(s) {
   const range = el('input', { type: 'range', min: s.min, max: s.max, step, value: v });
   const num = el('input', { type: 'number', min: s.min, max: s.max, step, value: v });
   const row = el('div', { class: 'row' + (s.id in values ? ' set' : ''), title: s.id + (s.help ? ' — ' + s.help : '') + ' (double-click the name to reset)' },
-    el('div', { class: 'name' }, s.label, el('small', {}, s.id)), range, num);
+    el('div', { class: 'name' }, s.label, el('small', {}, s.id)),
+    s.ends ? el('div', { class: 'ends' }, el('small', {}, s.ends[0]), range, el('small', {}, s.ends[1])) : range, num);
   const set = (x) => {
     x = Math.min(s.max, Math.max(s.min, Number(x)));
     range.value = num.value = x;
@@ -234,7 +252,22 @@ async function post(path, value) {
   return r.json();
 }
 
+// The live view follows at once: the page works out the body's shape itself, without Blender.
+function showLive() {
+  if (!live) return;
+  try {
+    const r = R.lint(recipe(), C.assets ? { assets: C.assets } : {});
+    if (r.ok) live.update(R.resolve(r.recipe, {}));
+  } catch { /* the check below says what is wrong */ }
+}
+
+function view(name) {
+  live?.view(name);
+  for (const b of $('views').children) b.classList.toggle('on', b.dataset.view === name);
+}
+
 function changed() {
+  showLive();
   counts();
   built = null;
   clearTimeout(timer);
@@ -262,7 +295,7 @@ async function build() {
       if (j.state === 'failed') { $('state').textContent = 'Build failed: ' + j.error; break; }
       if (j.state === 'done') {
         built = j.report;
-        $('stage').replaceChildren(el('img', { src: '/preview?id=' + job.jobId + '&t=' + Date.now(), alt: 'front, side, back and face of the built body' }));
+        $('built').replaceChildren(el('img', { src: '/preview?id=' + job.jobId + '&t=' + Date.now(), alt: 'front, side, back and face of the built body' }));
         $('state').textContent = `Built in ${j.seconds} s → ${j.files.glb}` + (j.report.warnings.length ? ' — ' + j.report.warnings.join('; ') : '');
         showStats(j.report, j.report);
         break;
@@ -285,7 +318,7 @@ async function build() {
   for (const g of [...C.groups, 'look']) {
     const b = el('button', { textContent: g }, el('span', { class: 'n' }));
     b.dataset.g = g;
-    b.onclick = () => { tab = g; $('search').value = ''; for (const x of $('tabs').children) x.classList.toggle('on', x === b); draw(); };
+    b.onclick = () => { tab = g; $('search').value = ''; for (const x of $('tabs').children) x.classList.toggle('on', x === b); draw(); view(g === 'face' ? 'face' : 'body'); };
     if (g === tab) b.classList.add('on');
     $('tabs').append(b);
   }
@@ -300,6 +333,22 @@ async function build() {
   $('file').onchange = async () => { const f = $('file').files[0]; if (!f) return; try { setRecipe(JSON.parse(await f.text())); } catch { $('state').textContent = 'That file is not a recipe (not JSON).'; } $('file').value = ''; };
   draw();
   changed();
+  if (C.live) {
+    try {
+      const [L, M] = await Promise.all([import('/live.mjs'), import('/src/recipe.mjs')]);
+      $('live').hidden = false;
+      live = await L.createLive($('live'), { onBusy: (busy) => $('stage').classList.toggle('busy', busy) });
+      R = M;
+      for (const b of $('views').children) b.onclick = () => view(b.dataset.view);
+      $('views').hidden = $('liveNote').hidden = false;
+      $('noLive').hidden = true;
+      showLive();
+      view(tab === 'face' ? 'face' : 'body');
+    } catch (e) {
+      $('live').hidden = true;
+      $('noLive').textContent = 'No live view (' + e.message + '). Move some sliders, then press Build.';
+    }
+  }
 })();
 </script>
 </body>

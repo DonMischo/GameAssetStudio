@@ -29,9 +29,17 @@ BodyForge builds **adults only**: the age slider runs from 18 to 90.
 
 `npm start` (or `node src/cli.mjs start [--port 4707] [--out <folder>]`) serves a page on this machine only.
 Sliders are grouped: **body, fat, muscle, breasts, shape, face, body detail**, plus **look** (skin, eyes, brows, hair,
-underwear, ethnicity). The recipe is checked while you move sliders; Build runs Blender (about 15 to 20 seconds) and
-shows the body from the front, the side, the back, and the face, with its real file size, triangles and bones.
-Save recipe / Load recipe keep a person as a small JSON file.
+underwear, ethnicity). Save recipe / Load recipe keep a person as a small JSON file.
+
+**The live view** reshapes the body while you drag a slider, as a character editor in a game does. The page reads
+MakeHuman's mesh and shape files from your MPFB install and adds them up itself (WebGL 2, no Blender involved); the
+points land where Blender puts them, to within a hundredth of a millimetre. Drag to turn, wheel to zoom,
+double-click to reset; the Face button, or the face tab, moves the camera to the head. It is a sketch: the full
+mesh with the skin's own picture, with underwear, cropped hair and eyes drawn by the shader. Brows, the shading of
+the hollows and your detail level only come with a build.
+
+**Build** runs Blender (about 15 to 20 seconds), writes the files and shows the built body from the front, the side,
+the back, and the face, with its real file size, triangles and bones. The recipe is checked while you move sliders.
 
 ## Recipes
 
@@ -125,15 +133,86 @@ the same findings.
 
 * Hair is cropped hair painted on the scalp, or none. Longer hair is a model of its own on the head bone.
 * One finger chain per hand: no single fingers.
-* No facial expressions and no left/right asymmetry yet (MakeHuman has shapes for both).
-* Clothes are not part of BodyForge: the body comes in painted underwear.
+* No facial expressions and no left/right asymmetry yet (MakeHuman has shapes for both; see "Planned").
+* Clothes are not part of BodyForge yet: the body comes in painted underwear (see "Planned").
+* Breast sliders work on any body. MakeHuman does not scale them by the sex slider, so a male body with
+  `breasts.size` away from 0.5 gets female breasts; the lint warns.
 * The body keeps separate toes. Shoes that are grown from the body's surface need a closed foot to grow on.
 * The preview is a plain studio render; look at the `.glb` in your engine before judging skin tone.
+
+## Planned
+
+Nothing in this section is built yet.
+
+### Clothes that fit themselves
+
+Clothing built around these bodies, in whatever size the body has: one garment, every body.
+
+* **How a garment knows its size.** Every body BodyForge makes is the same mesh with its points moved. A garment
+  is stored relative to that mesh: each of its points as weights on three body points plus a distance from the
+  skin. Reshape the body and the garment is worked out again from the same numbers: it follows fat, muscle,
+  breasts and height without being made in sizes. MakeHuman's clothes format (`.mhclo`) stores garments this way,
+  so existing MakeHuman clothes can be read, and the live view can dress the body with the maths it already has.
+* **Fit, not size.** Per garment: ease (tight to loose), length, and layer (what goes over what). The report gains
+  the body's measurements (chest, waist, hip, inseam), from which a size label can be read off if a game wants one.
+* **Less to draw.** Skin that a garment covers is left out of the export, which stops skin poking through and
+  saves triangles. A garment takes its bone weights from the body points it hangs on, so it moves with the same
+  skeleton and the same animations. Detail levels apply to clothes as to the body.
+* **Where garments come from.** Three sources, in this order: read `.mhclo` clothes from MakeHuman asset packs
+  (each item has its own licence, which the lint will show); a builder in the page that grows a garment from the
+  body's surface (mark a region, set thickness and ease, close the hems); garments modelled in Blender and bound
+  with a script.
+* **In a recipe:** `"wear": [{ "item": "shirt", "ease": 0.2, "colour": "#445566" }]`, checked by the lint (unknown
+  item, two items in one layer, a garment that needs a body part another one hides).
+
+Order of work: read and refit `.mhclo` with a test against MPFB's own fit; draw garments in the live view; export
+them with weights and hide the covered skin; the builder; the measurements.
+
+### More detailed faces, and faces that move
+
+What the literature gives to build on:
+
+* **FACS**, the Facial Action Coding System (Ekman and Friesen, 1978; revised 2002 with Hager), describes every
+  visible facial movement as a set of action units (44 in the usual count). Nearly every face rig is organised
+  along it.
+* **Blendshapes.** Lewis, Anjyo, Rhee, Zhang, Pighin and Deng, "Practice and Theory of Blendshape Facial Models"
+  (Eurographics 2014 state-of-the-art report) is the standard survey. Apple's ARKit list of 52 face shapes
+  (`jawOpen`, `eyeBlinkLeft`, ...) has become the common exchange format between capture tools and engines.
+* **Statistical face models**: Blanz and Vetter, "A Morphable Model for the Synthesis of 3D Faces" (SIGGRAPH 1999);
+  the Basel Face Model (Paysan et al., 2009); FLAME (Li et al., SIGGRAPH Asia 2017). Their licences mostly rule
+  out games: Basel and most FLAME releases are for non-commercial research. ICT-FaceKit's light model is MIT.
+  They use their own meshes, so they are references here, not parts.
+* **Speech**: visemes, mouth shapes per group of sounds (15 in Meta's widely used set); JALI (Edwards et al.,
+  SIGGRAPH 2016) for jaw and lip control; audio-driven animation from Karras et al. (2017) and VOCA (Cudeiro et
+  al., CVPR 2019).
+* **Cost.** Epic's Rig Logic paper describes the usual production answer: joints plus blendshapes plus
+  correctives, with fewer joints at lower detail.
+
+What is already on disk: MPFB's `faceunits01` asset pack holds the 52 ARKit-named shapes for MakeHuman's mesh
+(marked CC0 in the pack), and MPFB ships MakeHuman's older set of 34 expression units and 62 left/right asymmetry
+shapes. No new data is needed.
+
+1. **Expressions in the live view**: the 52 face units as sliders with a few presets (smile, blink, open jaw), to
+   judge a face in motion. For looking only, not part of the recipe.
+2. **A face level next to the detail level**, with measured sizes: `none` (today); `bones` (jaw, two eyes, lids:
+   the cheapest face that can talk and blink); `visemes` (15 mouth shapes); `arkit` (all 52 shapes, stored for the
+   head's points only).
+3. **More identity**: the asymmetry sliders; teeth, tongue and lashes as geometry; a larger share of the picture
+   for the head; brows as their own layer.
+4. **Later**: wrinkle maps blended by expression.
+
+### Motion
+
+The body is a plain humanoid skeleton in a `.glb`, so animation tools that read `.glb` or FBX can animate it and
+hand the motion back. Planned: an export variant with the bone names such tools expect, a check that says which
+bones a tool will not find at the `tiny` level, and a tested walk-through with one such tool. Body motion and face
+motion are separate jobs: the tools for one rarely do the other.
 
 ## Licences
 
 BodyForge's own code is MIT. It contains **no MakeHuman data**: `src/targets.mjs` lists the names of MakeHuman's
-shapes, nothing more, and everything else is read from your own MPFB install when a build runs.
+shapes, nothing more, and everything else is read from your own MPFB install, by Blender when a build runs and by
+the page server for the live view (which sends it to your own browser only).
 
 * MPFB's code is GPL v3; you install it yourself. `blender/build_body.py` and `blender/probe.py` call its Python API
   from inside Blender.
@@ -144,5 +223,5 @@ shapes, nothing more, and everything else is read from your own MPFB install whe
 
 ## Tests
 
-`npm test`: the slider catalogue, the lint and the MCP server run offline; one test does a real build and is skipped
-when Blender or MPFB is missing.
+`npm test`: the slider catalogue, the lint, the live view's shape maths and the MCP server run offline; two tests
+need Blender with MPFB (a real build, and the live view's mesh and shapes) and are skipped without it.

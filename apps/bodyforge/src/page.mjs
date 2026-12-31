@@ -4,12 +4,15 @@ import http from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probe, VERSION } from './build.mjs';
+import { openKit } from './kit.mjs';
 import { getJob, startBuild, summary } from './jobs.mjs';
 import { DETAIL, HAIR, lint, UNDERWEAR } from './recipe.mjs';
 import { describe, ETHNICITIES, GROUPS, SLIDERS } from './sliders.mjs';
 
 const UI = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'ui', 'index.html');
 const RECIPES = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'recipes');
+// the page computes the live view itself, with the same modules the build uses
+const MODULES = { '/live.mjs': join(dirname(UI), 'live.mjs'), ...Object.fromEntries(['shape', 'recipe', 'sliders', 'targets'].map((n) => [`/src/${n}.mjs`, resolve(dirname(fileURLToPath(import.meta.url)), `${n}.mjs`)])) };
 
 function body(req, limit = 1 << 20) {
   return new Promise((done, reject) => {
@@ -34,9 +37,15 @@ function body(req, limit = 1 << 20) {
 export function startPage({ port = 4707, out, blender, launcher } = {}) {
   let assets = null;
   let assetsError = null;
+  let kit = null;
   const ready = probe({ blender, launcher }).then(
     (p) => {
       assets = p;
+      try {
+        kit = p.mpfb ? openKit(p.data) : null;
+      } catch {
+        kit = null; // no live view; building still works
+      }
     },
     (e) => {
       assetsError = e.message;
@@ -69,10 +78,35 @@ export function startPage({ port = 4707, out, blender, launcher } = {}) {
           hair: HAIR,
           underwear: UNDERWEAR,
           out,
+          live: Boolean(kit),
           assets: assets?.mpfb ? { skins: assets.skins, eyes: assets.eyes, brows: assets.brows, blender: assets.version } : null,
           problem: assetsError ?? (assets && !assets.mpfb ? 'The MPFB add-on is not installed in Blender. Install it with the asset packs "makehuman system assets" and "skins", then start BodyForge again.' : null),
           examples: ['lean', 'heavy', 'muscular', 'old', 'woman'].filter((n) => existsSync(join(RECIPES, `${n}.json`))).map((n) => example(n)),
         });
+      }
+      if (req.method === 'GET' && MODULES[url.pathname]) {
+        res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
+        return res.end(readFileSync(MODULES[url.pathname]));
+      }
+      if (req.method === 'GET' && url.pathname.startsWith('/api/live/')) {
+        await ready;
+        if (!kit) return json(404, { error: 'no live view: the MPFB add-on was not found' });
+        const what = url.pathname.slice(10);
+        const send = (type, data, keep) => {
+          res.writeHead(200, { 'content-type': type, 'cache-control': keep ? 'private, max-age=3600' : 'no-store' });
+          return res.end(data);
+        };
+        if (what === 'kit') return json(200, { keys: kit.keys, macro: kit.macro });
+        if (what === 'mesh') return send('application/octet-stream', kit.mesh(), true);
+        if (what === 'shape') {
+          const data = kit.shape(url.searchParams.get('key'));
+          return data ? send('application/octet-stream', data, true) : json(404, { error: 'no such shape' });
+        }
+        if (what === 'skin' || what === 'eye') {
+          const hit = kit[what](url.searchParams.get('name'));
+          return hit ? send(hit.type, readFileSync(hit.file), true) : json(404, { error: `no such ${what}` });
+        }
+        return json(404, { error: 'not found' });
       }
       if (req.method === 'POST' && url.pathname === '/api/lint') return json(200, lint((await body(req)).recipe, { assets: assets?.mpfb ? assets : undefined }));
       if (req.method === 'POST' && url.pathname === '/api/build') {

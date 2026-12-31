@@ -5,6 +5,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, probe } from '../src/build.mjs';
+import { openKit } from '../src/kit.mjs';
+import { macroStack, morph, readShape } from '../src/shape.mjs';
 
 let ready = null;
 try {
@@ -13,6 +15,27 @@ try {
 } catch {
   ready = null;
 }
+
+test('the live view reads mesh, shapes and skin from the MPFB install', { skip: ready ? false : 'needs Blender with the MPFB add-on and its asset packs' }, () => {
+  const kit = openKit(ready.data);
+  assert.ok(kit, 'the probe names the folder with MakeHuman\'s base mesh');
+  const mesh = kit.mesh();
+  const head = JSON.parse(mesh.subarray(4, 4 + mesh.readUInt32LE(0)).toString('utf8'));
+  assert.ok(head.bodyPoints > 10000 && head.points >= head.bodyPoints && head.drawn >= head.points - 2000 && head.triangles > 20000);
+  for (const j of ['spine', 'chest', 'hip', 'shoulder', 'head']) assert.ok(head.joints[j], `no joint ${j}`);
+  const stack = macroStack({ gender: 1, age: 0.6, muscle: 0.7, weight: 0.6, proportions: 0.5, height: 0.5, cupsize: 0.5, firmness: 0.5, race: { caucasian: 1 } }, kit.macro, (k) => kit.keys.includes(k));
+  assert.ok(stack.length >= 8 && stack.every((s) => kit.keys.includes(s.key)));
+  const [at, length] = head.arrays.base;
+  const start = 4 + mesh.readUInt32LE(0) + at;
+  const base = new Float32Array(mesh.buffer.slice(mesh.byteOffset + start, mesh.byteOffset + start + length * 4));
+  const out = morph(base, stack.map(({ key, weight }) => ({ shape: readShape(kit.shape(key)), weight })));
+  let moved = 0;
+  for (let i = 0; i < out.length; i++) moved = Math.max(moved, Math.abs(out[i] - base[i]));
+  assert.ok(moved > 0.05 && moved < 5, `the male shape moves points by up to ${moved} dm`);
+  assert.equal(kit.shape('../../etc/passwd'), null);
+  assert.equal(kit.skin('../x'), null);
+  assert.ok(kit.skin(ready.skins[0])?.type.startsWith('image/'));
+});
 
 test('a recipe becomes a small rigged .glb at the tiny level', { skip: ready ? false : 'needs Blender with the MPFB add-on and its asset packs', timeout: 300000 }, async () => {
   const out = mkdtempSync(join(tmpdir(), 'bodyforge-test-'));
