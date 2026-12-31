@@ -1,0 +1,12 @@
+{
+  "name": "lingerie",
+  "notes": "lingerie: a lace bra and briefs",
+  "height": 1.72,
+  "sliders": { "body.sex": 0, "body.age": 30, "fat.overall": 0.5, "muscle.overall": 0.5, "breasts.size": 0.55 },
+  "look": { "hair": "braid01" },
+  "wear": [
+    { "garment": "bra", "fabric": "lace", "colour": "#7a1f3a" },
+    { "garment": "briefs", "fabric": "lace", "colour": "#7a1f3a", "rise": 0.1 }
+  ],
+  "detail": "game"
+}

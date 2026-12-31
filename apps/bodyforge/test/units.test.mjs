@@ -5,6 +5,8 @@ import { colour, DETAIL, estimate, lint, resolve } from '../src/recipe.mjs';
 import { ageToMacro, BY_ID, GROUPS, resolveSliders, SLIDERS } from '../src/sliders.mjs';
 import { components, macroStack, morph, readShape, shapeStack } from '../src/shape.mjs';
 import { TARGETS } from '../src/targets.mjs';
+import { creditsText } from '../src/dress.mjs';
+import { catalogue, describe as garment, FABRICS, FITS, GARMENTS, pattern } from '../src/wear.mjs';
 
 const levels = (r, level) => r.findings.filter((f) => f.level === level);
 const at = (r, path) => r.findings.find((f) => f.path === path);
@@ -152,4 +154,102 @@ test('the example recipes are clean', () => {
     const r = lint(JSON.parse(readFileSync(new URL(f, dir), 'utf8')));
     assert.deepEqual(r.findings.filter((x) => x.level !== 'hint'), [], f);
   }
+});
+
+// ---- clothes and hair -------------------------------------------------------------------------
+const PACK = {
+  clothes: [{ name: 'shoes04', licence: 'CC0', author: 'The MakeHuman team' }, { name: 'coat_by', licence: 'CC-BY', author: 'Someone' }, { name: 'coat_closed', licence: 'AGPL3', author: 'Someone' }],
+  hair: [{ name: 'long01', licence: 'CC0', author: 'The MakeHuman team' }, { name: 'curls_by', licence: 'CC-BY', author: 'Someone' }, { name: 'bob_closed', licence: 'AGPL3', author: 'Someone' }],
+};
+
+test('every garment has a fit, a fabric, a colour and numbers that lie in their ranges', () => {
+  const list = catalogue();
+  assert.equal(list.length, Object.keys(GARMENTS).length);
+  for (const name of ['pullover', 'tshirt', 'jeans', 'leggings', 'bra', 'briefs', 'jacket', 'cape', 'shoulderpads']) assert.ok(GARMENTS[name], name);
+  for (const g of list) {
+    assert.ok(FABRICS[g.fabric], `${g.name}: fabric`);
+    assert.ok(g.fit === null || FITS[g.fit], `${g.name}: fit`);
+    assert.ok(colour(g.colour), `${g.name}: colour`);
+    for (const [p, r] of Object.entries(g.params)) assert.ok(r.min < r.max && r.default >= r.min && r.default <= r.max, `${g.name}.${p}: ${r.default} is not in ${r.min}..${r.max}`);
+    assert.equal(lint({ wear: [g.name] }).ok, true, `${g.name} alone is a clean recipe`);
+  }
+  const order = Object.values(FITS).map((f) => f.ease);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), 'tight to oversized stand further and further off the skin');
+});
+
+test('a garment takes its own numbers, a fit, a fabric and a colour', () => {
+  const g = garment({ garment: 'tshirt', sleeve: 0.5, fit: 'oversized', fabric: 'knit', colour: '#102030' });
+  assert.equal(g.cover.arm[1], 0.5);
+  assert.equal(g.fit.ease, FITS.oversized.ease);
+  assert.equal(g.fabric.pattern, 'knit');
+  assert.equal(garment({ garment: 'tshirt', ease: 0.05 }).fit.ease, 0.05);
+  assert.equal(garment({ garment: 'cape', length: 0.4 }).drape.length, 0.4);
+  assert.equal(garment({ garment: 'shoulderpads', size: 0.12 }).near.r, 0.12);
+});
+
+test('lint checks what is worn and says how to fix it', () => {
+  const r = lint({ wear: ['tshrt', { garment: 'jeans', leg: 3 }, { garment: 'pullover', fit: 'huge' }, { garment: 'bra', sleeve: 1 }, { asset: 'shoes04', fit: 'tight' }, 7] });
+  assert.equal(r.ok, false);
+  assert.match(at(r, 'wear[0]').fix, /tshirt/);
+  assert.match(at(r, 'wear[1].leg').message, /from 0\.15 to 1/);
+  assert.match(at(r, 'wear[2].fit').message, /tight, regular, loose, oversized/);
+  assert.match(at(r, 'wear[3].sleeve').message, /unknown key/);
+  assert.match(at(r, 'wear[4].fit').message, /unknown key/);
+  assert.ok(at(r, 'wear[5]'));
+  assert.equal(lint({ wear: 'tshirt' }).ok, false);
+  assert.ok(levels(lint({ wear: ['jeans', 'leggings'] }), 'warning').length, 'two pairs of trousers');
+  assert.ok(levels(lint({ wear: ['tshirt', 'tshirt'] }), 'warning').length, 'the same piece twice');
+  // worn underwear replaces the painted one
+  assert.equal(lint({ sliders: { 'body.sex': 0 }, wear: ['bra', 'briefs'] }).recipe.look.underwear, 'none');
+});
+
+test('names of installed clothes and hair are checked when the list is at hand', () => {
+  // without the list: a MakeHuman name is taken on trust, with a hint
+  const blind = lint({ wear: ['shoes04'], look: { hair: 'long01' } });
+  assert.equal(blind.ok, true);
+  assert.deepEqual(blind.recipe.wear, [{ asset: 'shoes04' }]);
+  assert.equal(levels(blind, 'hint').length, 2);
+  const seen = lint({ wear: ['shoes04', { asset: 'shoes4' }], look: { hair: 'long1' } }, { assets: PACK });
+  assert.equal(seen.ok, false);
+  assert.match(at(seen, 'wear[1]').fix, /shoes04/);
+  assert.match(at(seen, 'look.hair').fix, /long01/);
+});
+
+test('licences: CC0 is used, CC-BY must be credited, anything else is refused', () => {
+  const free = lint({ wear: [{ asset: 'shoes04' }], look: { hair: 'long01' } }, { assets: PACK });
+  assert.equal(free.findings.filter((f) => f.level !== 'hint').length, 0);
+  const by = lint({ wear: [{ asset: 'coat_by' }], look: { hair: 'curls_by' } }, { assets: PACK });
+  assert.equal(by.ok, true);
+  assert.match(at(by, 'wear[0]').message, /CC-BY by Someone.*must credit/);
+  assert.match(at(by, 'look.hair').message, /must credit/);
+  const closed = lint({ wear: [{ asset: 'coat_closed' }], look: { hair: 'bob_closed' } }, { assets: PACK });
+  assert.equal(closed.ok, false);
+  assert.match(at(closed, 'wear[0]').message, /AGPL3/);
+  assert.match(at(closed, 'look.hair').fix, /long01/);
+  const text = creditsText('guard', [{ what: 'hair', name: 'curls_by', author: 'Someone', licence: 'CC-BY', source: 'http://example.org/curls' }, { what: 'body', name: 'base', author: 'The MakeHuman team', licence: 'CC0', source: null }]);
+  assert.match(text, /hair: curls_by - by Someone, CC-BY, http:\/\/example\.org\/curls.*must be credited/);
+  assert.match(text, /body: base - by The MakeHuman team, CC0\n/);
+});
+
+test('what is worn reaches the job: garments described, assets named, hair as an asset', () => {
+  const r = lint({ wear: [{ garment: 'jeans', colour: '#ff0000' }, { asset: 'shoes04', colour: '#000000' }], look: { hair: 'long01', hairColour: '#102030' } }, { assets: PACK });
+  const job = resolve(r.recipe, {});
+  assert.equal(job.wear.length, 3);
+  assert.equal(job.wear[0].kind, 'shell');
+  assert.deepEqual(job.wear[0].colour.map((c) => +c.toFixed(2)), [1, 0, 0]);
+  assert.equal(job.wear[0].fabric.pattern, 'twill');
+  assert.deepEqual({ kind: job.wear[1].kind, folder: job.wear[1].folder, name: job.wear[1].name }, { kind: 'asset', folder: 'clothes', name: 'shoes04' });
+  assert.deepEqual({ folder: job.wear[2].folder, name: job.wear[2].name }, { folder: 'hair', name: 'long01' });
+  assert.ok(job.wear[2].tint, 'hairColour dyes a hair model');
+  assert.equal(resolve(lint({}).recipe, {}).wear.length, 0);
+});
+
+test('every fabric has a weave picture that repeats', () => {
+  for (const [name, f] of Object.entries(FABRICS)) {
+    const w = pattern(f.pattern);
+    assert.equal(w.pixels.length, w.size * w.size, name);
+    assert.ok(w.pixels.every((x) => x >= 0 && x <= 255), name);
+    assert.ok(f.roughness >= 0 && f.roughness <= 1 && f.tile > 0, name);
+  }
+  assert.ok(new Set(pattern('knit').pixels).size > 2, 'a weave is not one flat colour');
 });

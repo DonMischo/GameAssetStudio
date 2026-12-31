@@ -1,0 +1,17 @@
+{
+  "name": "caped",
+  "notes": "armour pieces and a cape over plain clothes",
+  "height": 1.86,
+  "sliders": { "body.sex": 1, "body.age": 38, "muscle.overall": 0.75, "fat.overall": 0.5 },
+  "look": { "hair": "short04", "eyes": "grey" },
+  "wear": [
+    { "garment": "turtleneck", "colour": "#3a3f46" },
+    { "garment": "trousers", "colour": "#2a2623" },
+    { "garment": "boots", "height": 0.62, "colour": "#2b1d14" },
+    { "garment": "belt", "colour": "#3a2413" },
+    { "garment": "shoulderpads", "size": 0.11 },
+    { "garment": "kneepads" },
+    { "garment": "cape", "length": 0.85, "colour": "#5a1a22" }
+  ],
+  "detail": "game"
+}

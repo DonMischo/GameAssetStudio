@@ -3,16 +3,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { probe, VERSION } from './build.mjs';
-import { openKit } from './kit.mjs';
+import { openedKit, probe, VERSION } from './build.mjs';
 import { getJob, startBuild, summary } from './jobs.mjs';
 import { DETAIL, HAIR, lint, UNDERWEAR } from './recipe.mjs';
 import { describe, ETHNICITIES, GROUPS, SLIDERS } from './sliders.mjs';
+import { catalogue, FABRICS, FITS } from './wear.mjs';
 
 const UI = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'ui', 'index.html');
 const RECIPES = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'recipes');
 // the page computes the live view itself, with the same modules the build uses
-const MODULES = { '/live.mjs': join(dirname(UI), 'live.mjs'), ...Object.fromEntries(['shape', 'recipe', 'sliders', 'targets'].map((n) => [`/src/${n}.mjs`, resolve(dirname(fileURLToPath(import.meta.url)), `${n}.mjs`)])) };
+const MODULES = { '/live.mjs': join(dirname(UI), 'live.mjs'), ...Object.fromEntries(['shape', 'recipe', 'sliders', 'targets', 'wear'].map((n) => [`/src/${n}.mjs`, resolve(dirname(fileURLToPath(import.meta.url)), `${n}.mjs`)])) };
 
 function body(req, limit = 1 << 20) {
   return new Promise((done, reject) => {
@@ -41,11 +41,7 @@ export function startPage({ port = 4707, out, blender, launcher } = {}) {
   const ready = probe({ blender, launcher }).then(
     (p) => {
       assets = p;
-      try {
-        kit = p.mpfb ? openKit(p.data) : null;
-      } catch {
-        kit = null; // no live view; building still works
-      }
+      kit = openedKit(p); // null: no live view; building still works
     },
     (e) => {
       assetsError = e.message;
@@ -79,9 +75,12 @@ export function startPage({ port = 4707, out, blender, launcher } = {}) {
           underwear: UNDERWEAR,
           out,
           live: Boolean(kit),
-          assets: assets?.mpfb ? { skins: assets.skins, eyes: assets.eyes, brows: assets.brows, blender: assets.version } : null,
+          garments: catalogue(),
+          fits: Object.keys(FITS),
+          fabrics: Object.keys(FABRICS),
+          assets: assets?.mpfb ? { skins: assets.skins, eyes: assets.eyes, brows: assets.brows, clothes: assets.clothes, hair: assets.hair, blender: assets.version } : null,
           problem: assetsError ?? (assets && !assets.mpfb ? 'The MPFB add-on is not installed in Blender. Install it with the asset packs "makehuman system assets" and "skins", then start BodyForge again.' : null),
-          examples: ['lean', 'heavy', 'muscular', 'old', 'woman'].filter((n) => existsSync(join(RECIPES, `${n}.json`))).map((n) => example(n)),
+          examples: ['lean', 'heavy', 'muscular', 'old', 'woman', 'pullover', 'tshirt', 'leggings', 'lingerie', 'caped'].filter((n) => existsSync(join(RECIPES, `${n}.json`))).map((n) => example(n)),
         });
       }
       if (req.method === 'GET' && MODULES[url.pathname]) {
@@ -101,6 +100,16 @@ export function startPage({ port = 4707, out, blender, launcher } = {}) {
         if (what === 'shape') {
           const data = kit.shape(url.searchParams.get('key'));
           return data ? send('application/octet-stream', data, true) : json(404, { error: 'no such shape' });
+        }
+        if (what === 'asset' || what === 'assetPicture') {
+          const [folder, name] = [url.searchParams.get('folder'), url.searchParams.get('name')];
+          if (!['clothes', 'hair'].includes(folder)) return json(404, { error: 'not found' });
+          if (what === 'asset') {
+            const data = kit.assetBuffer(folder, name);
+            return data ? send('application/octet-stream', data, true) : json(404, { error: 'no such asset' });
+          }
+          const hit = kit.assetPicture(folder, name);
+          return hit ? send(hit.type, readFileSync(hit.file), true) : json(404, { error: 'no such picture' });
         }
         if (what === 'skin' || what === 'eye') {
           const hit = kit[what](url.searchParams.get('name'));

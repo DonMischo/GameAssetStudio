@@ -1,0 +1,14 @@
+{
+  "name": "tshirt",
+  "notes": "a T-shirt, shorts, socks and trainers on a muscular man",
+  "height": 1.84,
+  "sliders": { "body.sex": 1, "body.age": 32, "muscle.overall": 0.85, "fat.overall": 0.4, "muscle.shoulders": 0.3 },
+  "look": { "hair": "short02" },
+  "wear": [
+    { "garment": "tshirt", "colour": "#d9d9d6" },
+    { "garment": "shorts", "colour": "#3d4a3a" },
+    { "garment": "socks", "height": 0.86 },
+    "shoes02"
+  ],
+  "detail": "game"
+}

@@ -8,7 +8,8 @@
 # the detail level and where to write. This file only does what the job says.
 #
 # What comes out: mesh "body" on armature "rig". Eyes sit in the same mesh and the same picture;
-# brows, cropped hair and underwear are painted into it. A second, small picture holds the shade of
+# brows, cropped hair and underwear are painted into it. Clothes and hair models arrive fitted from
+# src/dress.mjs (JOB["wearFile"]); they join the mesh with a material each, and the skin they cover goes. A second, small picture holds the shade of
 # the hollows (red) and the roughness (green). Joints and weights are MakeHuman's own, folded onto
 # fewer bones. Blender frame while working: z up, the figure looks along -y, its left is +x.
 
@@ -98,6 +99,44 @@ HumanService.set_character_skin(find("skins", JOB["skin"], "mhmat"), base, skin_
 rig_src = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 bpy.context.view_layer.update()
 
+# ---- what is worn: fitted outside Blender, on the same body, before it is posed -----------------
+
+WEAR, HIDE, BODY_POINTS = [], np.zeros(0, np.int64), 0
+if JOB.get("wearFile"):
+    raw = open(JOB["wearFile"], "rb").read()
+    n = int(np.frombuffer(raw, np.uint32, 1)[0])
+    head = json.loads(raw[4:4 + n].decode("utf-8"))
+    get = lambda name: np.frombuffer(raw, {"Float32Array": np.float32, "Uint32Array": np.uint32, "Uint16Array": np.uint16, "Uint8Array": np.uint8}[head["arrays"][name][2]],
+                                     head["arrays"][name][1], 4 + n + head["arrays"][name][0])
+    for m_ in list(base.modifiers):
+        if m_.type == "SUBSURF":
+            base.modifiers.remove(m_)
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    shaped = base.evaluated_get(dg)
+    at = np.array([base.matrix_world @ shaped.data.vertices[int(i)].co for i in get("refIndex")])
+    off = at - get("refPoint").reshape(-1, 3)
+    place = np.median(off, 0)
+    if np.abs(off - place).max() > 0.0005:
+        stop("BodyForge shaped the body differently from MPFB (by up to %.1f mm): the clothes would not fit. Is this MPFB version newer than BodyForge knows?" % (np.abs(off - place).max() * 1000))
+    HIDE, BODY_POINTS = get("hide").astype(np.int64), int(head["bodyPoints"])
+    for pc in head["pieces"]:
+        k = str(pc["key"])
+        me = bpy.data.meshes.new(pc["name"])
+        me.from_pydata((get("p" + k).reshape(-1, 3) + place).tolist(), [], get("t" + k).reshape(-1, 3).tolist())
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", get("u" + k).astype(np.float32))
+        o = bpy.data.objects.new("wear_" + pc["name"], me)
+        bpy.context.scene.collection.objects.link(o)
+        groups = {}
+        for v, b, w_ in zip(get("wv" + k).tolist(), get("wb" + k).tolist(), get("ww" + k).tolist()):
+            g = groups.get(b) or groups.setdefault(b, o.vertex_groups.new(name=head["bones"][b]))
+            g.add([v], w_, "REPLACE")
+        o.modifiers.new("rig", "ARMATURE").object = rig_src
+        pc["object"] = o
+        pc["weave"] = get("x" + k).copy() if pc["kind"] == "garment" else None
+        WEAR.append(pc)
+    log("wears", ", ".join(pc["name"] for pc in WEAR))
+
 # MakeHuman stands with its forearms held forward. Game poses are written for a straight arm held away
 # from the body, so the elbows are opened (all but a few degrees) before the mesh is taken.
 BEND = math.radians(JOB.get("elbow", 8))
@@ -150,8 +189,11 @@ brow_img = image_of(brows_src) if brows_src else None
 body = plain(base, "body")
 eyes = plain(eyes_src, "eyes")
 brows = plain(brows_src, "brows") if brows_src else None
+for pc in WEAR:
+    pc["object"] = plain(pc["object"], "wear_" + pc["name"])
+WORN = [pc["object"] for pc in WEAR]
 for o in list(bpy.data.objects):
-    if o not in (body, eyes, brows):
+    if o not in (body, eyes, brows, *WORN):
         bpy.data.objects.remove(o)
 
 
@@ -167,7 +209,7 @@ co = coords(body.data)
 k = JOB["height"] / (co[:, 2].max() - co[:, 2].min())
 feet = co[co[:, 2] < co[:, 2].min() + 0.06 / k]
 shift = np.array([0.0, -(feet[:, 1].min() + feet[:, 1].max()) / 2, -co[:, 2].min()])
-for o in (body, eyes, brows):
+for o in (body, eyes, brows, *WORN):
     if o:
         c = (coords(o.data) + shift) * k
         o.data.vertices.foreach_set("co", c.ravel())
@@ -194,25 +236,47 @@ for s in ("r", "l"):
         side.update({f + "_01": "fing", f + "_02": "tip", f + "_03": "tip"})
     FOLD.update({mh + "_" + s: MERGE.get(ours, ours) + s for mh, ours in side.items()})
 
-names = [g.name for g in body.vertex_groups]
-W = np.zeros((len(body.data.vertices), len(NAMES)))
-for v in body.data.vertices:
-    for g in v.groups:
-        to = FOLD.get(names[g.group])
-        if to:
-            W[v.index, IDX[to]] += g.weight
-bare = W.sum(1) < 1e-4
-if bare.any():
-    warn("%d points had no bone and were given to the head" % int(bare.sum()))
-W[bare, IDX["head"]] = 1
-if not TINY:
-    for s in ("r", "l"):
-        # the twist of the hand spreads evenly from the elbow to the wrist
-        a, b = MH["lowerarm_" + s], MH["hand_" + s]
-        t = np.clip(((co - a) @ (b - a)) / float((b - a) @ (b - a)), 0, 1)
-        both = W[:, IDX["fore" + s]].copy()
-        W[:, IDX["fore" + s]], W[:, IDX["roll" + s]] = both * (1 - t), both * t
-W /= W.sum(1, keepdims=True)
+
+
+def folded(o, co, what):
+    """MakeHuman's weights of an object, on the bones of the game skeleton: one row per point."""
+    names = [g.name for g in o.vertex_groups]
+    W = np.zeros((len(o.data.vertices), len(NAMES)))
+    for v in o.data.vertices:
+        for g in v.groups:
+            to = FOLD.get(names[g.group])
+            if to:
+                W[v.index, IDX[to]] += g.weight
+    bare = W.sum(1) < 1e-4
+    if bare.any():
+        warn("%d points of %s had no bone and were given to the head" % (int(bare.sum()), what))
+    W[bare, IDX["head"]] = 1
+    if not TINY:
+        for s in ("r", "l"):
+            # the twist of the hand spreads evenly from the elbow to the wrist
+            a, b = MH["lowerarm_" + s], MH["hand_" + s]
+            t = np.clip(((co - a) @ (b - a)) / float((b - a) @ (b - a)), 0, 1)
+            both = W[:, IDX["fore" + s]].copy()
+            W[:, IDX["fore" + s]], W[:, IDX["roll" + s]] = both * (1 - t), both * t
+    return W / W.sum(1, keepdims=True)
+
+
+def skinned(o, W):
+    """Gives an object the game skeleton's groups, each point held by its strongest bones only."""
+    o.vertex_groups.clear()
+    order = np.argsort(-W, 1)[:, :INFLUENCES]
+    groups = [o.vertex_groups.new(name=n) for n in NAMES]
+    for i in range(len(W)):
+        ws = W[i, order[i]]
+        ws = ws / ws.sum()
+        for j, w_ in zip(order[i], ws):
+            if w_ > 0.004:
+                groups[j].add([i], float(w_), "REPLACE")
+
+
+W = folded(body, co, "the body")
+for pc in WEAR:
+    pc["W"] = folded(pc["object"], coords(pc["object"].data), pc["name"])
 
 # ---- joints ---------------------------------------------------------------------
 
@@ -454,8 +518,8 @@ euv = (euv * side + [x0, y0]) / T
 eme.uv_layers.active.data.foreach_set("uv", euv.astype(np.float32).ravel())
 
 
-def new_image(name, a, colour):
-    img = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=False)
+def new_image(name, a, colour, alpha=False):
+    img = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=alpha)
     if not colour:
         img.colorspace_settings.name = "Non-Color"
     img.pixels.foreach_set(np.ascontiguousarray(a, np.float32).ravel())
@@ -484,6 +548,54 @@ links.new(split.outputs["Blue"], bsdf.inputs["Metallic"])
 
 # ---- one mesh ---------------------------------------------------------------------
 
+
+
+def cloth(pc):
+    """The material of a garment (its colour times the weave, as a small picture that repeats) or of a MakeHuman asset (its own picture, made smaller)."""
+    m_ = pc["material"]
+    cm = bpy.data.materials.new(JOB["name"] + "_" + pc["name"])
+    cm.use_nodes = True
+    cm.use_backface_culling = False          # cloth is seen from inside at every hem
+    ns, ls = cm.node_tree.nodes, cm.node_tree.links
+    shader = next(n for n in ns if n.type == "BSDF_PRINCIPLED")
+    picture = ns.new("ShaderNodeTexImage")
+    if pc["weave"] is not None:
+        side = int(m_["weave"])
+        a = np.ones((side, side, 4), np.float32)
+        a[..., :3] = np.array(m_["colour"], np.float32) * (pc["weave"].reshape(side, side, 1) / 255.0)
+        picture.image = new_image(cm.name, a, True)
+        tone = np.array(m_["colour"], np.float32)
+    else:
+        if not m_.get("texture") or not os.path.isfile(m_["texture"]):
+            stop("%s has no picture" % pc["name"])
+        a = pixels(bpy.data.images.load(m_["texture"]), max(128, min(1024, T // 2)))
+        clear = bool(m_.get("transparent")) or float((a[..., 3] < 0.5).mean()) > 0.01      # some pictures are see-through without saying so
+        solid = a[..., 3] > 0.5 if clear else np.ones(a.shape[:2], bool)
+        if m_.get("tint"):
+            # dyed: the picture keeps its light and dark, the colour is the given one
+            light = a[..., :3].max(-1)
+            light = light / max(float(np.percentile(light[solid], 85)) if solid.any() else 1.0, 1e-3)
+            a[..., :3] = np.clip(np.array(m_["tint"], np.float32) * light[..., None], 0, 1)
+        tone = a[..., :3][solid].mean(0) if solid.any() else np.array([0.5, 0.5, 0.5])
+        if clear:
+            # strands of hair are see-through in the picture: the engine cuts them out, it does not blend them
+            round_ = ns.new("ShaderNodeMath")
+            round_.operation = "ROUND"
+            ls.new(picture.outputs["Alpha"], round_.inputs[0])
+            ls.new(round_.outputs[0], shader.inputs["Alpha"])
+        else:
+            a[..., 3] = 1
+        picture.image = new_image(cm.name, a, True, alpha=clear)
+    ls.new(picture.outputs["Color"], shader.inputs["Base Color"])
+    shader.inputs["Roughness"].default_value = float(m_["roughness"])
+    shader.inputs["Metallic"].default_value = float(m_["metallic"])
+    if m_.get("emission"):
+        lin = np.where(tone <= 0.04045, tone / 12.92, ((tone + 0.055) / 1.055) ** 2.4)
+        shader.inputs["Emission Color"].default_value = (*lin.tolist(), 1)
+        shader.inputs["Emission Strength"].default_value = float(m_["emission"])
+    return cm
+
+
 for o in (body, eyes):
     o.data.materials.clear()
     o.data.materials.append(mat)
@@ -493,33 +605,151 @@ for o in (body, eyes):
     o.vertex_groups.clear()
 if brows:
     bpy.data.objects.remove(brows)
-order = np.argsort(-W, 1)[:, :INFLUENCES]
-groups = [body.vertex_groups.new(name=n) for n in NAMES]
-for i in range(len(W)):
-    ws = W[i, order[i]]
-    ws = ws / ws.sum()
-    for j, w_ in zip(order[i], ws):
-        if w_ > 0.004:
-            groups[j].add([i], float(w_), "REPLACE")
-for o in (body, eyes):
+skinned(body, W)
+for pc in WEAR:
+    pc["object"].data.materials.clear()
+    pc["object"].data.materials.append(cloth(pc))
+    skinned(pc["object"], pc["W"])
+# skin that lies under clothes is left out: nobody sees it, and it would poke through in motion
+hidden_faces = 0
+if len(HIDE) and len(body.data.vertices) == BODY_POINTS:
+    gone = np.zeros(BODY_POINTS, bool)
+    gone[HIDE[HIDE < BODY_POINTS]] = True
+    bm_ = bmesh.new()
+    bm_.from_mesh(body.data)
+    faces = [f for f in bm_.faces if all(gone[v.index] for v in f.verts)]
+    hidden_faces = len(faces)
+    bmesh.ops.delete(bm_, geom=faces, context="FACES")
+    bmesh.ops.delete(bm_, geom=[v for v in bm_.verts if not v.link_faces], context="VERTS")
+    bm_.to_mesh(body.data)
+    bm_.free()
+elif len(HIDE):
+    warn("the skin under the clothes was kept: MPFB built a body of %d points, BodyForge expects %d" % (len(body.data.vertices), BODY_POINTS))
+for o in (body, eyes, *WORN):
     bm_ = bmesh.new()
     bm_.from_mesh(o.data)
     bmesh.ops.triangulate(bm_, faces=bm_.faces)
+    rim = sorted({v.index for e in bm_.edges if len(e.link_faces) == 1 for v in e.verts})
     bm_.to_mesh(o.data)
     bm_.free()
-full = len(body.data.polygons) + len(eyes.data.polygons)
-# the body is thinned before the eyes join it: thinned with it, the small eyes break apart first
+    if rim and any(pc["object"] == o and pc["kind"] == "garment" for pc in WEAR):
+        o.vertex_groups.new(name="rim").add(rim, 1.0, "REPLACE")       # a hem keeps its line when the mesh is thinned
+# body and clothes share the triangles. Small pieces (a belt, a plate, a lit panel) stay as they are: thinned,
+# they cut into what lies under them. The eyes join later: thinned with the body, they break apart first.
+thin = [body, *[o for o in WORN if len(o.data.polygons) >= 500]]
+full = sum(len(o.data.polygons) for o in (body, eyes, *WORN))
+kept = full - sum(len(o.data.polygons) for o in thin)
+def thinned(o, ratio):
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    mod = o.modifiers.new("less", "DECIMATE")
+    mod.ratio = ratio
+    mod.use_symmetry = True
+    mod.symmetry_axis = "X"
+    if "rim" in o.vertex_groups:
+        mod.vertex_group, mod.invert_vertex_group, mod.vertex_group_factor = "rim", True, 1.5
+    bpy.ops.object.modifier_apply(modifier="less")
+
+
+if TRIS and TRIS < full:
+    ratio = min(1.0, max(TRIS - kept, 200) / (full - kept))
+    for o in thin:
+        thinned(o, ratio)
+    # hems that keep their line and the mirror leave a few triangles too many: the body gives them up
+    for _ in range(4):
+        over = sum(len(o.data.polygons) for o in (body, eyes, *WORN)) - TRIS
+        if over <= 0 or len(body.data.polygons) < 2 * over + 200:
+            break
+        thinned(body, 1.0 - (over + 12) / len(body.data.polygons))
+for o in WORN:
+    if "rim" in o.vertex_groups:
+        o.vertex_groups.remove(o.vertex_groups["rim"])
+
+
+def unfolded(o):
+    """Thinning now and then leaves a triangle of cloth turned over, which is lit from the wrong side.
+    A face that looks the other way than all its neighbours together is turned back. Returns how many."""
+    bm_ = bmesh.new()
+    bm_.from_mesh(o.data)
+    bm_.normal_update()
+    turned = []
+    for f in bm_.faces:
+        around = Vector((0.0, 0.0, 0.0))
+        for e in f.edges:
+            for g in e.link_faces:
+                if g != f:
+                    around += g.normal
+        if around.length > 1.2 and f.normal.dot(around) < -0.3 * around.length:
+            turned.append(f)
+    for f in turned:
+        f.normal_flip()
+    if turned:
+        bm_.to_mesh(o.data)
+    bm_.free()
+    return len(turned)
+
+
+def lifted(o, under, gap=0.0035):
+    """Thinning moves every surface a little, each on its own: what lay on top may now lie beneath.
+    Moves the points of o that have sunk into what it is worn over back out of it. Returns how many."""
+    points, faces = [], []
+    for u in under:
+        first, world = len(points), u.matrix_world
+        points += [world @ v.co for v in u.data.vertices]
+        faces += [[first + i for i in p.vertices] for p in u.data.polygons]
+    if not faces:
+        return 0
+    tree = BVHTree.FromPolygons(points, faces)
+    world, back, moved = o.matrix_world, o.matrix_world.inverted(), 0
+    for v in o.data.vertices:
+        at = world @ v.co
+        hit, normal, _, _ = tree.find_nearest(at, 0.04)
+        if hit is None:
+            continue
+        above = (at - hit).dot(normal)
+        if above < gap:
+            v.co = back @ (at + normal * (gap - above))
+            moved += 1
+    return moved
+
+
+def tucked(o, over, gap=0.002):
+    """The other way round: points of o that stick out through the cloth worn over it go back under it.
+    Only points right under the cloth's face are moved, not those beside its hem. Returns how many."""
+    world = over.matrix_world
+    tree = BVHTree.FromPolygons([world @ v.co for v in over.data.vertices], [list(p.vertices) for p in over.data.polygons])
+    world, back, moved = o.matrix_world, o.matrix_world.inverted(), 0
+    for v in o.data.vertices:
+        at = world @ v.co
+        hit, normal, _, _ = tree.find_nearest(at, 0.03)
+        if hit is None:
+            continue
+        off = at - hit
+        above = off.dot(normal)
+        if above > -gap and (off - normal * above).length < 0.003:
+            v.co = back @ (at - normal * (above + gap))
+            moved += 1
+    return moved
+
+
+LIFTED = 0
+for pc in WEAR:
+    if pc["kind"] == "garment":
+        unfolded(pc["object"])
+for k, pc in enumerate(WEAR):
+    if pc["kind"] == "garment" and len(pc["object"].data.polygons):
+        under = [body, *[q["object"] for q in WEAR[:k] if q["kind"] == "garment"]]
+        LIFTED += lifted(pc["object"], under)
+        for u in under:
+            LIFTED += tucked(u, pc["object"])
 bpy.ops.object.select_all(action="DESELECT")
 body.select_set(True)
 bpy.context.view_layer.objects.active = body
-if TRIS and TRIS < full:
-    mod = body.modifiers.new("less", "DECIMATE")
-    mod.ratio = max(TRIS - len(eyes.data.polygons), 200) / len(body.data.polygons)
-    mod.use_symmetry = True
-    mod.symmetry_axis = "X"
-    bpy.ops.object.modifier_apply(modifier="less")
 eyes.vertex_groups.new(name="head").add(list(range(len(eyes.data.vertices))), 1.0, "REPLACE")
 eyes.select_set(True)
+for o in WORN:
+    o.select_set(True)
 bpy.ops.object.join()
 me = body.data
 for p in me.polygons:
@@ -584,6 +814,7 @@ if JOB.get("preview"):
     sc.render.engine = "BLENDER_WORKBENCH"
     sc.display.shading.light = "STUDIO"
     sc.display.shading.color_type = "TEXTURE"
+    sc.display.shading.show_specular_highlight = not WEAR      # the workbench would draw every cloth as wet
     sc.render.film_transparent = True
     sc.render.resolution_x, sc.render.resolution_y = 420, 600
     sc.render.image_settings.file_format = "PNG"
@@ -623,6 +854,10 @@ report = {
     "vertices": len(me.vertices),
     "triangles": len(me.polygons),
     "fullTriangles": full,
+    "wear": [{"name": pc["name"], "kind": pc["kind"], "triangles": sum(1 for p in me.polygons if p.material_index == i + 1)} for i, pc in enumerate(WEAR)],
+    "skinFacesLeftOut": hidden_faces,
+    "clothPointsLifted": LIFTED,
+    "materials": len(me.materials),
     "bones": len(bones),
     "boneNames": [b[0] for b in bones],
     "influences": INFLUENCES,

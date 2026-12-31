@@ -28,7 +28,7 @@ test('the MCP server lists its tools, describes the sliders and lints without Bl
     const init = (await s.call('initialize', { protocolVersion: '2025-06-18' })).result;
     assert.equal(init.serverInfo.name, 'bodyforge');
     const names = (await s.call('tools/list', {})).result.tools.map((t) => t.name);
-    assert.deepEqual(names, ['bodyforge_status', 'bodyforge_sliders', 'bodyforge_lint', 'bodyforge_build', 'bodyforge_job', 'bodyforge_preview']);
+    assert.deepEqual(names, ['bodyforge_status', 'bodyforge_sliders', 'bodyforge_wardrobe', 'bodyforge_lint', 'bodyforge_build', 'bodyforge_job', 'bodyforge_preview']);
 
     const overview = (await s.tool('bodyforge_sliders')).json;
     assert.deepEqual(overview.groups.map((g) => g.group), ['body', 'fat', 'muscle', 'breasts', 'shape', 'face', 'body detail']);
@@ -38,6 +38,16 @@ test('the MCP server lists its tools, describes the sliders and lints without Bl
     const nose = (await s.tool('bodyforge_sliders', { region: 'nose' })).json;
     assert.ok(nose.sliders.some((x) => x.id === 'nose.hump' && x.min === -1 && x.max === 1));
     assert.ok((await s.tool('bodyforge_sliders', { search: 'belly' })).json.sliders.some((x) => x.id === 'fat.belly'));
+
+    const wardrobe = (await s.tool('bodyforge_wardrobe')).json;
+    for (const g of ['pullover', 'tshirt', 'jeans', 'leggings', 'bra', 'cape']) assert.ok(wardrobe.garments.some((x) => x.name === g), g);
+    assert.deepEqual(Object.keys(wardrobe.fits), ['tight', 'regular', 'loose', 'oversized']);
+    assert.ok(wardrobe.fabrics.denim && wardrobe.measures.torso && wardrobe.licences.includes('credits'));
+    const sleeve = wardrobe.garments.find((x) => x.name === 'tshirt').params.sleeve;
+    assert.ok(sleeve.along === 'arm' && sleeve.min < sleeve.default && sleeve.default < sleeve.max);
+    assert.equal((await s.tool('bodyforge_lint', { recipe: wardrobe.example })).json.ok, true, 'the dressed example must be a clean recipe');
+    const worn = (await s.tool('bodyforge_lint', { recipe: { wear: [{ garment: 'jeens' }] } })).json;
+    assert.match(worn.findings.find((f) => f.path === 'wear[0]').fix, /jeans/);
 
     const bad = (await s.tool('bodyforge_lint', { recipe: { sliders: { 'fat.bely': 0.5, 'body.age': 10 } } })).json;
     assert.equal(bad.ok, false);

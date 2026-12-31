@@ -2,6 +2,7 @@
 // language model can fix it without reading the code; resolve() turns a clean recipe into the job
 // the Blender script runs.
 import { BY_ID, ETHNICITIES, SLIDERS, resolveSliders } from './sliders.mjs';
+import { describe, FABRICS, FITS, GARMENTS } from './wear.mjs';
 
 export const FULL_TRIANGLES = 26928; // MakeHuman's body with the low-poly eyes, triangulated
 export const BONES = { game: 29, tiny: 19 };
@@ -11,9 +12,11 @@ export const DETAIL = {
   game: { triangles: 10000, texture: 1024, bones: 'game', influences: 4 },
   full: { triangles: 0, texture: 2048, bones: 'game', influences: 4 },
 };
-export const HAIR = ['cropped', 'none'];
+export const HAIR = ['cropped', 'none']; // or the name of an installed hair asset
+export const FREE = ['CC0', 'CC-BY']; // the licences BodyForge puts into a build; CC-BY must be credited
 export const UNDERWEAR = ['auto', 'none', 'briefs', 'briefs+top'];
-const TOP = ['name', 'height', 'sliders', 'ethnicity', 'look', 'detail', 'notes'];
+const TOP = ['name', 'height', 'sliders', 'ethnicity', 'look', 'wear', 'detail', 'notes'];
+const WEAR = ['garment', 'asset', 'fit', 'ease', 'fabric', 'colour', 'emission'];
 const LOOK = ['skin', 'skinTone', 'roughness', 'definition', 'eyes', 'brows', 'browColour', 'hair', 'hairColour', 'underwear', 'underwearColour'];
 const DETAIL_KEYS = ['triangles', 'texture', 'bones', 'influences'];
 
@@ -135,6 +138,67 @@ export function lint(input, { assets } = {}) {
   }
   for (const k of ETHNICITIES) ethnicity[k] = +((ethnicity[k] ?? 0) / sum).toFixed(4);
 
+  // what others made may go into a build when its licence allows it, and is always named in the credits
+  const licence = (path, asset, all) => {
+    if (asset.licence === 'CC0') return;
+    const free = all.filter((a) => a.licence === 'CC0').map((a) => a.name);
+    if (asset.licence === 'CC-BY') add('warning', path, `"${asset.name}" is under CC-BY${asset.author ? ` by ${asset.author}` : ''}: a game that ships it must credit the author (the build writes the line into its credits file)`, free.length ? `free of that duty (CC0): ${free.slice(0, 10).join(', ')}` : undefined);
+    else add('error', path, `"${asset.name}" is under ${asset.licence}: BodyForge only builds with assets under ${FREE.join(' or ')}`, free.length ? `use one of: ${free.slice(0, 10).join(', ')}` : undefined);
+  };
+
+  // ---- wear
+  const wear = [];
+  if (input.wear !== undefined && !Array.isArray(input.wear)) add('error', 'wear', 'wear is a list of garments', '["tshirt", {"garment": "jeans", "fit": "loose", "colour": "#2f4468"}]');
+  const clothes = assets?.clothes?.map((c) => c.name);
+  (Array.isArray(input.wear) ? input.wear : []).forEach((raw, i) => {
+    const path = `wear[${i}]`;
+    // a bare name is a garment, or installed clothes; with no list at hand, MakeHuman's names give themselves away (shoes04, male_casualsuit01)
+    const it = typeof raw === 'string' ? (GARMENTS[raw] || !(clothes ? clothes.includes(raw) : /[\d_]/.test(raw)) ? { garment: raw } : { asset: raw }) : raw;
+    if (!isObj(it) || (typeof it.garment !== 'string') === (typeof it.asset !== 'string')) return add('error', path, 'a piece is a garment\'s name, {"garment": name, ...} or {"asset": name of installed MakeHuman clothes}');
+    if (it.asset !== undefined) {
+      for (const k of Object.keys(it)) if (!['asset', 'colour'].includes(k)) add('error', `${path}.${k}`, `unknown key "${k}"`, 'an asset takes "colour" only: it tints the asset\'s own picture');
+      if (it.colour !== undefined && !colour(it.colour)) add('error', `${path}.colour`, 'a colour is "#rrggbb" or [r, g, b] with numbers from 0 to 1');
+      if (clothes && !clothes.includes(it.asset)) {
+        const near = nearest(it.asset, [...clothes, ...Object.keys(GARMENTS)]);
+        return add('error', path, `no clothes "${it.asset}" are installed`, near.length ? `did you mean ${near.map((n) => `"${n}"`).join(', ')}?` : `installed: ${clothes.slice(0, 12).join(', ')}`);
+      }
+      if (clothes) licence(path, assets.clothes.find((c) => c.name === it.asset), assets.clothes);
+      else add('hint', path, `"${it.asset}" is taken as the name of installed MakeHuman clothes; it is checked when the build starts`);
+      return wear.push({ asset: it.asset, ...(colour(it.colour) ? { colour: it.colour } : {}) });
+    }
+    const spec = GARMENTS[it.garment];
+    if (!spec) {
+      const near = nearest(it.garment, [...Object.keys(GARMENTS), ...(clothes ?? [])]);
+      return add('error', path, `no garment "${it.garment}"`, `${near.length ? `did you mean ${near.map((n) => `"${n}"`).join(', ')}? ` : ''}the garments are ${Object.keys(GARMENTS).join(', ')}`);
+    }
+    const params = spec.params ?? {};
+    const item = { garment: it.garment };
+    for (const [k, v] of Object.entries(it)) {
+      const at = `${path}.${k}`;
+      if (k === 'garment') continue;
+      if (params[k]) {
+        const [, , lo, hi] = params[k];
+        if (!isNum(v) || v < lo || v > hi) add('error', at, `${k} of ${it.garment} is a number from ${lo} to ${hi}`);
+        else item[k] = v;
+      } else if (!WEAR.includes(k)) add('error', at, `unknown key "${k}"`, `${it.garment} takes ${[...WEAR.filter((w) => w !== 'garment' && w !== 'asset'), ...Object.keys(params)].join(', ')}`);
+      else if (k === 'fit' && !FITS[v]) add('error', at, `fit is one of ${Object.keys(FITS).join(', ')}`, 'or set "ease": the distance from the skin in metres');
+      else if (k === 'fabric' && !FABRICS[v]) add('error', at, `no fabric "${v}"`, `the fabrics are ${Object.keys(FABRICS).join(', ')}`);
+      else if (k === 'ease' && (!isNum(v) || v < 0.001 || v > 0.1)) add('error', at, 'ease is the distance from the skin in metres, 0.001 to 0.1', Object.entries(FITS).map(([name, f]) => `${name} is ${f.ease}`).join(', '));
+      else if (k === 'emission' && (!isNum(v) || v < 0 || v > 20)) add('error', at, 'emission is how strongly the cloth lights up, 0 to 20');
+      else if (k === 'colour' && !colour(v)) add('error', at, 'a colour is "#rrggbb" or [r, g, b] with numbers from 0 to 1', 'e.g. "#3a2a1c"');
+      else item[k] = v;
+    }
+    const range = (part) => { const c = describe(item).cover[part]; return c && c[0] !== null && c[1] !== null && c[1] - c[0] < 0.02; };
+    if (['torso', 'neck', 'arm', 'leg'].some(range)) add('error', path, `${it.garment} ends before it begins: its two ends are closer than 0.02`, `the ends are ${Object.keys(params).join(', ')}`);
+    wear.push(item);
+  });
+  for (const [a, b] of [['jeans', 'leggings'], ['jeans', 'trousers'], ['trousers', 'leggings'], ['bra', 'bandeau']]) {
+    if (wear.some((w) => w.garment === a) && wear.some((w) => w.garment === b)) add('warning', 'wear', `${a} and ${b} are worn in the same place: the later one in the list lies on top and hides the other`, 'keep one of them');
+  }
+  if (wear.length > 6) add('hint', 'wear', `${wear.length} pieces: each piece is one material, and a game draws a figure once per material`, 'on weak machines keep an outfit to a few pieces');
+  const twice = wear.map((w) => w.garment).filter((g, i, all) => g && all.indexOf(g) !== i);
+  if (twice.length) add('warning', 'wear', `${[...new Set(twice)].join(', ')} is listed more than once`);
+
   // ---- look
   const lk = input.look ?? {};
   const look = {};
@@ -157,11 +221,21 @@ export function lint(input, { assets } = {}) {
     look.brows = named('brows', 'eyebrow001', assets?.brows, 'eyebrows');
     if (!assets && (lk.skin || lk.eyes || lk.brows)) add('hint', 'look', 'skin, eyes and brows are names from the installed MPFB asset packs; they are checked when the build starts (bodyforge_status lists them)');
     look.hair = lk.hair ?? 'cropped';
-    if (!HAIR.includes(look.hair)) add('error', 'look.hair', `hair is one of ${HAIR.join(', ')}`, 'cropped hair is painted onto the scalp; longer hair is a model of its own to put on the head bone');
+    const styles = assets?.hair?.map((h) => h.name);
+    if (typeof look.hair !== 'string') add('error', 'look.hair', 'hair is a name');
+    else if (!HAIR.includes(look.hair)) {
+      if (!styles) add('hint', 'look.hair', `"${look.hair}" is taken as the name of an installed hair asset; it is checked when the build starts`);
+      else if (!styles.includes(look.hair)) {
+        const near = nearest(look.hair, styles);
+        add('error', 'look.hair', `no hair "${look.hair}" is installed`, `${near.length ? `did you mean ${near.map((n) => `"${n}"`).join(', ')}? ` : ''}hair is cropped (painted onto the scalp), none, or one of: ${styles.slice(0, 16).join(', ')}${styles.length > 16 ? ' ...' : ''}`);
+      } else licence('look.hair', assets.hair.find((h) => h.name === look.hair), assets.hair);
+    }
     look.underwear = lk.underwear ?? 'auto';
     if (!UNDERWEAR.includes(look.underwear)) add('error', 'look.underwear', `underwear is one of ${UNDERWEAR.join(', ')}`);
-    if (look.underwear === 'auto') look.underwear = val('body.sex') < 0.5 ? 'briefs+top' : 'briefs';
-    for (const [key, fallback] of [['hairColour', '#17130f'], ['browColour', null], ['underwearColour', '#33363d']]) {
+    if (look.underwear === 'auto') look.underwear = wear.some((w) => ['briefs', 'bra', 'bandeau'].includes(w.garment)) ? 'none' : val('body.sex') < 0.5 ? 'briefs+top' : 'briefs';
+    else if (look.underwear !== 'none' && wear.some((w) => ['briefs', 'bra', 'bandeau'].includes(w.garment))) add('hint', 'look.underwear', 'underwear is painted onto the skin and worn as a garment as well', 'set look.underwear to "none"');
+    // a hair asset keeps the colours of its own picture unless a colour is given
+    for (const [key, fallback] of [['hairColour', HAIR.includes(look.hair) ? '#17130f' : null], ['browColour', null], ['underwearColour', '#33363d']]) {
       const raw = lk[key] ?? fallback;
       look[key] = raw === null ? null : colour(raw);
       if (raw !== null && !look[key]) add('error', `look.${key}`, 'a colour is "#rrggbb" or [r, g, b] with numbers from 0 to 1', 'e.g. "#3a2a1c"');
@@ -194,7 +268,7 @@ export function lint(input, { assets } = {}) {
 
   if (input.notes !== undefined && typeof input.notes !== 'string') add('error', 'notes', 'notes is free text');
 
-  const recipe = { name: typeof name === 'string' ? name : 'body', height: isNum(height) ? height : 1.75, sliders, ethnicity, look, detail, ...(typeof input.notes === 'string' ? { notes: input.notes } : {}) };
+  const recipe = { name: typeof name === 'string' ? name : 'body', height: isNum(height) ? height : 1.75, sliders, ethnicity, look, ...(wear.length ? { wear } : {}), detail, ...(typeof input.notes === 'string' ? { notes: input.notes } : {}) };
   return done(recipe);
 }
 
@@ -202,13 +276,16 @@ export function lint(input, { assets } = {}) {
 export function estimate(recipe) {
   const triangles = recipe.detail.triangles && recipe.detail.triangles < FULL_TRIANGLES ? recipe.detail.triangles : FULL_TRIANGLES;
   const px = recipe.detail.texture ** 2;
+  // measured on the example outfits: a garment adds its points and a small weave picture, an asset or a hair model its own picture
+  const worn = (recipe.wear ?? []).reduce((sum, w) => sum + (w.asset ? 45000 : 8000), 0) + (HAIR.includes(recipe.look?.hair ?? 'cropped') ? 0 : 60000);
   return {
     triangles,
     bones: BONES[recipe.detail.bones] ?? null,
     influences: recipe.detail.influences,
     texture: recipe.detail.texture,
-    approxKB: Math.round((triangles * 30 + px * 0.14 + px * 0.01 + 20000) / 1024),
-    note: 'approxKB is an estimate of the .glb with its two WebP pictures; the build reports the real size',
+    approxKB: Math.round((triangles * 30 + px * 0.14 + px * 0.01 + 20000 + worn) / 1024),
+    materials: 1 + (recipe.wear ?? []).length + (HAIR.includes(recipe.look?.hair ?? 'cropped') ? 0 : 1),
+    note: 'approxKB is an estimate of the .glb with its pictures; the build reports the real size. A game draws the figure once per material',
   };
 }
 
@@ -222,6 +299,9 @@ export function resolve(recipe, { out, preview, report }) {
   m.race = recipe.ethnicity;
   const t = recipe.look.skinTone;
   const cloth = recipe.look.underwearColour;
+  const meshHair = !HAIR.includes(recipe.look.hair);
+  const worn = (recipe.wear ?? []).map((w) => (w.asset ? { kind: 'asset', folder: 'clothes', name: w.asset, tint: colour(w.colour) } : { kind: 'shell', ...describe(w), colour: colour(describe(w).colour) }));
+  if (meshHair) worn.push({ kind: 'asset', folder: 'hair', name: recipe.look.hair, tint: recipe.look.hairColour });
   return {
     name: recipe.name,
     height: recipe.height,
@@ -234,8 +314,9 @@ export function resolve(recipe, { out, preview, report }) {
     eyes: recipe.look.eyes,
     brows: recipe.look.brows === 'none' ? null : recipe.look.brows,
     browColour: recipe.look.browColour,
-    hair: recipe.look.hair,
+    hair: meshHair ? 'cropped' : recipe.look.hair, // under a hair model the scalp is painted as well
     hairColour: recipe.look.hairColour,
+    wear: worn,
     briefs: recipe.look.underwear === 'none' ? null : cloth,
     top: recipe.look.underwear === 'briefs+top' ? cloth : null,
     triangles: recipe.detail.triangles,

@@ -9,8 +9,9 @@ import readline from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import { probe, readRecipe, VERSION } from './build.mjs';
 import { allJobs, getJob, startBuild, summary } from './jobs.mjs';
-import { BONES, DETAIL, HAIR, lint, UNDERWEAR } from './recipe.mjs';
+import { BONES, DETAIL, FREE, HAIR, lint, UNDERWEAR } from './recipe.mjs';
 import { describe, ETHNICITIES, GROUPS, SLIDERS } from './sliders.mjs';
+import { catalogue, FABRICS, FITS, MEASURES } from './wear.mjs';
 
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const absPath = (p, what) => {
@@ -19,12 +20,13 @@ const absPath = (p, what) => {
 };
 const RECIPE = { description: 'The recipe as an object, or an absolute path to a recipe .json file', anyOf: [{ type: 'object' }, { type: 'string' }] };
 const recipeOf = (a) => (typeof a.recipe === 'string' ? readRecipe(absPath(a.recipe, 'recipe')) : a.recipe);
+const DRESSED = { name: 'courier', height: 1.7, sliders: { 'body.sex': 0, 'body.age': 26 }, look: { hair: 'cropped' }, wear: ['tshirt', { garment: 'jeans', fit: 'regular', colour: '#2f4468' }, { garment: 'jacket', fit: 'loose', hem: 0.2, colour: '#5a3a22' }, 'socks'], detail: 'game' };
 const EXAMPLE = { name: 'guard', height: 1.82, sliders: { 'body.sex': 1, 'body.age': 35, 'fat.overall': 0.55, 'muscle.overall': 0.7, 'fat.belly': 0.2, 'nose.hump': 0.4, 'chin.width': 0.3 }, ethnicity: { caucasian: 1 }, look: { eyes: 'brown', hairColour: '#2a1c12' }, detail: 'game' };
 
 const TOOLS = [
   {
     name: 'bodyforge_status',
-    description: 'Is Blender found, is the MPFB add-on installed in it, which skins, eye colours and eyebrows are installed, and the state of the builds started in this session. Call it once before the first build.',
+    description: 'Is Blender found, is the MPFB add-on installed in it, which skins, eye colours, eyebrows, clothes and hair are installed (with licence and author), and the state of the builds started in this session. Call it once before the first build.',
     inputSchema: obj({ blender: { type: 'string', description: 'Optional absolute path to a Blender executable to check' } }),
     run: async (a) => {
       const p = await probe({ blender: a.blender ? absPath(a.blender, 'blender') : undefined, fresh: true });
@@ -55,7 +57,8 @@ const TOOLS = [
             height: 'metres, head to floor',
             sliders: '{"slider id": number}: only the ones that differ from their default',
             ethnicity: `shares of ${ETHNICITIES.join(', ')}, e.g. {"asian": 0.7, "caucasian": 0.3}`,
-            look: { skin: 'auto (picked by sex, age, ethnicity) or an installed skin', skinTone: '0.2..1.5, 1 as painted', roughness: '0..1', definition: '0..1 shading of the hollows between muscles', eyes: 'an installed eye colour', brows: 'an installed eyebrow set, or none', browColour: '#rrggbb', hair: HAIR.join(' | '), hairColour: '#rrggbb', underwear: UNDERWEAR.join(' | '), underwearColour: '#rrggbb' },
+            look: { skin: 'auto (picked by sex, age, ethnicity) or an installed skin', skinTone: '0.2..1.5, 1 as painted', roughness: '0..1', definition: '0..1 shading of the hollows between muscles', eyes: 'an installed eye colour', brows: 'an installed eyebrow set, or none', browColour: '#rrggbb', hair: HAIR.join(' | ') + ' | the name of an installed hair model (bodyforge_wardrobe with installed: true)', hairColour: '#rrggbb (cropped hair; on a hair model it dyes the model\'s picture)', underwear: UNDERWEAR.join(' | '), underwearColour: '#rrggbb' },
+            wear: 'a list of what is worn, inner to outer does not matter: a garment name, {"garment": name, fit, fabric, colour, ...its numbers} or {"asset": installed MakeHuman clothes, colour}. bodyforge_wardrobe lists them',
             detail: { levels: DETAIL, orCustom: '{triangles (0 = full mesh), texture (power of two), bones (game|tiny), influences (1..4)}', bones: BONES },
           },
           example: EXAMPLE,
@@ -68,9 +71,33 @@ const TOOLS = [
     },
   },
   {
+    name: 'bodyforge_wardrobe',
+    description: 'Clothes and hair. Garments are cut out of the body\'s own surface, so each fits every body a recipe describes; fit says how far it stands off the skin (tight to oversized), fabric how it looks. Returns the garments with their numbers and ranges, the fits, the fabrics and an example. With installed: true also the MakeHuman clothes, shoes and hair models found on this machine, with licence and author (starts Blender once).',
+    inputSchema: obj({ installed: { type: 'boolean', description: 'Also list installed MakeHuman clothes, shoes and hair with their licences. Default false.' } }),
+    run: async (a) => {
+      const out = {
+        garments: catalogue(),
+        fits: Object.fromEntries(Object.entries(FITS).map(([k, f]) => [k, `stands ${f.ease * 1000} mm off the skin${f.hang ? ', hangs straight from chest and seat' : ', follows the skin'}`])),
+        fabrics: Object.fromEntries(Object.entries(FABRICS).map(([k, f]) => [k, { roughness: f.roughness, metallic: f.metallic, weave: f.pattern, ...(f.emission ? { emission: f.emission } : {}) }])),
+        measures: MEASURES,
+        piece: { garment: 'a garment name', fit: Object.keys(FITS).join(' | '), ease: 'instead of fit: metres off the skin, 0.001..0.1', fabric: Object.keys(FABRICS).join(' | '), colour: '#rrggbb', emission: '0..20, cloth that lights up', '...': 'the garment\'s own numbers, see garments[].params' },
+        layers: 'pieces lie over each other by kind, not by their order in the list: underwear, tops and trousers, pullover, jacket, belts and lit panels, plates, cape. Skin and cloth that is covered is left out of the file',
+        example: DRESSED,
+        licences: `installed assets are used when their licence is ${FREE.join(' or ')}; every build writes <name>.credits.txt with author, licence and source of what it used`,
+      };
+      if (a.installed) {
+        const p = await probe({});
+        if (!p.mpfb) return { ...out, installed: null, fix: 'install the MPFB add-on in Blender and its asset pack "makehuman system assets"' };
+        const row = (x) => ({ name: x.name, licence: x.licence, author: x.author, ...(FREE.includes(x.licence) ? {} : { usable: false }) });
+        out.installed = { clothes: p.clothes.map(row), hair: p.hair.map(row), use: 'clothes: {"asset": name} in wear; hair: look.hair = name' };
+      }
+      return out;
+    },
+  },
+  {
     name: 'bodyforge_lint',
     description: 'Checks a recipe without building it. Returns ok, findings (level error | warning | hint, the path of the field, a message and a fix), the recipe with every default filled in, and the size the build will have (triangles, bones, approximate kB). Errors stop a build; fix them and lint again.',
-    inputSchema: obj({ recipe: RECIPE, checkAssets: { type: 'boolean', description: 'Also check skin, eyes and brows against what is installed (starts Blender once, a few seconds). Default false.' } }, ['recipe']),
+    inputSchema: obj({ recipe: RECIPE, checkAssets: { type: 'boolean', description: 'Also check skin, eyes, brows, clothes and hair (names and licences) against what is installed (starts Blender once, a few seconds). Default false.' } }, ['recipe']),
     run: async (a) => {
       let assets;
       if (a.checkAssets) assets = await probe({});
@@ -79,12 +106,15 @@ const TOOLS = [
   },
   {
     name: 'bodyforge_build',
-    description: 'Starts a build: the recipe becomes <out>/<name>.glb (one mesh, one skeleton, the skin picture inside) with <name>.preview.png, <name>.report.json and <name>.recipe.json. Returns a job id at once; poll bodyforge_job (a build takes about 20 to 60 seconds). A recipe with errors is refused with its findings.',
+    description: 'Starts a build: the recipe becomes <out>/<name>.glb (one mesh, one skeleton, the skin picture inside) with <name>.preview.png, <name>.report.json, <name>.recipe.json and <name>.credits.txt (whose assets are in the file). Returns a job id at once; poll bodyforge_job (a build takes about 20 to 60 seconds). A recipe with errors is refused with its findings.',
     inputSchema: obj({ recipe: RECIPE, out: { type: 'string', description: 'Absolute path of the output folder' }, detail: { description: 'Overrides the recipe\'s detail: a level name or {triangles, texture, bones, influences}', anyOf: [{ type: 'string', enum: Object.keys(DETAIL) }, { type: 'object' }] }, blender: { type: 'string', description: 'Absolute path to the Blender executable (else BLENDER, PATH, install folders)' } }, ['recipe', 'out']),
     run: async (a) => {
       const raw = { ...recipeOf(a) };
       if (a.detail !== undefined) raw.detail = a.detail;
-      const checked = lint(raw);
+      // clothes and hair are names of installed assets: with any of them, the check needs to know what is installed
+      const named = (raw.wear ?? []).some((w) => typeof w === 'string' || w?.asset) || !HAIR.includes(raw.look?.hair ?? 'cropped');
+      const assets = named ? await probe({ blender: a.blender ? absPath(a.blender, 'blender') : undefined }).catch(() => null) : null;
+      const checked = lint(raw, { assets: assets?.mpfb ? assets : undefined });
       if (!checked.ok) return { started: false, findings: checked.findings.filter((f) => f.level === 'error'), note: 'fix the errors and call bodyforge_build again' };
       const job = startBuild(raw, { out: absPath(a.out, 'out'), blender: a.blender ? absPath(a.blender, 'blender') : undefined, mustBeAbsolute: true });
       return { started: true, jobId: job.id, state: job.state, estimate: checked.estimate, warnings: checked.findings.filter((f) => f.level === 'warning'), note: 'poll bodyforge_job with this id, then look at bodyforge_preview' };
@@ -125,7 +155,7 @@ async function handle({ id, method, params }) {
         capabilities: { tools: {} },
         serverInfo: { name: 'bodyforge', version: VERSION },
         instructions:
-          'BodyForge builds a tunable adult human for games from a recipe: sliders for fat, muscle, breasts, body shape and a detailed face, plus skin, eyes, hair and a detail level that sets triangles, bones and texture size. Read bodyforge_sliders first, write the recipe, run bodyforge_lint until it has no errors, then bodyforge_build, poll bodyforge_job and look at bodyforge_preview. Needs Blender with the MPFB add-on (bodyforge_status).',
+          'BodyForge builds a tunable adult human for games from a recipe: sliders for fat, muscle, breasts, body shape and a detailed face, plus skin, eyes, hair, clothes that fit themselves to the body (bodyforge_wardrobe) and a detail level that sets triangles, bones and texture size. Read bodyforge_sliders first, write the recipe, run bodyforge_lint until it has no errors, then bodyforge_build, poll bodyforge_job and look at bodyforge_preview. Needs Blender with the MPFB add-on (bodyforge_status).',
       });
     case 'ping':
       return reply({});

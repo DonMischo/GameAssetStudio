@@ -2,7 +2,8 @@
 
 Tunable human bodies for games. A recipe of sliders (how much fat and muscle and where, breasts, body shape, a
 detailed face) becomes **one rigged `.glb`**: one mesh, one skeleton, one skin picture, at a detail level you choose.
-The smallest level is about 110 kB.
+The smallest level is about 110 kB. The body can be dressed: clothes that are cut to whatever body the sliders
+describe, and hair, shoes and clothes from MakeHuman.
 
 ```
 node src/cli.mjs start                                  # the slider page, in your browser
@@ -29,14 +30,16 @@ BodyForge builds **adults only**: the age slider runs from 18 to 90.
 
 `npm start` (or `node src/cli.mjs start [--port 4707] [--out <folder>]`) serves a page on this machine only.
 Sliders are grouped: **body, fat, muscle, breasts, shape, face, body detail**, plus **look** (skin, eyes, brows, hair,
-underwear, ethnicity). Save recipe / Load recipe keep a person as a small JSON file.
+underwear, ethnicity) and **clothes** (add a piece; set its fit, fabric, colour and lengths). Save recipe / Load
+recipe keep a person as a small JSON file.
 
 **The live view** reshapes the body while you drag a slider, as a character editor in a game does. The page reads
 MakeHuman's mesh and shape files from your MPFB install and adds them up itself (WebGL 2, no Blender involved); the
 points land where Blender puts them, to within a hundredth of a millimetre. Drag to turn, wheel to zoom,
 double-click to reset; the Face button, or the face tab, moves the camera to the head. It is a sketch: the full
-mesh with the skin's own picture, with underwear, cropped hair and eyes drawn by the shader. Brows, the shading of
-the hollows and your detail level only come with a build.
+mesh with the skin's own picture, with underwear, cropped hair and eyes drawn by the shader. Clothes and hair models
+are fitted in the page by the same code the build uses, so they follow every slider as you drag it. Brows, the
+shading of the hollows and your detail level only come with a build.
 
 **Build** runs Blender (about 15 to 20 seconds), writes the files and shows the built body from the front, the side,
 the back, and the face, with its real file size, triangles and bones. The recipe is checked while you move sliders.
@@ -77,8 +80,76 @@ nose down. The plain sliders (fat, muscle, breasts, shape) drive the detail slid
 
 `look`: `skin` (`auto` picks by sex, age and ethnicity), `skinTone` (1 as painted; engines that brighten their
 figures want less, e.g. 0.6), `roughness`, `definition` (shading of the hollows between muscles), `eyes`, `brows`,
-`browColour`, `hair` (`cropped` or `none`), `hairColour`, `underwear` (`auto`, `none`, `briefs`, `briefs+top`),
+`browColour`, `hair` (`cropped`, `none`, or an installed hair model such as `long01`), `hairColour` (on a hair model it dyes
+the model's picture; leave it out to keep the model's own colours), `underwear` (`auto`, `none`, `briefs`, `briefs+top`),
 `underwearColour`. Colours are `"#rrggbb"`.
+
+## Clothes and hair
+
+```json
+"look": { "hair": "bob01" },
+"wear": ["tshirt", { "garment": "jeans", "fit": "loose", "colour": "#2f4468" }, { "garment": "pullover", "fit": "oversized" }, "shoes01"]
+```
+
+**Garments fit themselves.** A garment is not modelled and not made in sizes. It is cut out of the body's own
+surface ("the trunk from the hip up, the arms down to 0.22" is a T-shirt) and lifted off the skin. Change the body
+and the same garment is cut again, so it follows fat, muscle, breasts and height. Hems are clean lines across the
+body's triangles. Each point of cloth takes its bone weights from the skin under it: clothes move with the same
+skeleton and the same animations.
+
+**Fit is the distance from the skin.**
+
+| Fit | Off the skin | How it lies |
+|---|---|---|
+| `tight` | 4 mm | follows every curve |
+| `regular` | 9 mm | bridges small hollows, hangs a little |
+| `loose` | 20 mm | hangs straight from chest and seat |
+| `oversized` | 32 mm | hangs wide |
+
+`"ease": 0.015` sets the distance in metres instead. Each garment has a fit of its own, which a recipe can change.
+
+| Garments | |
+|---|---|
+| underwear | `briefs`, `bra`, `bandeau`, `socks` |
+| legs | `leggings`, `jeans`, `trousers`, `shorts` |
+| tops | `tanktop`, `tshirt`, `turtleneck`, `pullover`, `jacket` |
+| small pieces | `gloves`, `belt`, `boots` (a sleeve over foot and shin), `armbands` and `panel` (they light up) |
+| armour | `shoulderpads`, `kneepads`: stiff plates around a joint, bound to one bone, with a `size` |
+| `cape` | not cut from the skin: a sheet pinned along the shoulders that hangs down the back over whatever is worn, with `length`, `width` and `flare` |
+
+Every garment has its own numbers (`hem`, `sleeve`, `neck`, `rise`, `leg`, `height` ...), measured along the body:
+on the trunk 0 is the hip joints and 1 the base of the neck (navel 0.26, under the bust 0.54); on an arm 0 is the
+shoulder, 0.5 the elbow, 1 the wrist; on a leg 0 is the hip, 0.5 the knee, 1 the ankle. `node src/cli.mjs wardrobe`
+prints all garments with their numbers and ranges.
+
+**Fabrics** are materials: `cotton`, `jersey`, `knit`, `denim`, `satin`, `lace`, `leather`, `rubber`, `metal`,
+`pearl`, `light`. A fabric is a roughness, a metal value, a small repeating weave picture (64 px, about 1 kB in the
+file) and, for `light`, a glow. `colour` tints it; `emission` makes any cloth light up.
+
+**Layers.** What lies over what is decided by the kind of garment, not by the order in the list: underwear, tops
+and trousers, pullover, jacket, belts and lit pieces, plates, cape. Skin that clothes cover is left out of the file,
+and so is cloth under other cloth, so the triangles go to what is seen. After the mesh is thinned, each garment is
+lifted back out of what it is worn over.
+
+**MakeHuman clothes, shoes and hair** that are installed with MPFB can be worn as they are:
+`{ "asset": "shoes04", "colour": "#141416" }` in `wear`, `"hair": "long01"` in `look`. They are fitted to the body
+the way MakeHuman fits them, keep their own picture, and `colour` dyes it. `node src/cli.mjs wardrobe --assets` lists
+what is installed, with licence and author. BodyForge uses assets under CC0 and CC-BY, warns that CC-BY must be
+credited, and refuses anything else. Every build writes the credits: see [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+
+**What it costs.** The triangle budget of the detail level is shared by body and clothes. Each piece is one
+material, and a game draws a figure once per material: an outfit of four pieces is five draws. The example
+outfits measure 540 to 650 kB at the `game` level (the body alone: 459 kB).
+
+**What clothes cannot do yet.**
+
+* They are closed shells shaped by the body: no open jackets, collars, pockets, buttons, no skirts or dresses.
+* Nothing swings. A cape is bound to the trunk; cloth that moves is the game's work (extra bones or a cloth solver).
+* `boots` have no sole; shoes with soles are MakeHuman assets. Shoulder plates sit on the collarbone, so a sleeve can
+  show through when the arm is raised high.
+* Thin layers on top of each other (a belt on trousers on a top) can still show small specks of the layer below at
+  low detail. Clothes were tried at `small` and `game`, not at `tiny`.
+* MakeHuman's suits were made for bodies near the average; on extreme bodies they stretch.
 
 ## Detail levels
 
@@ -101,9 +172,11 @@ The body stands on the origin, y up, facing +z, arms held away from the body wit
 ## What a build writes
 
 `<name>.glb`, `<name>.preview.png`, `<name>.report.json` (file size, triangles, points, bones and their names, the
-joints in metres, warnings) and `<name>.recipe.json` (the checked recipe with every default filled in, to build the
-same body again). The `.glb` holds two WebP pictures: the skin, and a small one with the shade of the hollows in red
-and the roughness in green.
+joints in metres, what is worn with its triangles, the credits, warnings), `<name>.recipe.json` (the checked recipe
+with every default filled in, to build the same body again) and `<name>.credits.txt` (author, licence and source of
+every asset in the file). The `.glb` holds two WebP pictures for the body: the skin, and a small one with the shade
+of the hollows in red and the roughness in green; plus one small picture per garment and the own picture of each
+MakeHuman asset. Hair is cut out along its strands (alpha mask, no blending).
 
 ## MCP: for a language model writing recipes
 
@@ -115,8 +188,9 @@ and the roughness in green.
 
 | Tool | What it does |
 |---|---|
-| `bodyforge_status` | Blender found? MPFB installed? Which skins, eyes and brows exist; state of the builds |
+| `bodyforge_status` | Blender found? MPFB installed? Which skins, eyes, brows, clothes and hair exist; state of the builds |
 | `bodyforge_sliders` | the catalogue: an overview with an example recipe, or the sliders of a group, a region or a search |
+| `bodyforge_wardrobe` | clothes and hair: the garments with their numbers and ranges, fits, fabrics, an example; with `installed` also the MakeHuman clothes, shoes and hair on this machine with licence and author |
 | `bodyforge_lint` | checks a recipe without building: errors, warnings and hints, each with the field's path and a fix; the recipe with defaults filled in; the size it will have |
 | `bodyforge_build` | starts a build and returns a job id; a recipe with errors is refused with its findings |
 | `bodyforge_job` | queued, running, done (with the report) or failed (with the reason) |
@@ -126,47 +200,35 @@ The lint is the part written for models. It names the nearest real slider for a 
 (`"fat.bely"` → `did you mean "fat.belly"?`), says where a misplaced key belongs, gives every range, refuses ages
 under 18, and warns about recipes that build but are probably not meant: breast sliders on a male body, a toned
 stomach together with a belly, a plain slider and its detail slider adding up past the limit, many sliders at their
-limit, triangle counts and picture sizes at which the face falls apart. `node src/cli.mjs lint recipe.json` prints
+limit, triangle counts and picture sizes at which the face falls apart. For clothes it names the nearest garment, gives
+each number's range, warns about two garments in one place, and checks the licence of every installed asset. `node src/cli.mjs lint recipe.json` prints
 the same findings.
 
 ## Limits
 
-* Hair is cropped hair painted on the scalp, or none. Longer hair is a model of its own on the head bone.
+* Hair is cropped hair painted on the scalp, none, or a MakeHuman hair model. Hair models are stiff: they follow the
+  head and neck and do not swing.
 * One finger chain per hand: no single fingers.
 * No facial expressions and no left/right asymmetry yet (MakeHuman has shapes for both; see "Planned").
-* Clothes are not part of BodyForge yet: the body comes in painted underwear (see "Planned").
+* Clothes have limits of their own: see "Clothes and hair".
 * Breast sliders work on any body. MakeHuman does not scale them by the sex slider, so a male body with
   `breasts.size` away from 0.5 gets female breasts; the lint warns.
-* The body keeps separate toes. Shoes that are grown from the body's surface need a closed foot to grow on.
 * The preview is a plain studio render; look at the `.glb` in your engine before judging skin tone.
 
 ## Planned
 
 Nothing in this section is built yet.
 
-### Clothes that fit themselves
+### Clothes: what comes next
 
-Clothing built around these bodies, in whatever size the body has: one garment, every body.
-
-* **How a garment knows its size.** Every body BodyForge makes is the same mesh with its points moved. A garment
-  is stored relative to that mesh: each of its points as weights on three body points plus a distance from the
-  skin. Reshape the body and the garment is worked out again from the same numbers: it follows fat, muscle,
-  breasts and height without being made in sizes. MakeHuman's clothes format (`.mhclo`) stores garments this way,
-  so existing MakeHuman clothes can be read, and the live view can dress the body with the maths it already has.
-* **Fit, not size.** Per garment: ease (tight to loose), length, and layer (what goes over what). The report gains
-  the body's measurements (chest, waist, hip, inseam), from which a size label can be read off if a game wants one.
-* **Less to draw.** Skin that a garment covers is left out of the export, which stops skin poking through and
-  saves triangles. A garment takes its bone weights from the body points it hangs on, so it moves with the same
-  skeleton and the same animations. Detail levels apply to clothes as to the body.
-* **Where garments come from.** Three sources, in this order: read `.mhclo` clothes from MakeHuman asset packs
-  (each item has its own licence, which the lint will show); a builder in the page that grows a garment from the
-  body's surface (mark a region, set thickness and ease, close the hems); garments modelled in Blender and bound
-  with a script.
-* **In a recipe:** `"wear": [{ "item": "shirt", "ease": 0.2, "colour": "#445566" }]`, checked by the lint (unknown
-  item, two items in one layer, a garment that needs a body part another one hides).
-
-Order of work: read and refit `.mhclo` with a test against MPFB's own fit; draw garments in the live view; export
-them with weights and hide the covered skin; the builder; the measurements.
+* **Measurements.** The report gains chest, waist, hip and inseam of the built body, from which a game can read a
+  size label.
+* **One draw per figure.** Bake all cloth of an outfit into the body's picture space, so an outfit costs one
+  material instead of one per piece.
+* **Open and hanging shapes.** Skirts and dresses on MakeHuman's skirt helper; jackets that open at the front;
+  capes and coat tails on bones of their own, so they can swing.
+* **Your own garments.** A garment modelled in Blender, bound to the body with a script and stored the way MakeHuman
+  stores clothes, so it refits like the built-in ones.
 
 ### More detailed faces, and faces that move
 
@@ -218,10 +280,13 @@ the page server for the live view (which sends it to your own browser only).
   from inside Blender.
 * MakeHuman's base mesh, targets and core assets are CC0, and the MakeHuman project states that it claims no rights
   over what you export. See its [LICENSE](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md).
-* Asset packs from other authors keep their own licences (some are CC BY and need a credit). A skin, eye colour or
-  eyebrow set you name in a recipe ends up painted into your model: check the licence of the pack it came from.
+* Asset packs from other authors keep their own licences (some are CC BY and need a credit). A skin, eye colour,
+  eyebrow set, piece of clothing or hair model you name in a recipe ends up in your model. BodyForge checks the
+  licence of clothes and hair, and writes author, licence and source of everything it used into
+  `<name>.credits.txt`. [ATTRIBUTIONS.md](ATTRIBUTIONS.md) says what comes from whom.
 
 ## Tests
 
-`npm test`: the slider catalogue, the lint, the live view's shape maths and the MCP server run offline; two tests
-need Blender with MPFB (a real build, and the live view's mesh and shapes) and are skipped without it.
+`npm test`: the slider catalogue, the lint (clothes and licences included), the live view's shape maths and the MCP
+server run offline; four tests need Blender with MPFB (a plain and a dressed build, the live view's mesh and
+shapes, and every garment cut and fitted on two shaped bodies) and are skipped without it.

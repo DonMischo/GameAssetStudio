@@ -1,0 +1,13 @@
+{
+  "name": "pullover",
+  "notes": "an oversized pullover, jeans, shoes and a bob",
+  "height": 1.7,
+  "sliders": { "body.sex": 0, "body.age": 28, "fat.overall": 0.5, "muscle.overall": 0.45, "breasts.size": 0.5 },
+  "look": { "eyes": "green", "hair": "bob01" },
+  "wear": [
+    { "garment": "pullover", "fit": "oversized", "colour": "#6b7a5a" },
+    { "garment": "jeans", "colour": "#2f4468" },
+    "shoes01"
+  ],
+  "detail": "game"
+}

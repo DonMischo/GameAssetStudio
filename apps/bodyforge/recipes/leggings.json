@@ -1,0 +1,13 @@
+{
+  "name": "leggings",
+  "notes": "a tank top and leggings on a soft, heavier woman",
+  "height": 1.68,
+  "sliders": { "body.sex": 0, "body.age": 24, "fat.overall": 0.7, "fat.hips": 0.3, "breasts.size": 0.6 },
+  "look": { "hair": "ponytail01" },
+  "wear": [
+    { "garment": "tanktop", "colour": "#e4e4e0" },
+    { "garment": "leggings", "colour": "#1c1c22" },
+    "shoes03"
+  ],
+  "detail": "game"
+}
