@@ -1,0 +1,14 @@
+{
+  "name": "heavy",
+  "notes": "a heavy man in his fifties",
+  "height": 1.9,
+  "sliders": {
+    "body.sex": 1, "body.age": 52, "body.proportions": 0.5,
+    "fat.overall": 1, "muscle.overall": 0.6,
+    "fat.belly": 0.8, "fat.hips": 0.5, "fat.upper_arms": 0.6, "fat.forearms": 0.4, "fat.thighs": 0.5, "fat.buttocks": 0.4, "fat.face": 0.7, "fat.double_chin": 0.5, "muscle.abs": -0.8,
+    "head.round": 0.5, "nose.width2": 0.4, "mouth.lowerlip-volume": 0.4, "chin.width": 0.5, "eyes.bag": 0.3
+  },
+  "ethnicity": { "african": 0.9, "caucasian": 0.1 },
+  "look": { "eyes": "brown", "brows": "eyebrow003", "hairColour": "#0a0908", "underwearColour": "#52331a" },
+  "detail": "game"
+}

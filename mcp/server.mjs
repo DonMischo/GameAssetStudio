@@ -7,7 +7,7 @@
 //
 // An app that cannot start (dependencies not installed, ...) is left out and explained by `gameassetstudio_status`;
 // the others keep working. Tool names stay unique: pixelweave_*, palettekit_*, wondervfx_*, synthforge_*,
-// dreamweave_*, playproof_*, figureforge_*, balancebench_*, voiceforge_*.
+// dreamweave_*, playproof_*, figureforge_*, balancebench_*, voiceforge_*, bodyforge_*.
 // Env: GAS_APPS=pixelweave,palettekit limits the apps; GAS_EXTRA='[{"id","command","args","cwd"}]' adds servers.
 
 import { spawn } from 'node:child_process';
@@ -28,6 +28,7 @@ const APPS = [
   { id: 'playproof', command: process.execPath, args: [path.join(app('playproof'), 'src', 'mcp.mjs')], cwd: app('playproof'), need: 'run `npm install` in apps/playproof', check: path.join(app('playproof'), 'node_modules', 'pngjs'), note: 'needs a Godot 4 executable (GODOT or PATH) to take shots' },
   { id: 'figureforge', command: process.execPath, args: [path.join(app('figureforge'), 'src', 'mcp.mjs')], cwd: app('figureforge'), need: 'run `npm install` in apps/figureforge', check: path.join(app('figureforge'), 'node_modules', 'pngjs'), note: 'needs Blender (BLENDER, PATH or a standard install) to bake' },
   { id: 'balancebench', command: process.execPath, args: [path.join(app('balancebench'), 'src', 'mcp.mjs')], cwd: app('balancebench'), need: 'run `npm install` in apps/balancebench', check: path.join(app('balancebench'), 'src', 'mcp.mjs') },
+  { id: 'bodyforge', command: process.execPath, args: [path.join(app('bodyforge'), 'src', 'mcp.mjs')], cwd: app('bodyforge'), note: 'needs Blender with the MPFB add-on to build; sliders and lint work without' },
   { id: 'voiceforge', command: process.execPath, args: [path.join(app('voiceforge'), 'src', 'mcp.mjs')], cwd: app('voiceforge'), note: 'read-only status; record, train and compare in its own page (npm start in apps/voiceforge)' },
 ];
 const only = process.env.GAS_APPS ? new Set(process.env.GAS_APPS.split(',').map((s) => s.trim())) : null;
@@ -87,7 +88,7 @@ async function handle(msg) {
       case 'initialize': {
         const v = params?.protocolVersion || '2025-06-18'; void startAll(v);
         return reply({ protocolVersion: v, capabilities: { tools: {} }, serverInfo: { name: 'gameassetstudio', version: VERSION },
-          instructions: 'GameAssetStudio bundles game-dev tools: pixelweave_* (pixel art, sprite animation, engine atlases), palettekit_* (palette-strip texturing of .glb models), wondervfx_* (visual effects; the WonderVFX app must be open with its Helper switched on) synthforge_* (sound effects and music), dreamweave_* (batch image generation on a local ComfyUI), playproof_* (screenshot and frame-time checks of Godot games), figureforge_* (sprite sheets from animated .glb figures), balancebench_* (economy and rule simulation) and voiceforge_* (which local voice engines and cloned voices exist). Call gameassetstudio_status if a tool is missing. Keep palettes consistent across apps and look at your work (pixelweave_render, wondervfx_screenshot) before saying you are done.' });
+          instructions: 'GameAssetStudio bundles game-dev tools: pixelweave_* (pixel art, sprite animation, engine atlases), palettekit_* (palette-strip texturing of .glb models), wondervfx_* (visual effects; the WonderVFX app must be open with its Helper switched on) synthforge_* (sound effects and music), dreamweave_* (batch image generation on a local ComfyUI), playproof_* (screenshot and frame-time checks of Godot games), figureforge_* (sprite sheets from animated .glb figures), balancebench_* (economy and rule simulation), bodyforge_* (tunable human bodies from a recipe of sliders, as small rigged .glb files) and voiceforge_* (which local voice engines and cloned voices exist). Call gameassetstudio_status if a tool is missing. Keep palettes consistent across apps and look at your work (pixelweave_render, wondervfx_screenshot) before saying you are done.' });
       }
       case 'ping': return reply({});
       case 'tools/list': { await startAll(params?.protocolVersion || '2025-06-18'); return reply({ tools: [STATUS, ...children.filter((c) => c.state === 'running').flatMap((c) => c.tools.map(({ _own, ...t }) => t))] }); }

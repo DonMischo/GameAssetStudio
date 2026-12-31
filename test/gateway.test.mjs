@@ -37,7 +37,7 @@ test('gateway merges the tools of several apps and routes calls', async () => {
 });
 
 test('the game-dev tools register their own prefixed tools', async () => {
-  const apps = ['dreamweave', 'playproof', 'figureforge', 'balancebench', 'voiceforge'];
+  const apps = ['dreamweave', 'playproof', 'figureforge', 'balancebench', 'bodyforge', 'voiceforge'];
   const s = session({ GAS_APPS: apps.join(',') });
   try {
     await s.call('initialize', { protocolVersion: '2025-06-18' });

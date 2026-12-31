@@ -1,0 +1,14 @@
+{
+  "name": "muscular",
+  "notes": "a body builder",
+  "height": 1.84,
+  "sliders": {
+    "body.sex": 1, "body.age": 28, "body.proportions": 0.7,
+    "fat.overall": 0.55, "muscle.overall": 1,
+    "muscle.chest": 0.9, "muscle.back": 0.9, "muscle.v_shape": 0.7, "muscle.shoulders": 0.9, "muscle.upper_arms": 0.9, "muscle.forearms": 0.6, "muscle.thighs": 0.8, "muscle.calves": 0.6, "muscle.abs": 1, "fat.upper_arms": -0.5,
+    "head.rectangular": 0.5, "chin.bones": 0.6, "cheek.bones": 0.5, "nose.scale-horiz": 0.2, "fat.face": -0.4
+  },
+  "ethnicity": { "asian": 0.8, "caucasian": 0.2 },
+  "look": { "eyes": "brown", "brows": "eyebrow005", "underwearColour": "#1a1a1c", "definition": 0.9 },
+  "detail": "game"
+}

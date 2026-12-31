@@ -1,0 +1,20 @@
+{
+  "name": "bodyforge",
+  "version": "0.1.0",
+  "description": "Tunable human bodies for games: fat, muscle, body features and face as sliders, exported as one small rigged .glb at a chosen detail level (headless Blender with MPFB)",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "DonMischo",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "bodyforge": "src/cli.mjs",
+    "bodyforge-mcp": "src/mcp.mjs"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs start",
+    "test": "node --test test/units.test.mjs test/mcp.test.mjs test/blender.integration.test.mjs"
+  }
+}

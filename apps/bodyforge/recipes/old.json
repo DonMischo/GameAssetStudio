@@ -1,0 +1,14 @@
+{
+  "name": "old",
+  "notes": "a thin man of eighty",
+  "height": 1.72,
+  "sliders": {
+    "body.sex": 1, "body.age": 80, "body.proportions": 0.4,
+    "fat.overall": 0.32, "muscle.overall": 0.3,
+    "muscle.abs": -0.6, "muscle.v_shape": -0.4, "muscle.upper_arms": -0.5, "muscle.thighs": -0.4,
+    "nose.hump": 0.7, "nose.scale-vert": 0.4, "ears.scale": 0.5, "ears.wing": 0.4, "eyes.bag": 0.8, "fat.cheeks": -0.6, "mouth.laugh-lines-out": 0.6, "chin.jaw-drop": 0.4, "head.oval": 0.4
+  },
+  "ethnicity": { "caucasian": 0.9, "asian": 0.1 },
+  "look": { "eyes": "lightblue", "brows": "eyebrow007", "hairColour": "#8c8c8f", "browColour": "#666666", "underwearColour": "#52524d" },
+  "detail": "game"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "woman",
+  "notes": "an athletic woman of about thirty",
+  "height": 1.74,
+  "sliders": {
+    "body.sex": 0, "body.age": 30, "body.proportions": 0.8,
+    "fat.overall": 0.5, "muscle.overall": 0.62,
+    "breasts.size": 0.55, "breasts.firmness": 0.7,
+    "muscle.abs": 0.5, "muscle.thighs": 0.3, "muscle.shoulders": 0.2, "fat.hips": 0.2,
+    "head.oval": 0.4, "cheek.bones": 0.4, "mouth.lowerlip-volume": 0.3, "mouth.upperlip-volume": 0.2, "eyes.scale": 0.15, "nose.scale-horiz": -0.2, "chin.width": -0.2
+  },
+  "ethnicity": { "caucasian": 0.6, "asian": 0.3, "african": 0.1 },
+  "look": { "eyes": "green", "brows": "eyebrow010", "hairColour": "#29120a" },
+  "detail": "game"
+}

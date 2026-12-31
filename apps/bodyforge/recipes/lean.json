@@ -1,0 +1,14 @@
+{
+  "name": "lean",
+  "notes": "a fit man of about thirty",
+  "height": 1.86,
+  "sliders": {
+    "body.sex": 1, "body.age": 30, "body.proportions": 0.85,
+    "fat.overall": 0.5, "muscle.overall": 0.9,
+    "muscle.chest": 0.6, "muscle.back": 0.4, "muscle.v_shape": 0.45, "muscle.shoulders": 0.6, "muscle.upper_arms": 0.5, "muscle.forearms": 0.3, "muscle.thighs": 0.4, "muscle.abs": 1,
+    "head.square": 0.35, "chin.width": 0.3, "chin.prominent": 0.25, "cheek.bones": 0.4, "nose.hump": 0.25, "eyebrows.angle-up": -0.3
+  },
+  "ethnicity": { "caucasian": 0.8, "asian": 0.1, "african": 0.1 },
+  "look": { "eyes": "grey", "definition": 0.9 },
+  "detail": "game"
+}
